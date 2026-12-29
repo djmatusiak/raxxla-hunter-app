@@ -1,0 +1,1077 @@
+{
+ "_source": "1858 colony ports from Spansh's station search, markets 2026-11-02 to 2026-11-02 (scripts/build_market_model.py)",
+ "bulk_weight": 1.0,
+ "commodities": {
+  "advancedcatalysers": {
+   "name": "Advanced Catalysers",
+   "n": 317,
+   "bulk_rate": 0.817,
+   "trickle_rate": 0.437,
+   "only": null,
+   "a": 4.523,
+   "b": 0.347,
+   "g": 1.5,
+   "trickle_frac": 0.3697
+  },
+  "agriculturalmedicines": {
+   "name": "Agri-Medicines",
+   "n": 336,
+   "bulk_rate": 0.866,
+   "trickle_rate": 0.476,
+   "only": null,
+   "a": 2.901,
+   "b": 0.419,
+   "g": 1.11,
+   "trickle_frac": 0.3402
+  },
+  "aluminium": {
+   "name": "Aluminium",
+   "n": 629,
+   "bulk_rate": 0.937,
+   "trickle_rate": 0.186,
+   "only": null,
+   "a": 6.795,
+   "b": 0.305,
+   "g": 0.79,
+   "trickle_frac": 0.0747
+  },
+  "animalmeat": {
+   "name": "Animal Meat",
+   "n": 269,
+   "bulk_rate": 0.679,
+   "trickle_rate": 0.18,
+   "only": null,
+   "a": 3.478,
+   "b": 0.442,
+   "g": 0.45,
+   "trickle_frac": 0.1378
+  },
+  "autofabricators": {
+   "name": "Auto-Fabricators",
+   "n": 347,
+   "bulk_rate": 0.894,
+   "trickle_rate": 0.506,
+   "only": null,
+   "a": 4.306,
+   "b": 0.352,
+   "g": 1.118,
+   "trickle_frac": 0.2999
+  },
+  "basicmedicines": {
+   "name": "Basic Medicines",
+   "n": 1027,
+   "bulk_rate": 0.95,
+   "trickle_rate": 0.411,
+   "only": null,
+   "a": 3.275,
+   "b": 0.401,
+   "g": 1.099,
+   "trickle_frac": 0.5937
+  },
+  "battleweapons": {
+   "name": "Battle Weapons",
+   "n": 248,
+   "bulk_rate": 0.222,
+   "trickle_rate": 0.138,
+   "only": [
+    "surface"
+   ],
+   "a": -0.995,
+   "b": 0.508,
+   "g": 1.112,
+   "trickle_frac": 0.4882
+  },
+  "beer": {
+   "name": "Beer",
+   "n": 270,
+   "bulk_rate": 0.651,
+   "trickle_rate": 0.179,
+   "only": null,
+   "a": 2.697,
+   "b": 0.525,
+   "g": 0.805,
+   "trickle_frac": 0.4889
+  },
+  "bioreducinglichen": {
+   "name": "Bioreducing Lichen",
+   "n": 304,
+   "bulk_rate": 0.784,
+   "trickle_rate": 0.441,
+   "only": null,
+   "a": 3.695,
+   "b": 0.367,
+   "g": 1.5,
+   "trickle_frac": 0.4032
+  },
+  "biowaste": {
+   "name": "Biowaste",
+   "n": 1578,
+   "bulk_rate": 0.997,
+   "trickle_rate": 0.847,
+   "only": [
+    "surface"
+   ],
+   "a": 3.51,
+   "b": 0.353,
+   "g": 1.132,
+   "trickle_frac": 0.4921
+  },
+  "buildingfabricators": {
+   "name": "Building Fabricators",
+   "n": 830,
+   "bulk_rate": 0.985,
+   "trickle_rate": 0.858,
+   "only": null,
+   "a": 1.31,
+   "b": 0.476,
+   "g": 0.596,
+   "trickle_frac": 0.0793
+  },
+  "ceramiccomposites": {
+   "name": "Ceramic Composites",
+   "n": 196,
+   "bulk_rate": 0.942,
+   "trickle_rate": 0.139,
+   "only": [
+    "surface"
+   ],
+   "a": 7.242,
+   "b": 0.342,
+   "g": 0.854,
+   "trickle_frac": 1.1138
+  },
+  "cmmcomposite": {
+   "name": "CMM Composite",
+   "n": 196,
+   "bulk_rate": 0.942,
+   "trickle_rate": 0.139,
+   "only": [
+    "surface"
+   ],
+   "a": 7.599,
+   "b": 0.279,
+   "g": 0.919,
+   "trickle_frac": 0.5214
+  },
+  "coffee": {
+   "name": "Coffee",
+   "n": 302,
+   "bulk_rate": 0.763,
+   "trickle_rate": 0.333,
+   "only": null,
+   "a": 5.825,
+   "b": 0.297,
+   "g": 0.78,
+   "trickle_frac": 0.2947
+  },
+  "combatstabilisers": {
+   "name": "Combat Stabilisers",
+   "n": 58,
+   "bulk_rate": 0.149,
+   "trickle_rate": 0.059,
+   "only": null,
+   "a": 1.763,
+   "b": 0.478,
+   "g": 1.003,
+   "trickle_frac": 0.3241
+  },
+  "computercomponents": {
+   "name": "Computer Components",
+   "n": 749,
+   "bulk_rate": 0.888,
+   "trickle_rate": 0.241,
+   "only": null,
+   "a": 0.347,
+   "b": 0.551,
+   "g": 0.556,
+   "trickle_frac": 1.6746
+  },
+  "copper": {
+   "name": "Copper",
+   "n": 631,
+   "bulk_rate": 0.94,
+   "trickle_rate": 0.314,
+   "only": null,
+   "a": 8.767,
+   "b": 0.282,
+   "g": 0.751,
+   "trickle_frac": 0.0488
+  },
+  "cropharvesters": {
+   "name": "Crop Harvesters",
+   "n": 814,
+   "bulk_rate": 0.966,
+   "trickle_rate": 0.535,
+   "only": null,
+   "a": 4.66,
+   "b": 0.416,
+   "g": 0.77,
+   "trickle_frac": 0.4108
+  },
+  "emergencypowercells": {
+   "name": "Emergency Power Cells",
+   "n": 109,
+   "bulk_rate": 0.924,
+   "trickle_rate": 0.629,
+   "only": [
+    "surface"
+   ],
+   "a": 5.681,
+   "b": 0.274,
+   "g": 1.12,
+   "trickle_frac": 0.5898
+  },
+  "evacuationshelter": {
+   "name": "Evacuation Shelter",
+   "n": 387,
+   "bulk_rate": 0.997,
+   "trickle_rate": 0.901,
+   "only": null,
+   "a": 1.79,
+   "b": 0.357,
+   "g": 1.254,
+   "trickle_frac": 0.1843
+  },
+  "fish": {
+   "name": "Fish",
+   "n": 262,
+   "bulk_rate": 0.662,
+   "trickle_rate": 0.177,
+   "only": null,
+   "a": 4.73,
+   "b": 0.409,
+   "g": 0.746,
+   "trickle_frac": 0.2751
+  },
+  "foodcartridges": {
+   "name": "Food Cartridges",
+   "n": 829,
+   "bulk_rate": 0.983,
+   "trickle_rate": 0.759,
+   "only": null,
+   "a": 5.573,
+   "b": 0.39,
+   "g": 1.007,
+   "trickle_frac": 0.3244
+  },
+  "fruitandvegetables": {
+   "name": "Fruit and Vegetables",
+   "n": 324,
+   "bulk_rate": 0.818,
+   "trickle_rate": 0.336,
+   "only": null,
+   "a": 7.801,
+   "b": 0.273,
+   "g": 0.825,
+   "trickle_frac": 0.2547
+  },
+  "geologicalequipment": {
+   "name": "Geological Equipment",
+   "n": 833,
+   "bulk_rate": 0.988,
+   "trickle_rate": 0.877,
+   "only": null,
+   "a": 3.957,
+   "b": 0.402,
+   "g": 1.12,
+   "trickle_frac": 0.1581
+  },
+  "grain": {
+   "name": "Grain",
+   "n": 289,
+   "bulk_rate": 0.73,
+   "trickle_rate": 0.178,
+   "only": null,
+   "a": 7.772,
+   "b": 0.313,
+   "g": 0.976,
+   "trickle_frac": 0.2066
+  },
+  "hazardousenvironmentsuits": {
+   "name": "H.E. Suits",
+   "n": 284,
+   "bulk_rate": 0.732,
+   "trickle_rate": 0.25,
+   "only": null,
+   "a": 4.351,
+   "b": 0.396,
+   "g": 1.5,
+   "trickle_frac": 2.0506
+  },
+  "heliostaticfurnaces": {
+   "name": "Microbial Furnaces",
+   "n": 323,
+   "bulk_rate": 0.832,
+   "trickle_rate": 0.445,
+   "only": null,
+   "a": 4.542,
+   "b": 0.36,
+   "g": 1.241,
+   "trickle_frac": 0.2494
+  },
+  "insulatingmembrane": {
+   "name": "Insulating Membrane",
+   "n": 411,
+   "bulk_rate": 0.888,
+   "trickle_rate": 0.088,
+   "only": [
+    "orbital"
+   ],
+   "a": 3.454,
+   "b": 0.302,
+   "g": 0.607,
+   "trickle_frac": 0.1548
+  },
+  "liquidoxygen": {
+   "name": "Liquid oxygen",
+   "n": 618,
+   "bulk_rate": 0.921,
+   "trickle_rate": 0.23,
+   "only": null,
+   "a": 6.683,
+   "b": 0.296,
+   "g": 0.616,
+   "trickle_frac": 0.0267
+  },
+  "liquor": {
+   "name": "Liquor",
+   "n": 950,
+   "bulk_rate": 0.85,
+   "trickle_rate": 0.364,
+   "only": null,
+   "a": 2.935,
+   "b": 0.342,
+   "g": 0.398,
+   "trickle_frac": 0.8388
+  },
+  "medicaldiagnosticequipment": {
+   "name": "Medical Diagnostic Equipment",
+   "n": 352,
+   "bulk_rate": 0.907,
+   "trickle_rate": 0.407,
+   "only": null,
+   "a": 2.144,
+   "b": 0.39,
+   "g": 1.201,
+   "trickle_frac": 0.4525
+  },
+  "microcontrollers": {
+   "name": "Micro Controllers",
+   "n": 299,
+   "bulk_rate": 0.771,
+   "trickle_rate": 0.325,
+   "only": null,
+   "a": 3.186,
+   "b": 0.33,
+   "g": 1.5,
+   "trickle_frac": 0.6911
+  },
+  "militarygradefabrics": {
+   "name": "Military Grade Fabrics",
+   "n": 662,
+   "bulk_rate": 0.987,
+   "trickle_rate": 0.365,
+   "only": null,
+   "a": 6.004,
+   "b": 0.309,
+   "g": 0.878,
+   "trickle_frac": 0.0975
+  },
+  "mineralextractors": {
+   "name": "Mineral Extractors",
+   "n": 745,
+   "bulk_rate": 0.884,
+   "trickle_rate": 0.412,
+   "only": null,
+   "a": 5.079,
+   "b": 0.41,
+   "g": 1.002,
+   "trickle_frac": 0.2213
+  },
+  "mutomimager": {
+   "name": "Muon Imager",
+   "n": 130,
+   "bulk_rate": 0.747,
+   "trickle_rate": 0.565,
+   "only": [
+    "surface"
+   ],
+   "a": 3.989,
+   "b": 0.26,
+   "g": 1.5,
+   "trickle_frac": 0.6886
+  },
+  "nonlethalweapons": {
+   "name": "Non-Lethal Weapons",
+   "n": 688,
+   "bulk_rate": 0.937,
+   "trickle_rate": 0.564,
+   "only": null,
+   "a": 2.525,
+   "b": 0.456,
+   "g": 0.815,
+   "trickle_frac": 0.4367
+  },
+  "pesticides": {
+   "name": "Pesticides",
+   "n": 368,
+   "bulk_rate": 0.948,
+   "trickle_rate": 0.645,
+   "only": null,
+   "a": 4.898,
+   "b": 0.336,
+   "g": 1.337,
+   "trickle_frac": 0.3721
+  },
+  "polymers": {
+   "name": "Polymers",
+   "n": 608,
+   "bulk_rate": 0.906,
+   "trickle_rate": 0.135,
+   "only": null,
+   "a": 8.824,
+   "b": 0.277,
+   "g": 0.711,
+   "trickle_frac": 0.0619
+  },
+  "powergenerators": {
+   "name": "Power Generators",
+   "n": 747,
+   "bulk_rate": 0.886,
+   "trickle_rate": 0.217,
+   "only": null,
+   "a": 2.565,
+   "b": 0.463,
+   "g": 1.057,
+   "trickle_frac": 1.2111
+  },
+  "reactivearmour": {
+   "name": "Reactive Armour",
+   "n": 643,
+   "bulk_rate": 0.876,
+   "trickle_rate": 0.347,
+   "only": null,
+   "a": 1.406,
+   "b": 0.454,
+   "g": 1.033,
+   "trickle_frac": 0.7692
+  },
+  "resonatingseparators": {
+   "name": "Resonating Separators",
+   "n": 321,
+   "bulk_rate": 0.827,
+   "trickle_rate": 0.458,
+   "only": null,
+   "a": 2.825,
+   "b": 0.423,
+   "g": 1.149,
+   "trickle_frac": 0.3023
+  },
+  "robotics": {
+   "name": "Robotics",
+   "n": 303,
+   "bulk_rate": 0.781,
+   "trickle_rate": 0.42,
+   "only": null,
+   "a": 3.816,
+   "b": 0.332,
+   "g": 1.476,
+   "trickle_frac": 0.4531
+  },
+  "semiconductors": {
+   "name": "Semiconductors",
+   "n": 606,
+   "bulk_rate": 0.903,
+   "trickle_rate": 0.234,
+   "only": null,
+   "a": 7.555,
+   "b": 0.262,
+   "g": 0.802,
+   "trickle_frac": 0.0456
+  },
+  "steel": {
+   "name": "Steel",
+   "n": 637,
+   "bulk_rate": 0.949,
+   "trickle_rate": 0.215,
+   "only": null,
+   "a": 7.135,
+   "b": 0.29,
+   "g": 0.815,
+   "trickle_frac": 0.0726
+  },
+  "structuralregulators": {
+   "name": "Structural Regulators",
+   "n": 373,
+   "bulk_rate": 0.961,
+   "trickle_rate": 0.849,
+   "only": null,
+   "a": 2.817,
+   "b": 0.282,
+   "g": 1.387,
+   "trickle_frac": 0.2234
+  },
+  "superconductors": {
+   "name": "Superconductors",
+   "n": 621,
+   "bulk_rate": 0.925,
+   "trickle_rate": 0.161,
+   "only": null,
+   "a": 7.193,
+   "b": 0.28,
+   "g": 0.847,
+   "trickle_frac": 0.1081
+  },
+  "surfacestabilisers": {
+   "name": "Surface Stabilisers",
+   "n": 661,
+   "bulk_rate": 0.985,
+   "trickle_rate": 0.891,
+   "only": null,
+   "a": 7.012,
+   "b": 0.285,
+   "g": 0.851,
+   "trickle_frac": 0.0582
+  },
+  "survivalequipment": {
+   "name": "Survival Equipment",
+   "n": 843,
+   "bulk_rate": 1.0,
+   "trickle_rate": 0.989,
+   "only": null,
+   "a": 1.294,
+   "b": 0.438,
+   "g": 0.613,
+   "trickle_frac": 0.1161
+  },
+  "tea": {
+   "name": "Tea",
+   "n": 302,
+   "bulk_rate": 0.763,
+   "trickle_rate": 0.224,
+   "only": null,
+   "a": 4.838,
+   "b": 0.371,
+   "g": 0.722,
+   "trickle_frac": 0.2327
+  },
+  "terrainenrichmentsystems": {
+   "name": "Land Enrichment Systems",
+   "n": 336,
+   "bulk_rate": 0.866,
+   "trickle_rate": 0.482,
+   "only": null,
+   "a": 4.735,
+   "b": 0.325,
+   "g": 1.5,
+   "trickle_frac": 0.4375
+  },
+  "thermalcoolingunits": {
+   "name": "Thermal Cooling Units",
+   "n": 836,
+   "bulk_rate": 0.992,
+   "trickle_rate": 0.864,
+   "only": null,
+   "a": -0.108,
+   "b": 0.498,
+   "g": 0.551,
+   "trickle_frac": 0.0704
+  },
+  "titanium": {
+   "name": "Titanium",
+   "n": 637,
+   "bulk_rate": 0.949,
+   "trickle_rate": 0.215,
+   "only": null,
+   "a": 7.125,
+   "b": 0.288,
+   "g": 0.823,
+   "trickle_frac": 0.0723
+  },
+  "water": {
+   "name": "Water",
+   "n": 348,
+   "bulk_rate": 0.736,
+   "trickle_rate": 0.21,
+   "only": [
+    "surface"
+   ],
+   "a": 9.189,
+   "b": 0.198,
+   "g": 1.5,
+   "trickle_frac": 0.1778
+  },
+  "waterpurifiers": {
+   "name": "Water Purifiers",
+   "n": 771,
+   "bulk_rate": 0.915,
+   "trickle_rate": 0.273,
+   "only": null,
+   "a": 3.242,
+   "b": 0.485,
+   "g": 0.608,
+   "trickle_frac": 0.8723
+  },
+  "wine": {
+   "name": "Wine",
+   "n": 270,
+   "bulk_rate": 0.651,
+   "trickle_rate": 0.179,
+   "only": null,
+   "a": 1.555,
+   "b": 0.541,
+   "g": 1.043,
+   "trickle_frac": 0.4906
+  }
+ },
+ "buyers": {
+  "Platinum": {
+   "median_price": 59675,
+   "max_price": 302844,
+   "state_mult": {
+    "Boom": 4.46,
+    "Civil Unrest": 4.23,
+    "Election": 1.06,
+    "War": 1.06,
+    "Expansion": 1.06,
+    "None": 1.06
+   },
+   "buy_rate": {
+    "Extraction": 0.91,
+    "Agriculture": 1.0,
+    "Terraforming": 1.0,
+    "Military": 0.57,
+    "Refinery": 0.96,
+    "Industrial": 1.0,
+    "High Tech": 1.0,
+    "Tourism": 0.99
+   }
+  },
+  "Painite": {
+   "median_price": 56673,
+   "max_price": 277798,
+   "state_mult": {
+    "Boom": 3.62,
+    "Civil Unrest": 2.07,
+    "War": 1.15,
+    "Expansion": 1.15,
+    "None": 1.15,
+    "Election": 1.13
+   },
+   "buy_rate": {
+    "Extraction": 0.88,
+    "Agriculture": 0.98,
+    "Terraforming": 0.98,
+    "Military": 0.35,
+    "Refinery": 1.0,
+    "Industrial": 1.0,
+    "High Tech": 0.82,
+    "Tourism": 1.0
+   }
+  },
+  "Low Temperature Diamonds": {
+   "median_price": 131505,
+   "max_price": 391595,
+   "state_mult": {
+    "Boom": 1.83,
+    "Expansion": 1.62,
+    "Election": 1.37,
+    "War": 1.31,
+    "None": 1.01
+   },
+   "buy_rate": {
+    "Extraction": 0.9,
+    "Agriculture": 0.97,
+    "Terraforming": 0.96,
+    "Military": 0.56,
+    "Refinery": 0.98,
+    "Industrial": 0.98,
+    "High Tech": 0.98,
+    "Tourism": 1.0
+   }
+  },
+  "Monazite": {
+   "median_price": 231396,
+   "max_price": 864610,
+   "state_mult": {
+    "Expansion": 2.08,
+    "Boom": 1.87,
+    "Election": 1.87,
+    "War": 1.82,
+    "None": 1.04
+   },
+   "buy_rate": {
+    "Extraction": 0.85,
+    "Agriculture": 0.9,
+    "Terraforming": 0.87,
+    "Military": 0.55,
+    "Refinery": 1.0,
+    "Industrial": 0.79,
+    "High Tech": 1.0,
+    "Tourism": 1.0
+   }
+  },
+  "Musgravite": {
+   "median_price": 210115,
+   "max_price": 891572,
+   "state_mult": {
+    "Boom": 3.2,
+    "War": 1.22,
+    "Expansion": 1.22,
+    "None": 1.22,
+    "Election": 1.09
+   },
+   "buy_rate": {
+    "Extraction": 0.72,
+    "Agriculture": 0.83,
+    "Terraforming": 0.77,
+    "Military": 0.3,
+    "Refinery": 1.0,
+    "Industrial": 0.59,
+    "High Tech": 0.64,
+    "Tourism": 1.0
+   }
+  },
+  "Grandidierite": {
+   "median_price": 209006,
+   "max_price": 738479,
+   "state_mult": {
+    "Boom": 2.61,
+    "War": 1.23,
+    "Expansion": 1.23,
+    "None": 1.23,
+    "Election": 1.09
+   },
+   "buy_rate": {
+    "Extraction": 0.71,
+    "Agriculture": 0.83,
+    "Terraforming": 0.77,
+    "Military": 0.3,
+    "Refinery": 1.0,
+    "Industrial": 0.58,
+    "High Tech": 0.64,
+    "Tourism": 0.99
+   }
+  },
+  "Alexandrite": {
+   "median_price": 228509,
+   "max_price": 619467,
+   "state_mult": {
+    "Boom": 1.85,
+    "War": 1.2,
+    "Expansion": 1.2,
+    "None": 1.2,
+    "Election": 1.08
+   },
+   "buy_rate": {
+    "Extraction": 0.72,
+    "Agriculture": 0.83,
+    "Terraforming": 0.77,
+    "Military": 0.3,
+    "Refinery": 1.0,
+    "Industrial": 0.58,
+    "High Tech": 0.64,
+    "Tourism": 1.0
+   }
+  },
+  "Benitoite": {
+   "median_price": 158458,
+   "max_price": 567114,
+   "state_mult": {
+    "Boom": 3.52,
+    "War": 1.24,
+    "Expansion": 1.24,
+    "None": 1.24,
+    "Election": 1.1
+   },
+   "buy_rate": {
+    "Extraction": 0.72,
+    "Agriculture": 0.83,
+    "Terraforming": 0.77,
+    "Military": 0.3,
+    "Refinery": 1.0,
+    "Industrial": 0.59,
+    "High Tech": 0.64,
+    "Tourism": 1.0
+   }
+  },
+  "Serendibite": {
+   "median_price": 182866,
+   "max_price": 570948,
+   "state_mult": {
+    "Boom": 2.94,
+    "War": 1.23,
+    "Expansion": 1.23,
+    "None": 1.23,
+    "Election": 1.09
+   },
+   "buy_rate": {
+    "Extraction": 0.71,
+    "Agriculture": 0.83,
+    "Terraforming": 0.77,
+    "Military": 0.3,
+    "Refinery": 1.0,
+    "Industrial": 0.58,
+    "High Tech": 0.64,
+    "Tourism": 1.0
+   }
+  },
+  "Rhodplumsite": {
+   "median_price": 182707,
+   "max_price": 824616,
+   "state_mult": {
+    "Boom": 1.73,
+    "Election": 1.15,
+    "War": 1.15,
+    "Expansion": 1.15,
+    "None": 1.15
+   },
+   "buy_rate": {
+    "Extraction": 0.84,
+    "Agriculture": 0.9,
+    "Terraforming": 0.87,
+    "Military": 0.55,
+    "Refinery": 1.0,
+    "Industrial": 0.79,
+    "High Tech": 1.0,
+    "Tourism": 1.0
+   }
+  },
+  "Void Opal": {
+   "median_price": 145854,
+   "max_price": 681861,
+   "state_mult": {
+    "Boom": 3.53,
+    "Election": 1.26,
+    "War": 1.26,
+    "Expansion": 1.26,
+    "None": 1.26
+   },
+   "buy_rate": {
+    "Extraction": 0.85,
+    "Agriculture": 0.9,
+    "Terraforming": 0.87,
+    "Military": 0.56,
+    "Refinery": 1.0,
+    "Industrial": 0.8,
+    "High Tech": 1.0,
+    "Tourism": 1.0
+   }
+  },
+  "Bromellite": {
+   "median_price": 30542,
+   "max_price": 116750,
+   "state_mult": {
+    "Boom": 3.73,
+    "Election": 1.02,
+    "Expansion": 1.02,
+    "War": 1.02,
+    "None": 1.02
+   },
+   "buy_rate": {
+    "Extraction": 0.78,
+    "Agriculture": 0.76,
+    "Terraforming": 0.72,
+    "Military": 0.54,
+    "Refinery": 0.82,
+    "Industrial": 0.72,
+    "High Tech": 1.0,
+    "Tourism": 0.87
+   }
+  },
+  "Tritium": {
+   "median_price": 53848,
+   "max_price": 61894,
+   "state_mult": {
+    "Boom": 1.07,
+    "Election": 1.07,
+    "Expansion": 1.07,
+    "Outbreak": 1.02,
+    "War": 1.0,
+    "None": 1.0
+   },
+   "buy_rate": {
+    "Extraction": 0.78,
+    "Agriculture": 0.82,
+    "Terraforming": 0.83,
+    "Military": 0.97,
+    "Refinery": 0.7,
+    "Industrial": 0.87,
+    "High Tech": 0.87,
+    "Tourism": 0.9
+   }
+  },
+  "Osmium": {
+   "median_price": 48937,
+   "max_price": 273000,
+   "state_mult": {
+    "Boom": 4.79,
+    "Election": 1.07,
+    "War": 1.07,
+    "Expansion": 1.07,
+    "None": 1.07,
+    "Outbreak": 1.06
+   },
+   "buy_rate": {
+    "Extraction": 0.93,
+    "Agriculture": 0.97,
+    "Terraforming": 1.0,
+    "Military": 1.0,
+    "Refinery": 0.96,
+    "Industrial": 1.0,
+    "High Tech": 1.0,
+    "Tourism": 0.9
+   }
+  },
+  "Palladium": {
+   "median_price": 53806,
+   "max_price": 69717,
+   "state_mult": {
+    "Civil Unrest": 1.11,
+    "Boom": 1.1,
+    "Election": 1.01,
+    "War": 1.01,
+    "Expansion": 1.01,
+    "None": 1.01
+   },
+   "buy_rate": {
+    "Extraction": 1.0,
+    "Agriculture": 1.0,
+    "Terraforming": 1.0,
+    "Military": 0.63,
+    "Refinery": 0.97,
+    "Industrial": 1.0,
+    "High Tech": 1.0,
+    "Tourism": 1.0
+   }
+  },
+  "Gold": {
+   "median_price": 44707,
+   "max_price": 61659,
+   "state_mult": {
+    "Boom": 1.26,
+    "Civil Unrest": 1.26,
+    "Election": 1.15,
+    "War": 1.15,
+    "Expansion": 1.15,
+    "None": 1.15
+   },
+   "buy_rate": {
+    "Extraction": 1.0,
+    "Agriculture": 1.0,
+    "Terraforming": 1.0,
+    "Military": 0.64,
+    "Refinery": 1.0,
+    "Industrial": 1.0,
+    "High Tech": 1.0,
+    "Tourism": 1.0
+   }
+  },
+  "Silver": {
+   "median_price": 33775,
+   "max_price": 49426,
+   "state_mult": {
+    "Boom": 1.46,
+    "Civil Unrest": 1.45,
+    "Election": 1.22,
+    "War": 1.22,
+    "Expansion": 1.22,
+    "None": 1.22
+   },
+   "buy_rate": {
+    "Extraction": 1.0,
+    "Agriculture": 1.0,
+    "Terraforming": 1.0,
+    "Military": 0.64,
+    "Refinery": 1.0,
+    "Industrial": 1.0,
+    "High Tech": 1.0,
+    "Tourism": 1.0
+   }
+  },
+  "Bertrandite": {
+   "median_price": 16572,
+   "max_price": 21649,
+   "state_mult": {
+    "Expansion": 1.31,
+    "None": 1.3,
+    "Boom": 1.29,
+    "Election": 1.29,
+    "War": 1.29
+   },
+   "buy_rate": {
+    "Extraction": 1.0,
+    "Agriculture": 0.82,
+    "Terraforming": 0.88,
+    "Military": 0.35,
+    "Refinery": 1.0,
+    "Industrial": 0.76,
+    "High Tech": 0.71,
+    "Tourism": 0.64
+   }
+  },
+  "Indite": {
+   "median_price": 10136,
+   "max_price": 13470,
+   "state_mult": {
+    "Expansion": 1.33,
+    "None": 1.32,
+    "War": 1.31,
+    "Boom": 1.3,
+    "Election": 1.3
+   },
+   "buy_rate": {
+    "Extraction": 1.0,
+    "Agriculture": 0.82,
+    "Terraforming": 0.88,
+    "Military": 0.35,
+    "Refinery": 1.0,
+    "Industrial": 0.76,
+    "High Tech": 0.71,
+    "Tourism": 0.64
+   }
+  },
+  "Gallite": {
+   "median_price": 13426,
+   "max_price": 13829,
+   "state_mult": {
+    "Election": 1.03,
+    "War": 1.03,
+    "Expansion": 1.03,
+    "None": 1.03,
+    "Boom": 1.02
+   },
+   "buy_rate": {
+    "Extraction": 1.0,
+    "Agriculture": 0.92,
+    "Terraforming": 0.92,
+    "Military": 0.62,
+    "Refinery": 1.0,
+    "Industrial": 0.86,
+    "High Tech": 1.0,
+    "Tourism": 0.93
+   }
+  },
+  "Coltan": {
+   "median_price": 5466,
+   "max_price": 7849,
+   "state_mult": {
+    "Expansion": 1.43,
+    "None": 1.42,
+    "War": 1.41,
+    "Boom": 1.39,
+    "Election": 1.38
+   },
+   "buy_rate": {
+    "Extraction": 1.0,
+    "Agriculture": 0.82,
+    "Terraforming": 0.88,
+    "Military": 0.35,
+    "Refinery": 1.0,
+    "Industrial": 0.76,
+    "High Tech": 0.71,
+    "Tourism": 0.64
+   }
+  }
+ }
+}

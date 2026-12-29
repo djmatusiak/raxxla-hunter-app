@@ -1,0 +1,558 @@
+"""The link to Lighthouse (lighthouse.py): what leaves this computer, when, and to whom."""
+from __future__ import annotations
+
+import dataclasses
+import io
+import json
+import sys
+import time
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import bond_ledger
+import faction_watch
+import lighthouse
+import net_gateway
+from tests.support import fake_network, fixture_model, isolated_app, no_network, system_record
+
+KEY = "a" * 64
+OK = {"X-Raxxla-Control": "1"}
+ORDER = {"id": "o-1", "for": "squad", "who": "Test Wing", "system": "SOME place", "needs": ["scan", "gold"], "note": "hi",
+         "sent_at": None, "in_contract": False}
+
+
+def body(name, **over):
+    return {"id": 1, "name": name, "planet_class": "Icy body", "star_type": None, "distance_ls": 10.0, "gravity": 9.81,
+            "mass_em": 1.0, "biological_count": 2, "genera_present": ["Tussock"], "organic": {}, "rings": [], **over}
+
+
+def model():
+    rec = system_record("Some Place", system_address=2 ** 60 + 1, body_count=3, last_seen="2026-12-01T00:00:00Z", bodies={
+        1: body("Some Place 1", mapped=True, atmosphere="thin ammonia atmosphere", volcanism="", reserve_level="PristineResources",
+                rings=[{"name": "Some Place 1 A Ring", "class": "Metalic"}, {"name": "Some Place 1 B Ring", "class": "Icy"}],
+                organic={"Tussock": {"analyse": 1, "species": ["Tussock Ventusa"]}}),
+        2: body("Some Place A", id=2, planet_class=None, star_type="M", distance_ls=0.0, biological_count=0, genera_present=[]),
+        3: body("Some Place 1 A Ring", id=3, planet_class=None, mapped=True),
+        4: body("Some Place A Belt Cluster 1", id=4, planet_class=None),
+    }, surface_pois=[{"body": "Some Place 1", "label": "Impact Site", "lat": 1.0, "lon": 2.0}])
+    m = fixture_model({"Some Place": rec, "Secret Spot": system_record("Secret Spot", bodies={1: body("Secret Spot 1")})})
+    m["mining_hotspots"] = [{"system_address": 2 ** 60 + 1, "body": "Some Place 1 A Ring", "hotspots": [{"commodity": "Platinum", "count": 2}]},
+                            {"system_address": 5, "body": "Secret Spot 1 A Ring", "hotspots": [{"commodity": "Painite", "count": 1}]}]
+    m["credits"] = 987654321
+    return m
+
+
+class Site:
+    """Stands in for the website: answers in turn and keeps what it was sent."""
+
+    def __init__(self, *answers):
+        self.answers, self.asked, self.urls = list(answers), [], []
+
+    def __enter__(self):
+        def answer(req, timeout=None):
+            self.urls.append(req.full_url)
+            self.asked.append(json.loads(req.data))
+            said = self.answers.pop(0)
+            if isinstance(said, Exception):
+                raise said
+            return io.BytesIO(said if isinstance(said, bytes) else json.dumps(said).encode())
+        self.patch = mock.patch("urllib.request.urlopen", side_effect=answer)
+        self.patch.start()
+        return self
+
+    def __exit__(self, *a):
+        self.patch.stop()
+
+
+def refusal(text, code=400):
+    return urllib.error.HTTPError(lighthouse.SITE, code, "no", {}, io.BytesIO(json.dumps({"error": text}).encode()))
+
+
+class TestLighthouse(unittest.TestCase):
+    def setUp(self):
+        net_gateway._cooldown_until.clear()
+        net_gateway._audit.clear()
+        p = mock.patch.dict(net_gateway._MIN_INTERVAL, {"lighthouse": 0})
+        p.start()
+        self.addCleanup(p.stop)
+
+    def post(self, client, action, body=None, headers=OK):
+        r = client.post(f"/api/lighthouse/{action}", json=body or {}, headers=headers)
+        return r.status_code, r.get_json()
+
+    def linked(self, client, *orders):
+        with Site({"key": KEY, "commander": "Testcmdr"}, {"orders": list(orders)}):
+            self.assertEqual(self.post(client, "connect", {"code": " HNT-2345-6789 "})[0], 200)
+            self.assertEqual(self.post(client, "check")[0], 200)
+
+    def test_too_old_for_lighthouse(self):
+        with isolated_app(model()) as (client, _), mock.patch.object(lighthouse, "too_old", False):
+            self.linked(client)
+            with Site(refusal("Too old.", 426), refusal("No."), refusal("Too old.", 426), {"orders": []}) as site:
+                for old in (True, False, True, False):
+                    self.post(client, "check")
+                    self.assertIs(client.get("/api/lighthouse").get_json()["too_old"], old)
+            self.assertEqual({a["app"] for a in site.asked}, {lighthouse.HUNTER})
+            self.assertTrue(client.get("/api/lighthouse").get_json()["connected"])
+
+    def test_connect_check_look_send(self):
+        with isolated_app(model()) as (client, tmp):
+            with Site({"key": KEY, "commander": "Testcmdr"}) as site:
+                self.post(client, "connect", {"code": " HNT-2345-6789 "})
+            self.assertEqual(site.urls, ["https://raxxla.app/api/hunter"])
+            self.assertEqual({k: site.asked[0][k] for k in ("v", "app", "action", "code", "commander")},
+                             {"v": 1, "app": lighthouse.HUNTER, "action": "connect", "code": "HNT-2345-6789", "commander": "TESTCMDR"})
+            with Site({"orders": [ORDER]}) as site:
+                self.post(client, "check")
+            self.assertEqual(site.asked, [{"v": 1, "app": lighthouse.HUNTER, "action": "orders", "key": KEY, "commander": "TESTCMDR"}],
+                             "checking says nothing about where you have been")
+            with no_network() as sent:
+                state = client.get("/api/lighthouse").get_json()
+                shown = client.get("/api/lighthouse/survey/o-1").get_json()
+            self.assertEqual(sent, [])
+            self.assertNotIn(KEY, json.dumps(state))
+            [o] = state["orders"]
+            self.assertEqual((o["needs"], o["have"]), (["scan"], {"scan": [2, 3], "map": [1, 1], "life": [1, 2], "rings": [1, 2]}))
+            with Site({"sent_at": "2026-12-27T10:00:00.5+00:00"}) as site:
+                self.assertEqual(self.post(client, "send", {"order": "o-1"}), (200, {"ok": True}))
+            sent = site.asked[0]["data"]
+            self.assertEqual({**sent, "exported_at": 0}, {**shown, "exported_at": 0}, "what was shown is what goes")
+            self.assertFalse(client.get("/api/lighthouse").get_json()["orders"][0]["newer"])
+            # Being back there is not news, a new scan is.
+            import app as app_mod
+            rec = app_mod.data()["systems"]["Some Place"]
+            rec["last_seen"] = "2027-01-01T00:00:00Z"
+            self.assertFalse(client.get("/api/lighthouse").get_json()["orders"][0]["newer"])
+            rec["bodies"][1]["mapped"] = False
+            self.assertTrue(client.get("/api/lighthouse").get_json()["orders"][0]["newer"])
+
+    def test_the_document(self):
+        with isolated_app(model()):
+            m = model()
+            doc = lighthouse.survey("Some Place", m["systems"]["Some Place"], m["mining_hotspots"])
+        self.assertEqual((doc["format"], doc["version"], doc["system"]["address"]), ("raxxla-hunter/system-survey", 1, str(2 ** 60 + 1)))
+        star, planet = doc["bodies"]
+        self.assertEqual((star["kind"], planet["kind"], planet["atmosphere"], planet["reserve"]), ("star", "planet", "Thin ammonia", "Pristine"))
+        self.assertNotIn("volcanism", planet)
+        self.assertEqual(planet["gravity_g"], 1.0)
+        self.assertEqual(planet["life"][0]["status"], "sampled")
+        self.assertEqual(planet["rings"], [
+            {"name": "Some Place 1 A Ring", "type": "Metallic", "probed": True, "hotspots": [{"mineral": "Platinum", "count": 2}]},
+            {"name": "Some Place 1 B Ring", "type": "Icy", "probed": False, "hotspots": []}])
+
+    def test_people_stations_and_colony(self):
+        """What the game said about the system, the stations you used, and the colony finder's rating."""
+        import parser as journal_parser
+        rec = {**journal_parser.blank_record("Some Place"), "bodies": model()["systems"]["Some Place"]["bodies"]}
+        about = lighthouse.survey("Some Place", rec, [])["system"]
+        self.assertEqual((about["population"], about["economy"], about["stations"]), (None, None, []), "nothing known yet")
+        self.assertEqual(about["colony"]["warnings"][0], "no landables scanned")
+        self.assertTrue(about["colony"]["score"] > 0 and about["colony"]["reasons"])
+        journal_parser.note_system_state(rec, {"SystemEconomy": "$economy_None;", "SystemEconomy_Localised": "None", "SystemAllegiance": ""})
+        about = lighthouse.survey("Some Place", rec, [])["system"]
+        self.assertEqual((about["population"], about["economy"]), (0, None), "nobody lives there")
+        journal_parser.note_system_state(rec, {"SystemEconomy": "x", "SystemEconomy_Localised": "Refinery", "SystemSecurity": "y",
+                                               "SystemSecurity_Localised": "Low Security"})
+        rec["population"] = 1200
+        dock = {"MarketID": 7, "StationName": "Old Name", "StationType": "Outpost", "DistFromStarLS": 50.5, "timestamp": "2026-12-01T00:00:00Z",
+                "StationEconomy_Localised": "Refinery", "LandingPads": {"Small": 1, "Medium": 1, "Large": 0}}
+        for more in ({}, {"StationName": "Test Dock"}, {"MarketID": 8, "StationType": "FleetCarrier", "StationName": "SECRET-1"},
+                     {"MarketID": 9, "StationType": "SpaceConstructionDepot"}, {"MarketID": 10, "StationName": "Near", "StationType": "New Kind", "DistFromStarLS": 1.0}):
+            journal_parser.note_station(rec, {**dock, **more})
+        doc = lighthouse.survey("Some Place", rec, [])
+        self.assertEqual((doc["system"]["population"], doc["system"]["economy"], doc["system"]["security"]), (1200, "Refinery", "Low"))
+        self.assertEqual([(s["name"], s["type"]) for s in doc["system"]["stations"]], [("Near", "New Kind"), ("Test Dock", "Outpost")])
+        self.assertNotIn("2026-12-01", json.dumps(doc), "not when you were there")
+        self.assertIsNone(lighthouse.survey("X", {**rec, "bodies": {}}, [])["system"]["colony"])
+
+    def test_nothing_else_leaves(self):
+        """Other systems, credits, private notes; and deposits or body notes unless ticked."""
+        import body_notes
+        import deposit_store
+        import notes
+        dep = [{"system": s, "body": f"{s} 1", "name": f"dep in {s}", "lat": 11.5, "lon": 22.5, "notes": "mine", "survey": {}}
+               for s in ("Some Place", "Secret Spot")]
+        with isolated_app(model()) as (client, _), mock.patch.object(deposit_store, "all_deposits", return_value=dep), \
+                mock.patch.object(notes, "get", return_value={"text": "PRIVATE"}):
+            body_notes.save("Some Place", "Some Place 1", "crystals here")
+            self.linked(client, ORDER)
+            for ticked in (False, True):
+                with Site({"sent_at": "x"}) as site:
+                    self.post(client, "send", {"order": "o-1", "notes": ticked, "deposits": ticked})
+                text = json.dumps(site.asked[0])
+                for never in ("Secret", "987654321", "PRIVATE", "Painite", "mine\""):
+                    self.assertNotIn(never, text)
+                for only_ticked in ("crystals here", "dep in Some Place", "11.5"):
+                    self.assertEqual(only_ticked in text, ticked, only_ticked)
+
+    def test_profile(self):
+        """Career, ranks and ship go when you say so. Credits never do, and location only when ticked."""
+        m = model()
+        m["systems"]["Some Place"]["bodies"][1].update(was_discovered=False, was_mapped=False)
+        m.update(current_system="Hidden Home", ranks={"Combat": 5, "Explore": 9, "CQC": 0},
+                 ship={"type_name": "Mandalay", "name": "Ship", "ident": "S-1", "rebuy": 5},
+                 carrier={"name": "CARRIER", "callsign": "ABC-123", "system": "Carrier Spot", "balance": 987654321},
+                 statistics={"Exploration": {"Systems_Visited": 12, "Time_Played": 7300, "Exploration_Profits": 987654321},
+                             "Bank_Account": {"Current_Wealth": 987654321}, "Mining": {"Quantity_Mined": 40}, "Combat": {"Bounties_Claimed": 0}})
+        with isolated_app(m) as (c, _), Site({"key": KEY}, {"sent_at": "2026-12-28T00:00:00Z"}, {}) as site:
+            c.post("/api/lighthouse/connect", json={"code": "x"}, headers=OK)
+            shown = c.get("/api/lighthouse/profile").get_json()
+            self.assertEqual(len(site.asked), 1, "looking sends nothing")
+            self.assertEqual(c.post("/api/lighthouse/profile", json={}, headers=OK).status_code, 200)
+            self.assertEqual(c.get("/api/lighthouse").get_json()["profile_at"], "2026-12-28T00:00:00Z")
+            c.post("/api/lighthouse/profile", json={"location": True, "carrier_location": "yes"}, headers=OK)
+            self.assertEqual(c.post("/api/lighthouse/profile", json={}).status_code, 403)
+        first, second = site.asked[1], site.asked[2]
+        self.assertEqual((first["action"], first["key"]), ("profile", KEY))
+        for doc in (shown, first["data"], second["data"]):
+            doc.pop("exported_at")
+        self.assertEqual(first["data"], shown)
+        self.assertEqual(shown, {
+            "format": "raxxla-hunter/commander", "version": 1,
+            "about": {"ship": "Mandalay", "ship_name": "Ship", "ship_ident": "S-1", "carrier_name": "CARRIER", "carrier_callsign": "ABC-123"},
+            "ranks": {"combat": 5, "explore": 9, "cqc": 0}, "stats": {"systems": 12, "hours": 2, "tons_mined": 40, "first_discoveries": 1}})
+        self.assertEqual(second["data"]["about"].get("system"), "Hidden Home")
+        for secret in ("987654321", "Carrier Spot", "Secret Spot"):
+            self.assertNotIn(secret, json.dumps(site.asked))
+
+    def test_what_changed_since_the_profile_went(self):
+        now = {"about": {"ship": "A", "carrier_name": "C", "system": "Here", "carrier_system": "There"}, "ranks": {"combat": 1}, "stats": {"jumps": 5}}
+        hidden = {**now, "about": {"ship": "A", "carrier_name": "C"}}
+        self.assertIsNone(lighthouse.profile_changes(None, now))
+        self.assertEqual(lighthouse.profile_changes(hidden, now), [], "a place you did not show is not out of date")
+        shown = {**now, "about": {**now["about"], "system": "Elsewhere", "ship": "B"}, "stats": {"jumps": 4}}
+        self.assertEqual(lighthouse.profile_changes(shown, now), ["ship", "career", "location"])
+
+    def test_it_remembers_what_you_ticked(self):
+        """So that sending everything again neither adds nor removes your notes or your location."""
+        self.assertEqual(lighthouse.profile_shown(None), {"location": False, "carrier_location": False})
+        self.assertEqual(lighthouse.profile_shown({"about": {"system": "Here"}}), {"location": True, "carrier_location": False})
+        link = {"key": KEY, "orders": [{"id": "a"}, {"id": "b"}], "jobs": [{"id": "j", "used": [], "progress": None}]}
+        doc = {"bodies": []}
+        with mock.patch.object(lighthouse, "_link", lambda: link), mock.patch.object(lighthouse, "_save", link.update), \
+                mock.patch.object(lighthouse, "_ask", lambda *a, **k: {"orders": [{"id": "b", "for": "squad", "who": "S", "system": "B", "needs": ["scan"]}]}):
+            lighthouse.send({"id": "a"}, "X", doc, {"notes": True, "deposits": False})
+            lighthouse.send({"id": "b"}, "X", doc)
+            lighthouse.send_bonds({"id": "j"}, "X", {"cash_ins": [], "war": {"seen_at": "then"}})
+            self.assertEqual((link["extras"], link["war_sent"]), ({"a": {"notes": True, "deposits": False}, "b": {}}, {"j": "then"}))
+            lighthouse.check("X")
+            self.assertEqual((link["extras"], link["war_sent"]), ({"b": {}}, {}), "what is off the list is forgotten")
+
+    def test_profile_of_an_empty_journal(self):
+        doc = lighthouse.profile(fixture_model({}))
+        self.assertEqual((doc["about"], doc["stats"]), ({}, {}))
+
+    def test_bonds_for_a_job(self):
+        """Only the cash-ins you ticked, for that job's faction, and the war there."""
+        led = bond_ledger.Ledger()
+        def jump(ts, system, *wars):
+            led.feed({"event": "FSDJump", "timestamp": ts, "StarSystem": system, "Factions": [], "Conflicts": [
+                {"WarType": "war", "Status": st, "Faction1": {"Name": a, "WonDays": x}, "Faction2": {"Name": b, "WonDays": y}} for a, x, b, y, st in wars]}, None, None)
+        def cash(ts, system, *paid):
+            led.feed({"event": "RedeemVoucher", "Type": "CombatBond", "timestamp": ts, "Factions": [{"Faction": f, "Amount": n} for f, n in paid]}, system, "Dock")
+        cash("2026-12-01T00:00:00Z", "Warzone", ("Blue Side", 1111))                      # before the job
+        jump("2026-12-10T10:00:00Z", "Warzone", ("Red Side", 1, "Blue Side", 2, "active"))
+        led.feed({"event": "FactionKillBond", "AwardingFaction": "Blue Side", "Reward": 5}, None, None)
+        cash("2026-12-10T11:00:00Z", "Warzone", ("Blue Side", 2000), ("Hidden Friends", 987654321))
+        cash("2026-12-10T12:00:00Z", "Far Away", ("Blue Side", 3000))
+        cash("2026-12-10T13:00:00Z", "Warzone", ("Blue Side", 4000))
+        led.feed({"event": "FactionKillBond", "AwardingFaction": "Blue Side", "Reward": 70}, None, None)
+        jobs = [{"id": "j-1", "ref": "JOB-1", "title": "Win", "system": "WARZONE", "side": "blue side", "target": "Red Side", "posted_at": "2026-12-10T09:00:00.5+00:00",
+                 "closed_at": None, "rate": 5, "used": ["2026-12-10T13:00:00Z"], "progress": {"mine": 4000, "approved": 1000, "all": 9000, "goal": 0}}, {"id": "broken"}, "x"]
+        with isolated_app({**model(), "bond_ledger": led}) as (client, _):
+            with Site({"key": KEY}, {"orders": [], "jobs": jobs}) as site:
+                self.post(client, "connect", {"code": "x"})
+                self.post(client, "check")
+            self.assertEqual(set(site.asked[1]), {"v", "app", "action", "key", "commander"}, "checking says nothing about your bonds")
+            with no_network() as sent:
+                [job] = client.get("/api/lighthouse").get_json()["jobs"]
+                shown = client.get("/api/lighthouse/bonds/j-1?at=2026-12-10T11:00:00Z&at=2026-12-10T13:00:00Z&at=2026-12-01T00:00:00Z").get_json()
+            self.assertEqual(sent, [])
+            self.assertEqual([(c["amount"], c["here"], c["used"]) for c in job["cash_ins"]], [(4000, True, True), (3000, False, False), (2000, True, False)])
+            self.assertEqual(job["pending"], {"faction": "Blue Side", "bonds": 1, "on_foot": 0, "amount": 70, "ship_amount": 70})
+            with Site({"sent_at": "2026-12-10T14:00:00Z"}) as site:
+                self.assertEqual(self.post(client, "bonds", {"job": "j-1", "cash_ins": ["2026-12-10T11:00:00Z", 5]})[0], 200)
+            self.assertEqual((site.asked[0]["action"], site.asked[0]["job"]), ("bonds", "j-1"))
+            self.assertEqual({**site.asked[0]["data"], "exported_at": 0}, {**shown, "exported_at": 0}, "what was shown is what goes")
+            war = {"type": "war", "status": "active", "against": "Red Side", "ours": 2, "theirs": 1, "seen_at": "2026-12-10T10:00:00Z", "final": False}
+            self.assertEqual({**shown, "exported_at": 0}, {
+                "format": "raxxla-hunter/bonds", "version": 1, "exported_at": 0, "faction": "blue side", "war": war,
+                "cash_ins": [{"at": "2026-12-10T11:00:00Z", "amount": 2000, "system": "Warzone", "station": "Dock", "bonds": 1, "on_foot": 0, "ship": 2000, "war": war}]})
+            for never in ("Hidden Friends", "987654321", "Far Away"):
+                self.assertNotIn(never, json.dumps(site.asked))
+            [job] = client.get("/api/lighthouse").get_json()["jobs"]
+            self.assertEqual(job["progress"], {"mine": 6000, "approved": 1000, "all": 11000, "goal": None}, "it counts at once")
+            self.assertEqual([c["used"] for c in job["cash_ins"]], [True, False, True], "and is not sent twice")
+            with no_network() as sent:
+                for asked, code in (({"job": "nope"}, 400), ({}, 400)):
+                    self.assertEqual(self.post(client, "bonds", asked)[0], code)
+                self.assertEqual(self.post(client, "bonds", {"job": "j-1"}, headers={})[0], 403)
+                led.wars.clear()
+                self.assertEqual(self.post(client, "bonds", {"job": "j-1", "cash_ins": "2026-12-10T11:00:00Z"})[0], 400)
+            self.assertEqual(sent, [])
+
+    def test_bonds_from_before_the_job_count_for_the_same_war(self):
+        led = bond_ledger.Ledger()
+        def see(ts, *wars, system="Warzone"):
+            led.feed({"event": "FSDJump", "timestamp": ts, "StarSystem": system, "Factions": [], "Conflicts": [
+                {"WarType": "war", "Status": st, "Faction1": {"Name": a, "WonDays": x}, "Faction2": {"Name": "Blue Side", "WonDays": y}} for a, x, y, st in wars]}, None, None)
+        def cash(ts, system="Warzone"):
+            led.feed({"event": "RedeemVoucher", "Type": "CombatBond", "timestamp": ts, "Factions": [{"Faction": "Blue Side", "Amount": 100}]}, system, "Dock")
+        see("2026-12-05T10:00:00Z", ("Red Side", 1, 3, "active"))
+        cash("2026-12-05T11:00:00Z")                                  # the war before this one
+        see("2026-12-06T10:00:00Z")
+        cash("2026-12-06T11:00:00Z")                                  # between the two
+        see("2026-12-08T10:00:00Z", ("Red Side", 0, 0, "active"))
+        cash("2026-12-08T11:00:00Z")
+        cash("2026-12-08T12:00:00Z", "Elsewhere")
+        see("2026-12-09T10:00:00Z", ("Red Side", 0, 1, "active"))
+        cash("2026-12-09T11:00:00Z")
+        job = {"id": "j", "system": "warzone", "side": "blue side", "target": "RED side", "posted_at": "2026-12-10T09:00:00.5+00:00",
+               "war_from": "2026-12-03T09:00:00.5+00:00", "closed_at": None, "used": [], "rates": {"any": 2}, "station": ""}
+        times = lambda **more: [c["at"] for c in lighthouse.job_bonds({**job, **more}, led)["cash_ins"]]
+        self.assertEqual(times(), ["2026-12-09T11:00:00Z", "2026-12-08T11:00:00Z"])
+        self.assertEqual(times(war_from=None), [], "a site that does not say how far back")
+        self.assertEqual(times(war_from="2026-12-09T00:00:00+00:00"), ["2026-12-09T11:00:00Z"])
+        self.assertEqual(times(target="Green Side"), [])
+        self.assertEqual(len(times(target="")), 2)
+        self.assertEqual(lighthouse.job_bonds(job, led)["war"]["ours"], 1)
+        self.assertNotIn("began", lighthouse.bonds(job, led, times())["cash_ins"][0]["war"], "the site gets the war as before")
+        see("2026-12-09T20:00:00Z", ("Red Side", 0, 4, ""))           # over before the job was posted
+        self.assertEqual((times(), lighthouse.job_bonds(job, led)["war"]), ([], None))
+
+    def test_what_a_job_pays_for(self):
+        raw = {"id": "j", "system": "S", "side": "Blue Side", "posted_at": "2026-12-10T09:00:00Z"}
+        rates = lambda **more: lighthouse._job({**raw, **more})["rates"]
+        self.assertEqual([rates(), rates(rate=5), rates(rate=None, rates={"ship": 2, "foot": "x", "party": 9})], [{}, {"any": 5}, {"ship": 2}])
+        c = {"amount": 100, "station": "Test  dock", "ship": 60}
+        counts = lambda rates, at="", **more: lighthouse._counts({"rates": rates, "station": at}, {**c, **more})
+        self.assertEqual(counts({"any": 2}), (100, None))
+        self.assertEqual(counts({"any": 2}, ship=None), (100, None))
+        self.assertEqual([counts({"ship": 2}), counts({"foot": 2}), counts({"ship": 2, "foot": 3})], [(60, None), (40, None), (100, None)])
+        self.assertEqual([counts({"ship": 2}, ship=0), counts({"foot": 2}, ship=100)], [(0, "kind")] * 2)
+        self.assertEqual(counts({"ship": 2}, ship=None), (0, "unknown"))
+        self.assertEqual([counts({"any": 2}, "TEST DOCK"), counts({"any": 2}, "Other"), counts({"any": 2}, "Other", station=None)], [(100, None), (0, "station"), (0, "station")])
+
+    def test_progress_from_the_site(self):
+        read = lambda p: lighthouse._progress({"progress": p})
+        good = {"mine": 1, "approved": 0, "all": 5}
+        self.assertEqual([read({**good, "goal": 9, "x": 1}), read(good)], [{**good, "goal": 9}, {**good, "goal": None}])
+        self.assertEqual([read(p) for p in (None, "x", {}, {**good, "all": "5"})], [None] * 4)
+
+    def test_what_does_not_count_is_not_sent(self):
+        led = bond_ledger.Ledger()
+        for on_foot, at in ((True, "2026-12-10T11:00:00Z"), (False, "2026-12-10T12:00:00Z")):
+            led.feed({"event": "Disembark" if on_foot else "Embark"}, None, None)
+            led.feed({"event": "FactionKillBond", "AwardingFaction": "Blue Side", "Reward": 5}, None, None)
+            led.feed({"event": "RedeemVoucher", "Type": "CombatBond", "timestamp": at, "Factions": [{"Faction": "Blue Side", "Amount": 100}]}, "S", "Dock")
+        job = lighthouse._job({"id": "j", "system": "S", "side": "Blue Side", "posted_at": "2026-12-10T09:00:00Z", "rates": {"ship": 2}, "station": "Dock"})
+        self.assertEqual([(c["counts"], c["why"]) for c in lighthouse.job_bonds(job, led)["cash_ins"]], [(100, None), (0, "kind")])
+        sent = lighthouse.bonds(job, led, ["2026-12-10T11:00:00Z", "2026-12-10T12:00:00Z"])["cash_ins"]
+        self.assertEqual([(c["at"], c["ship"]) for c in sent], [("2026-12-10T12:00:00Z", 100)])
+
+    def flown(self):
+        m, w = model(), faction_watch.Watch()
+        for system, hours, sides in (("Alpha", 1, ["Test Union", "Rivals"]), ("Beta", 5, ["Test Union"]), ("Gone", 2, ["Rivals"]),
+                                     ("Private", 1, ["Rivals"]), ("Ancient", 24 * 70, ["Test Union"])):
+            at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - hours * 3600))
+            w.feed({"event": "FSDJump", "timestamp": at, "StarSystem": system,
+                    "Factions": [{"Name": n, "Influence": 0.5, "SquadronFaction": n == "Test Union"} for n in sides]})
+        m["faction_watch"] = w
+        return m
+
+    def follow(self, client, seen=None, **more):
+        with Site({"orders": [], "faction": {"squad": "Wing", "name": "test union", "power": "", "seen": seen or {}, **more}}):
+            self.assertEqual(self.post(client, "check")[0], 200)
+
+    def test_the_squads_faction(self):
+        with isolated_app(self.flown()) as (client, _):
+            self.linked(client)
+            state = client.get("/api/lighthouse").get_json()
+            self.assertEqual((state["faction"], state["squadron_faction"]), (None, "Test Union"))
+            with no_network() as sent:
+                self.assertEqual(self.post(client, "faction")[0], 400)
+                self.assertEqual(self.post(client, "auto", {"on": True})[0], 400)
+                self.assertEqual(client.get("/api/lighthouse/faction").status_code, 400)
+            self.assertEqual(sent, [])
+            self.follow(client, {"GONE": "2026-01-01T00:00:00Z", "Beta": "2999-01-01T00:00:00Z"})
+            shown = client.get("/api/lighthouse/faction").get_json()
+            self.assertEqual([s["system"] for s in shown["systems"]], ["Alpha", "Gone"], "not older news, not where the faction never was")
+            self.assertEqual(client.get("/api/lighthouse").get_json()["faction"]["auto"], False)
+            with Site({"sent_at": "now"}) as site:
+                self.assertEqual(self.post(client, "faction")[0], 200)
+            self.assertEqual({k: site.asked[0][k] for k in ("action", "key", "commander")}, {"action": "faction", "key": KEY, "commander": "TESTCMDR"})
+            self.assertEqual({**site.asked[0]["data"], "exported_at": 0}, {**shown, "exported_at": 0}, "what was shown is what goes")
+            self.assertNotIn("Private", json.dumps(site.asked))
+            self.assertEqual(client.get("/api/lighthouse").get_json()["faction"]["news"], [])
+            self.assertEqual(self.post(client, "faction")[0], 400, "nothing new to send")
+
+    def test_sending_by_itself(self):
+        m = self.flown()
+        auto = lighthouse.Auto()
+        turn = lambda: auto.turn("TESTCMDR", m["faction_watch"])
+        with isolated_app(m) as (client, _):
+            self.linked(client)
+            self.follow(client)
+            with no_network() as sent:
+                turn()
+            self.assertEqual(sent, [], "off until you switch it on")
+            self.assertEqual(self.post(client, "auto", {"on": True})[0], 200)
+            with Site({"sent_at": "now"}) as site:
+                turn()
+                turn()
+            self.assertEqual(len(site.asked), 1, "once, then quiet until there is news")
+            # Refused: it asks what changed. Another squad has to ask again.
+            self.follow(client)
+            with Site(refusal("no"), {"orders": [], "faction": {"squad": "Other", "name": "Test Union", "seen": {}}}) as site:
+                turn()
+                turn()
+            self.assertEqual([a["action"] for a in site.asked], ["faction", "orders"])
+            self.assertFalse(lighthouse.load()["auto"])
+            # Offline: it says so and leaves it for a while.
+            self.assertEqual(self.post(client, "auto", {"on": True})[0], 200)
+            with Site(OSError("x"), OSError("x")) as site:
+                turn()
+                turn()
+            self.assertEqual(len(site.asked), 2)
+            self.assertIn("Could not reach", auto.problem)
+            self.assertEqual(self.post(client, "auto", {"on": False})[0], 200)
+            auto.rest_until = 0
+            with no_network() as sent:
+                turn()
+            self.assertEqual(sent, [])
+
+    def test_pushes(self):
+        push = {"id": "p-1", "system": "Test System", "title": "Win the war", "note": "Go", "started_by": "CMDR Test", "ends_on": "2026-12-31",
+                "pilots": 1, "joined": False, "posts": 2}
+        shown = lambda: client.get("/api/lighthouse").get_json()["pushes"]
+        with isolated_app(model()) as (client, _):
+            self.linked(client, ORDER)
+            self.assertEqual(shown(), [], "an older Lighthouse has none")
+            with Site({"orders": [], "pushes": [{**push, "new": 1}, {"id": "p-2"}, "?", {**push, "id": "p-3", "pilots": "many", "ends_on": None}]}):
+                self.post(client, "check")
+            self.assertEqual(shown(), [push, {**push, "id": "p-3", "pilots": 0, "ends_on": None}])
+            with Site({"joined": True}, {"joined": True}, {"joined": False}) as site:
+                for on in (True, True, False):
+                    self.assertEqual(self.post(client, "join", {"push": "p-1", "in": on})[0], 200)
+                    self.assertEqual([(p["joined"], p["pilots"]) for p in shown()][0], (on, 1 + on))
+            self.assertEqual(site.asked[0], {"v": 1, "app": lighthouse.HUNTER, "action": "join", "key": KEY, "commander": "TESTCMDR", "push": "p-1", "in": True})
+            with Site(refusal("That push has ended.")):
+                self.assertEqual(self.post(client, "join", {"push": "p-1", "in": True}), (400, {"error": "That push has ended."}))
+            self.assertFalse(shown()[0]["joined"])
+            with no_network() as sent:
+                self.assertEqual(self.post(client, "join", {"push": "gone", "in": True})[0], 400)
+                self.assertEqual(self.post(client, "join", {"push": "p-1", "in": True}, {})[0], 403)
+            self.assertEqual(sent, [])
+
+    def test_chat_is_only_numbers(self):
+        shown = lambda: client.get("/api/lighthouse").get_json()["chat"]
+        with isolated_app(model()) as (client, _):
+            self.linked(client, ORDER)
+            self.assertIsNone(shown(), "an older Lighthouse has none")
+            for sent, kept in (({"all": 3, "staff": 1, "talks": 2, "words": "Hi"}, {"all": 3, "staff": 1, "talks": 2}), ({"all": 0}, {"all": 0}),
+                               ({"all": "<b>", "staff": True}, None), ("?", None), (None, None)):
+                with Site({"orders": [], "chat": sent}):
+                    self.post(client, "check")
+                self.assertEqual(shown(), kept)
+
+    def test_a_lighthouse_or_a_store_without_jobs(self):
+        with isolated_app(model()) as (client, _):
+            self.linked(client, ORDER)
+            self.assertEqual(client.get("/api/lighthouse").get_json()["jobs"], [])
+            link = lighthouse.load()
+            del link["jobs"], link["pushes"]    # saved by an older version
+            lighthouse._save(link)
+            self.assertEqual(client.get("/api/lighthouse").get_json()["jobs"], [])
+            self.assertEqual(self.post(client, "bonds", {"job": "j-1"})[0], 400)
+
+    def test_nothing_goes_by_itself_or_from_another_page(self):
+        with isolated_app(model()) as (client, _):
+            self.linked(client, ORDER)
+            with no_network() as sent:
+                for headers in ({}, {**OK, "Origin": "https://evil.example"}, {**OK, "Sec-Fetch-Site": "cross-site"}):
+                    for action in ("connect", "check", "send", "faction", "auto", "disconnect"):
+                        self.assertEqual(self.post(client, action, {"order": "o-1"}, headers)[0], 403)
+                self.assertEqual(self.post(client, "send", {"order": "other"})[0], 400)
+                self.assertNotEqual(client.get("/api/lighthouse/check").status_code, 200)
+            self.assertEqual(sent, [])
+
+    def test_refuses_when_other_computers_can_open_it(self):
+        import app as app_mod
+        with isolated_app(model()) as (client, _):
+            self.linked(client, ORDER)
+            with mock.patch.object(app_mod, "CFG", dataclasses.replace(app_mod.CFG, host="0.0.0.0")), no_network() as sent:
+                self.assertEqual(self.post(client, "send", {"order": "o-1"})[0], 403)
+                self.assertIn("other computers", client.get("/api/lighthouse").get_json()["blocked"])
+            self.assertEqual(sent, [])
+
+    def test_no_scans_there(self):
+        with isolated_app(model()) as (client, _):
+            self.linked(client, {**ORDER, "system": "Never Been"})
+            self.assertIsNone(client.get("/api/lighthouse").get_json()["orders"][0]["have"])
+            with no_network() as sent:
+                self.assertEqual(self.post(client, "send", {"order": "o-1"}), (400, {"error": "You have no scans there yet."}))
+            self.assertEqual(sent, [])
+
+    def test_the_key_stays_out_of_addresses_and_the_log(self):
+        with isolated_app(model()) as (client, _):
+            self.linked(client, ORDER)
+            with Site(refusal(f"no {KEY}")):
+                self.post(client, "check")
+            self.assertNotIn(KEY, json.dumps(client.get("/api/net-audit").get_json()))
+            self.assertNotIn(KEY, client.get("/api/lighthouse").get_data(as_text=True))
+
+    def test_a_redirect_never_carries_the_key(self):
+        """Python follows a 302 from a POST with an empty GET, and refuses a 307 or 308."""
+        req = urllib.request.Request(lighthouse.SITE, data=KEY.encode(), method="POST")
+        follow = urllib.request.HTTPRedirectHandler().redirect_request
+        self.assertIsNone(follow(req, None, 302, "", {}, "https://evil.example").data)
+        for code in (307, 308):
+            with self.assertRaises(urllib.error.HTTPError):
+                follow(req, io.BytesIO(), code, "", {}, "https://evil.example")
+
+    def test_only_an_address_on_this_computer_can_stand_in_for_the_site(self):
+        for url, used in (("http://127.0.0.1:9/x", True), ("http://localhost:9/x", True), ("https://evil.example/x", False),
+                          ("http://127.0.0.1.evil.example/x", False), ("http://127.0.0.1@evil.example/x", False),
+                          ("file://localhost/x", False), ("http://[::1", False)):
+            with mock.patch.dict("os.environ", {"RAXXLA_LIGHTHOUSE_URL": url}):
+                self.assertEqual(lighthouse._url() == url, used, url)
+        with fake_network(b"{}") as sent:
+            for provider, url in (("canonn", "http://127.0.0.1/x"), ("lighthouse", "http://raxxla.app/x")):
+                with self.assertRaises(net_gateway.NetworkRefused):
+                    net_gateway.fetch(provider, url)
+        self.assertEqual(sent, [])
+
+    def test_answers_that_are_wrong(self):
+        with isolated_app(model()) as (client, _):
+            for bad, words in ((refusal("Plain words."), "Plain words."), (refusal(5, 502), "could not answer (502)"), (b"<html>", "not understand"),
+                               ([1], "not understand"), ({"key": 5}, "not understand"), (urllib.error.URLError("x"), "Could not reach")):
+                with Site(bad):
+                    code, said = self.post(client, "connect", {"code": "x"})
+                self.assertEqual(code, 400)
+                self.assertIn(words, said["error"])
+            self.assertFalse(client.get("/api/lighthouse").get_json()["connected"])
+            odd = [None, 5, {}, {**ORDER, "for": "contract"}, {**ORDER, "system": None}, {**ORDER, "id": "o-2", "needs": "x", "note": {}, "sent_at": 4}]
+            self.linked(client, *odd)
+            [o] = client.get("/api/lighthouse").get_json()["orders"]
+            self.assertEqual((o["id"], o["needs"], o["note"], o["sent_at"]), ("o-2", [], "", None))
+
+    def test_disconnect_forgets_the_key_even_offline(self):
+        with isolated_app(model()) as (client, tmp):
+            self.linked(client, ORDER)
+            with Site({}) as site:
+                self.assertEqual(self.post(client, "disconnect"), (200, {"told": True}))
+            self.assertEqual(site.asked, [{"v": 1, "app": lighthouse.HUNTER, "action": "disconnect", "key": KEY}])
+            self.linked(client, ORDER)
+            with Site(urllib.error.URLError("x")):
+                self.assertEqual(self.post(client, "disconnect"), (200, {"told": False}))
+            self.assertFalse(lighthouse.STORE.exists())
+            self.assertFalse(client.get("/api/lighthouse").get_json()["connected"])
+
+
+if __name__ == "__main__":
+    unittest.main()

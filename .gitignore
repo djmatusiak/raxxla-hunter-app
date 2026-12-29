@@ -1,0 +1,85 @@
+# ---------------------------------------------------------------------------
+# PERSONAL DATA — never commit. This is the section that matters.
+# Everything here is specific to one commander and, once pushed, is permanent
+# in git history even if deleted later.
+# ---------------------------------------------------------------------------
+
+# Cached EDSM/Spansh responses (~58 MB, ~970 files). Regenerates on demand and
+# reveals exactly which systems you've looked at.
+cache/
+
+# Your visit history, recovered from VisitedStarsCache.dat. This is a complete
+# record of everywhere your commander has ever been.
+visited_cache.csv
+
+# Per-install config — may contain API keys and absolute paths.
+# Ship config.example.toml instead.
+config.toml
+
+# Commander portrait — a real photo/likeness, per-install, served by
+# GET /avatar.png if present (see app.py). Optional; the UI falls back to a
+# plain initial when it's absent.
+avatar.png
+
+# Your colonisation plans, their history and daily backups, and your typed-in
+# carrier counts. Hours of your own decisions — personal, never committed.
+# (Not plans/ — that holds the repo's tracked development plan documents.)
+userdata/
+
+# Your own Spansh plotter exports. The directory ships (the app reads from it);
+# its contents do not.
+spanshRoutes/*
+!spanshRoutes/.gitkeep
+
+# An older version of this app, with its own copy of personal visit data.
+laptopversion/
+
+# Canonn/GEC catalog. Community reference data (Guardian ruins, Thargoid
+# sites, tourist beacons, GEC scenic sites) union'd with per-commander state:
+# `visited` flags checked off by hand (scripts/serve_beacons.py) plus
+# journal-reconciled discoveries — real, non-recoverable progress tracking,
+# not just a leak. Rebuilds automatically on server start if missing (see
+# scripts/build_catalog.py) but that rebuild is a clean slate — it does NOT
+# restore your checkmarks. Back this file up yourself if you care about them.
+data/catalog.db
+# The clean copy a packaged app ships; made fresh for each release.
+data/catalog_seed.db*
+
+# ---------------------------------------------------------------------------
+# Large / regeneratable
+# ---------------------------------------------------------------------------
+
+# Raw third-party dumps used only to rebuild data/catalog.db via scripts/import_*.py.
+# Everything here is re-fetched live from its source API on rebuild, so
+# these are pure cache — except ggg_catalog.json, which has no live API
+# (the source is a one-time community scrape) and IS tracked below so a
+# clean-slate rebuild doesn't silently lose the Green Gas Giant catalog.
+data/raw/*
+!data/raw/ggg_catalog.json
+# Same for the DaftMav v3 colonisation extract: read once from a community
+# spreadsheet, needed by scripts/build_colonisation_facilities.py.
+!data/raw/daftmav_v3_colonisation.json
+data/systemsWithCoordinates.json.gz
+data/canonn_guardian_ruins_raw.json
+data/canonn_thargoid_sites_raw.json
+data/canonn_tourist_beacons_raw.csv
+
+# ---------------------------------------------------------------------------
+# Tooling
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+# The packaged app (scripts/build_app.py)
+build/
+dist/
+venv/
+.pytest_cache/
+
+.claude/settings.local.json
+
+.DS_Store
+Thumbs.db
+*.swp
+cache/canonn/

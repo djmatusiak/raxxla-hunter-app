@@ -1,0 +1,24 @@
+# What's new
+
+Shown in Hunter when it offers an update, so write each line for the people who use it.
+
+## 0.11.0
+
+- Hunter looks for a new version each time you illuminate.
+- If Lighthouse needs a newer Hunter, it says so and the update button is right there. The rest of Hunter keeps working.
+
+## 0.10.0
+
+- Updates are now a small download and a restart, with no installer.
+- If a new version won't start, Hunter goes back to the one before.
+- Settings lets you switch between the versions you have.
+
+## 0.9.1
+
+- Hunter can now update itself. It looks for a new version when it opens, and Settings has a Check for Updates button.
+- New Credits page for the commanders whose work Hunter uses, with a coffee button to help pay for the server.
+- Removed Double Hotspots from Mining.
+
+## 0.9.0
+
+- Hunter is now a Windows app with its own window and installer.

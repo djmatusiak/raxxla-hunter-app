@@ -1,0 +1,5360 @@
+{
+ "_about": "System Colonisation facility catalogue for raxxla-hunter. Game values, hand-entered; see colonisation_model.py for how they are used.",
+ "_sources": [
+  "https://www.elitedangerous.com/news/system-colonisation-guide",
+  "https://www.elitedangerous.com/update-notes/4-1-2-0 (economy overrides and links)",
+  "https://www.elitedangerous.com/update-notes/4-2-2-0 (score multipliers)",
+  "RavenColonial site-data (github.com/njthomson/RavenColonialWeb) and BGS-Tally base_types/base_costs (github.com/aussig/BGS-Tally) \u2014 cross-checked values",
+  "Bills of materials (later builds): RavenColonial src/assets/colonization-costs2.json (2025-12-01), copied as data. Verified exactly against real ColonisationConstructionDepot events: T1 installation 6721, Large Planetary Port 216030, Tourist settlement (large) 8538",
+  "Primary-port bills, population on settlements/hubs, hub security, unlock split: DaftMav's Colonization Construction v3.4 (data/raw/daftmav_v3_colonisation.json); Ocellus primary bill verified exactly against two real depots"
+ ],
+ "_verified": "2026-10-23",
+ "facilities": [
+  {
+   "id": "outpost_civilian",
+   "name": "Civilian Outpost",
+   "layouts": [
+    "Vesta"
+   ],
+   "category": "port",
+   "location": "orbital",
+   "tier": 1,
+   "pad": "M",
+   "port": true,
+   "primary_ok": true,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "colony",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": -1,
+    "tech": 0,
+    "wealth": 1,
+    "sol": 2,
+    "dev": 1
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": 21835,
+    "later": 18473,
+    "tonclass": "outpost"
+   },
+   "bill": {
+    "steel": 5588,
+    "titanium": 4843,
+    "cmmcomposite": 3912,
+    "liquidoxygen": 1553,
+    "water": 621,
+    "ceramiccomposites": 497,
+    "polymers": 497,
+    "insulatingmembrane": 311,
+    "copper": 218,
+    "superconductors": 100,
+    "foodcartridges": 94,
+    "semiconductors": 56,
+    "computercomponents": 50,
+    "fruitandvegetables": 50,
+    "waterpurifiers": 38,
+    "powergenerators": 19,
+    "medicaldiagnosticequipment": 13,
+    "nonlethalweapons": 13
+   },
+   "bill_primary": {
+    "steel": 6660,
+    "titanium": 5534,
+    "cmmcomposite": 4508,
+    "liquidoxygen": 1792,
+    "water": 741,
+    "ceramiccomposites": 521,
+    "polymers": 521,
+    "aluminium": 500,
+    "insulatingmembrane": 347,
+    "copper": 242,
+    "superconductors": 112,
+    "foodcartridges": 94,
+    "semiconductors": 68,
+    "computercomponents": 62,
+    "fruitandvegetables": 50,
+    "waterpurifiers": 38,
+    "powergenerators": 19,
+    "medicaldiagnosticequipment": 13,
+    "nonlethalweapons": 13
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "outpost_commercial",
+   "name": "Commercial Outpost",
+   "layouts": [
+    "Plutus"
+   ],
+   "category": "port",
+   "location": "orbital",
+   "tier": 1,
+   "pad": "M",
+   "port": true,
+   "primary_ok": true,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "colony",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": -1,
+    "tech": 0,
+    "wealth": 3,
+    "sol": 5,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": 21835,
+    "later": 18473,
+    "tonclass": "outpost"
+   },
+   "bill": {
+    "steel": 5588,
+    "titanium": 4843,
+    "cmmcomposite": 3912,
+    "liquidoxygen": 1553,
+    "water": 621,
+    "ceramiccomposites": 497,
+    "polymers": 497,
+    "insulatingmembrane": 311,
+    "copper": 218,
+    "superconductors": 100,
+    "foodcartridges": 94,
+    "semiconductors": 56,
+    "computercomponents": 50,
+    "fruitandvegetables": 50,
+    "waterpurifiers": 38,
+    "powergenerators": 19,
+    "medicaldiagnosticequipment": 13,
+    "nonlethalweapons": 13
+   },
+   "bill_primary": {
+    "steel": 6660,
+    "titanium": 5534,
+    "cmmcomposite": 4508,
+    "liquidoxygen": 1792,
+    "water": 741,
+    "ceramiccomposites": 521,
+    "polymers": 521,
+    "aluminium": 500,
+    "insulatingmembrane": 347,
+    "copper": 242,
+    "superconductors": 112,
+    "foodcartridges": 94,
+    "semiconductors": 68,
+    "computercomponents": 62,
+    "fruitandvegetables": 50,
+    "waterpurifiers": 38,
+    "powergenerators": 19,
+    "medicaldiagnosticequipment": 13,
+    "nonlethalweapons": 13
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "outpost_industrial",
+   "name": "Industrial Outpost",
+   "layouts": [
+    "Vulcan"
+   ],
+   "category": "port",
+   "location": "orbital",
+   "tier": 1,
+   "pad": "M",
+   "port": true,
+   "primary_ok": true,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "Industrial",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 0,
+    "tech": 3,
+    "wealth": 0,
+    "sol": 0,
+    "dev": 3
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": 21835,
+    "later": 18473,
+    "tonclass": "outpost"
+   },
+   "bill": {
+    "steel": 5588,
+    "titanium": 4843,
+    "cmmcomposite": 3912,
+    "liquidoxygen": 1553,
+    "water": 621,
+    "ceramiccomposites": 497,
+    "polymers": 497,
+    "insulatingmembrane": 311,
+    "copper": 218,
+    "superconductors": 100,
+    "foodcartridges": 94,
+    "semiconductors": 56,
+    "computercomponents": 50,
+    "fruitandvegetables": 50,
+    "waterpurifiers": 38,
+    "powergenerators": 19,
+    "medicaldiagnosticequipment": 13,
+    "nonlethalweapons": 13
+   },
+   "bill_primary": {
+    "steel": 6660,
+    "titanium": 5534,
+    "cmmcomposite": 4508,
+    "liquidoxygen": 1792,
+    "water": 741,
+    "ceramiccomposites": 521,
+    "polymers": 521,
+    "aluminium": 500,
+    "insulatingmembrane": 347,
+    "copper": 242,
+    "superconductors": 112,
+    "foodcartridges": 94,
+    "semiconductors": 68,
+    "computercomponents": 62,
+    "fruitandvegetables": 50,
+    "waterpurifiers": 38,
+    "powergenerators": 19,
+    "medicaldiagnosticequipment": 13,
+    "nonlethalweapons": 13
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "outpost_military",
+   "name": "Military Outpost",
+   "layouts": [
+    "Nemesis"
+   ],
+   "category": "port",
+   "location": "orbital",
+   "tier": 1,
+   "pad": "M",
+   "port": true,
+   "primary_ok": true,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "Military",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 2,
+    "tech": 0,
+    "wealth": 0,
+    "sol": 0,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": 21835,
+    "later": 18473,
+    "tonclass": "outpost"
+   },
+   "bill": {
+    "steel": 5588,
+    "titanium": 4843,
+    "cmmcomposite": 3912,
+    "liquidoxygen": 1553,
+    "water": 621,
+    "ceramiccomposites": 497,
+    "polymers": 497,
+    "insulatingmembrane": 311,
+    "copper": 218,
+    "superconductors": 100,
+    "foodcartridges": 94,
+    "semiconductors": 56,
+    "fruitandvegetables": 50,
+    "computercomponents": 50,
+    "waterpurifiers": 38,
+    "powergenerators": 19,
+    "medicaldiagnosticequipment": 13,
+    "nonlethalweapons": 13
+   },
+   "bill_primary": {
+    "steel": 6660,
+    "titanium": 5534,
+    "cmmcomposite": 4508,
+    "liquidoxygen": 1792,
+    "water": 741,
+    "ceramiccomposites": 521,
+    "polymers": 521,
+    "aluminium": 500,
+    "insulatingmembrane": 347,
+    "copper": 242,
+    "superconductors": 112,
+    "foodcartridges": 94,
+    "semiconductors": 68,
+    "computercomponents": 62,
+    "fruitandvegetables": 50,
+    "waterpurifiers": 38,
+    "powergenerators": 19,
+    "medicaldiagnosticequipment": 13,
+    "nonlethalweapons": 13
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "outpost_scientific",
+   "name": "Scientific Outpost",
+   "layouts": [
+    "Prometheus"
+   ],
+   "category": "port",
+   "location": "orbital",
+   "tier": 1,
+   "pad": "M",
+   "port": true,
+   "primary_ok": true,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "High Tech",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 0,
+    "tech": 3,
+    "wealth": 0,
+    "sol": 0,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": 21835,
+    "later": 18473,
+    "tonclass": "outpost"
+   },
+   "bill": {
+    "steel": 5588,
+    "titanium": 4843,
+    "cmmcomposite": 3912,
+    "liquidoxygen": 1553,
+    "water": 621,
+    "ceramiccomposites": 497,
+    "polymers": 497,
+    "insulatingmembrane": 311,
+    "copper": 218,
+    "superconductors": 100,
+    "foodcartridges": 94,
+    "semiconductors": 56,
+    "computercomponents": 50,
+    "fruitandvegetables": 50,
+    "waterpurifiers": 38,
+    "powergenerators": 19,
+    "medicaldiagnosticequipment": 13,
+    "nonlethalweapons": 13
+   },
+   "bill_primary": {
+    "steel": 6660,
+    "titanium": 5534,
+    "cmmcomposite": 4508,
+    "liquidoxygen": 1792,
+    "water": 741,
+    "ceramiccomposites": 521,
+    "polymers": 521,
+    "aluminium": 500,
+    "insulatingmembrane": 347,
+    "copper": 242,
+    "superconductors": 112,
+    "foodcartridges": 94,
+    "semiconductors": 68,
+    "computercomponents": 62,
+    "fruitandvegetables": 50,
+    "waterpurifiers": 38,
+    "powergenerators": 19,
+    "medicaldiagnosticequipment": 13,
+    "nonlethalweapons": 13
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "outpost_pirate",
+   "name": "Pirate Outpost",
+   "layouts": [
+    "Dysnomia"
+   ],
+   "category": "port",
+   "location": "orbital",
+   "tier": 1,
+   "pad": "M",
+   "port": true,
+   "primary_ok": true,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "Contraband",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": -2,
+    "tech": 0,
+    "wealth": 3,
+    "sol": 0,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": 21835,
+    "later": 18473,
+    "tonclass": "outpost"
+   },
+   "bill": {
+    "steel": 5588,
+    "titanium": 4843,
+    "cmmcomposite": 3912,
+    "liquidoxygen": 1553,
+    "water": 621,
+    "ceramiccomposites": 497,
+    "polymers": 497,
+    "insulatingmembrane": 311,
+    "copper": 218,
+    "superconductors": 100,
+    "foodcartridges": 94,
+    "semiconductors": 56,
+    "computercomponents": 50,
+    "fruitandvegetables": 50,
+    "waterpurifiers": 38,
+    "powergenerators": 19,
+    "medicaldiagnosticequipment": 13,
+    "nonlethalweapons": 13
+   },
+   "bill_primary": {
+    "steel": 6660,
+    "titanium": 5534,
+    "cmmcomposite": 4508,
+    "liquidoxygen": 1792,
+    "water": 741,
+    "ceramiccomposites": 521,
+    "polymers": 521,
+    "aluminium": 500,
+    "insulatingmembrane": 347,
+    "copper": 242,
+    "superconductors": 112,
+    "foodcartridges": 94,
+    "semiconductors": 68,
+    "computercomponents": 62,
+    "fruitandvegetables": 50,
+    "waterpurifiers": 38,
+    "powergenerators": 19,
+    "medicaldiagnosticequipment": 13,
+    "nonlethalweapons": 13
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "coriolis",
+   "name": "Coriolis Starport",
+   "layouts": [
+    "No truss",
+    "Dual truss",
+    "Quad truss"
+   ],
+   "category": "port",
+   "location": "orbital",
+   "tier": 2,
+   "pad": "L",
+   "port": true,
+   "primary_ok": true,
+   "needs": {
+    "t2": 3,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": "colony",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": -2,
+    "tech": 2,
+    "wealth": 3,
+    "sol": 3,
+    "dev": 3
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": 70533,
+    "later": 53723,
+    "tonclass": "t2orb"
+   },
+   "bill": {
+    "steel": 14076,
+    "cmmcomposite": 11261,
+    "aluminium": 10055,
+    "titanium": 8205,
+    "liquidoxygen": 3781,
+    "water": 1609,
+    "ceramiccomposites": 1207,
+    "polymers": 1046,
+    "copper": 644,
+    "insulatingmembrane": 644,
+    "superconductors": 282,
+    "foodcartridges": 242,
+    "semiconductors": 161,
+    "computercomponents": 145,
+    "fruitandvegetables": 145,
+    "waterpurifiers": 105,
+    "powergenerators": 65,
+    "medicaldiagnosticequipment": 25,
+    "nonlethalweapons": 25
+   },
+   "bill_primary": {
+    "steel": 19436,
+    "cmmcomposite": 14241,
+    "aluminium": 12555,
+    "titanium": 11660,
+    "liquidoxygen": 4976,
+    "water": 2209,
+    "ceramiccomposites": 1327,
+    "polymers": 1166,
+    "insulatingmembrane": 824,
+    "copper": 764,
+    "superconductors": 342,
+    "foodcartridges": 242,
+    "semiconductors": 221,
+    "computercomponents": 205,
+    "fruitandvegetables": 145,
+    "waterpurifiers": 105,
+    "powergenerators": 65,
+    "medicaldiagnosticequipment": 25,
+    "nonlethalweapons": 25
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "asteroid",
+   "name": "Asteroid Base",
+   "layouts": [
+    "Asteroid"
+   ],
+   "category": "port",
+   "location": "orbital",
+   "tier": 2,
+   "pad": "L",
+   "port": true,
+   "primary_ok": true,
+   "needs": {
+    "t2": 3,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": "Extraction",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": -1,
+    "tech": 3,
+    "wealth": 5,
+    "sol": -4,
+    "dev": 7
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": 70533,
+    "later": 53723,
+    "tonclass": "t2orb"
+   },
+   "notes": "Needs an asteroid belt or ring slot",
+   "bill": {
+    "steel": 14076,
+    "cmmcomposite": 11261,
+    "aluminium": 10055,
+    "titanium": 8205,
+    "liquidoxygen": 3781,
+    "water": 1609,
+    "ceramiccomposites": 1207,
+    "polymers": 1046,
+    "copper": 644,
+    "insulatingmembrane": 644,
+    "superconductors": 282,
+    "foodcartridges": 242,
+    "semiconductors": 161,
+    "computercomponents": 145,
+    "fruitandvegetables": 145,
+    "waterpurifiers": 105,
+    "powergenerators": 65,
+    "medicaldiagnosticequipment": 25,
+    "nonlethalweapons": 25
+   },
+   "bill_primary": {
+    "steel": 19436,
+    "cmmcomposite": 14241,
+    "aluminium": 12555,
+    "titanium": 11660,
+    "liquidoxygen": 4976,
+    "water": 2209,
+    "ceramiccomposites": 1327,
+    "polymers": 1166,
+    "insulatingmembrane": 824,
+    "copper": 764,
+    "superconductors": 342,
+    "foodcartridges": 242,
+    "semiconductors": 221,
+    "computercomponents": 205,
+    "fruitandvegetables": 145,
+    "waterpurifiers": 105,
+    "powergenerators": 65,
+    "medicaldiagnosticequipment": 25,
+    "nonlethalweapons": 25
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "orbis",
+   "name": "Orbis Starport",
+   "layouts": [
+    "Apollo",
+    "Artemis"
+   ],
+   "category": "port",
+   "location": "orbital",
+   "tier": 3,
+   "pad": "L",
+   "port": true,
+   "primary_ok": true,
+   "needs": {
+    "t2": 0,
+    "t3": 6
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 0
+   },
+   "economy": "colony",
+   "effects": {
+    "pop": 5,
+    "mpop": 1,
+    "sec": -3,
+    "tech": 7,
+    "wealth": 8,
+    "sol": 5,
+    "dev": 9
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": 242742,
+    "later": 209122,
+    "tonclass": "t3orb"
+   },
+   "bill": {
+    "steel": 56304,
+    "cmmcomposite": 45044,
+    "aluminium": 40220,
+    "titanium": 32820,
+    "liquidoxygen": 15124,
+    "water": 6436,
+    "ceramiccomposites": 4828,
+    "copper": 2576,
+    "polymers": 2092,
+    "insulatingmembrane": 1288,
+    "superconductors": 564,
+    "foodcartridges": 484,
+    "semiconductors": 322,
+    "computercomponents": 290,
+    "fruitandvegetables": 290,
+    "waterpurifiers": 210,
+    "powergenerators": 130,
+    "medicaldiagnosticequipment": 50,
+    "nonlethalweapons": 50
+   },
+   "bill_primary": {
+    "steel": 67024,
+    "cmmcomposite": 51004,
+    "aluminium": 45220,
+    "titanium": 39730,
+    "liquidoxygen": 17514,
+    "water": 7636,
+    "ceramiccomposites": 5068,
+    "copper": 2816,
+    "polymers": 2332,
+    "insulatingmembrane": 1648,
+    "superconductors": 684,
+    "foodcartridges": 484,
+    "semiconductors": 442,
+    "computercomponents": 410,
+    "fruitandvegetables": 290,
+    "waterpurifiers": 210,
+    "powergenerators": 130,
+    "medicaldiagnosticequipment": 50,
+    "nonlethalweapons": 50
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "ocellus",
+   "name": "Ocellus Starport",
+   "layouts": [
+    "Ocellus"
+   ],
+   "category": "port",
+   "location": "orbital",
+   "tier": 3,
+   "pad": "L",
+   "port": true,
+   "primary_ok": true,
+   "needs": {
+    "t2": 0,
+    "t3": 6
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 0
+   },
+   "economy": "colony",
+   "effects": {
+    "pop": 5,
+    "mpop": 1,
+    "sec": -3,
+    "tech": 7,
+    "wealth": 8,
+    "sol": 5,
+    "dev": 9
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": 242742,
+    "later": 209122,
+    "tonclass": "t3orb"
+   },
+   "bill": {
+    "steel": 56304,
+    "cmmcomposite": 45044,
+    "aluminium": 40220,
+    "titanium": 32820,
+    "liquidoxygen": 15124,
+    "water": 6436,
+    "ceramiccomposites": 4828,
+    "copper": 2576,
+    "polymers": 2092,
+    "insulatingmembrane": 1288,
+    "superconductors": 564,
+    "foodcartridges": 484,
+    "semiconductors": 322,
+    "computercomponents": 290,
+    "fruitandvegetables": 290,
+    "waterpurifiers": 210,
+    "powergenerators": 130,
+    "medicaldiagnosticequipment": 50,
+    "nonlethalweapons": 50
+   },
+   "bill_primary": {
+    "steel": 67024,
+    "cmmcomposite": 51004,
+    "aluminium": 45220,
+    "titanium": 39730,
+    "liquidoxygen": 17514,
+    "water": 7636,
+    "ceramiccomposites": 5068,
+    "copper": 2816,
+    "polymers": 2332,
+    "insulatingmembrane": 1648,
+    "superconductors": 684,
+    "foodcartridges": 484,
+    "semiconductors": 442,
+    "computercomponents": 410,
+    "fruitandvegetables": 290,
+    "waterpurifiers": 210,
+    "powergenerators": 130,
+    "medicaldiagnosticequipment": 50,
+    "nonlethalweapons": 50
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "dodec",
+   "name": "Dodec Starport",
+   "layouts": [
+    "No truss",
+    "Quint truss",
+    "Dec truss"
+   ],
+   "category": "port",
+   "location": "orbital",
+   "tier": 3,
+   "pad": "L",
+   "port": true,
+   "primary_ok": true,
+   "needs": {
+    "t2": 0,
+    "t3": 6
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 0
+   },
+   "economy": "colony",
+   "effects": {
+    "pop": 8,
+    "mpop": 4,
+    "sec": -4,
+    "tech": 8,
+    "wealth": 9,
+    "sol": 7,
+    "dev": 10
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": 269924,
+    "later": 236304,
+    "tonclass": "dodec"
+   },
+   "notes": "Human Tech Broker",
+   "bill": {
+    "steel": 63342,
+    "cmmcomposite": 50675,
+    "aluminium": 45248,
+    "titanium": 36923,
+    "liquidoxygen": 17015,
+    "water": 7241,
+    "ceramiccomposites": 5432,
+    "copper": 2898,
+    "polymers": 2615,
+    "insulatingmembrane": 1610,
+    "superconductors": 705,
+    "foodcartridges": 605,
+    "semiconductors": 403,
+    "computercomponents": 363,
+    "fruitandvegetables": 363,
+    "autofabricators": 314,
+    "waterpurifiers": 263,
+    "powergenerators": 163,
+    "medicaldiagnosticequipment": 63,
+    "nonlethalweapons": 63
+   },
+   "bill_primary": {
+    "steel": 74062,
+    "cmmcomposite": 56635,
+    "aluminium": 50248,
+    "titanium": 43833,
+    "liquidoxygen": 19405,
+    "water": 8441,
+    "ceramiccomposites": 5672,
+    "copper": 3138,
+    "polymers": 2855,
+    "insulatingmembrane": 1970,
+    "superconductors": 825,
+    "foodcartridges": 605,
+    "semiconductors": 523,
+    "computercomponents": 483,
+    "fruitandvegetables": 363,
+    "autofabricators": 314,
+    "waterpurifiers": 263,
+    "powergenerators": 163,
+    "medicaldiagnosticequipment": 63,
+    "nonlethalweapons": 63
+   },
+   "unlocks": [
+    "Human Tech Broker"
+   ],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "inst_satellite",
+   "name": "Satellite",
+   "layouts": [],
+   "category": "installation",
+   "location": "orbital",
+   "tier": 1,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": null,
+   "effects": {
+    "pop": 0,
+    "mpop": 0,
+    "sec": 0,
+    "tech": 0,
+    "wealth": 1,
+    "sol": 2,
+    "dev": 1
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 6721,
+    "tonclass": "inst1"
+   },
+   "bill": {
+    "steel": 2542,
+    "titanium": 1525,
+    "aluminium": 1322,
+    "liquidoxygen": 678,
+    "polymers": 170,
+    "insulatingmembrane": 106,
+    "ceramiccomposites": 85,
+    "copper": 85,
+    "superconductors": 60,
+    "semiconductors": 34,
+    "foodcartridges": 26,
+    "computercomponents": 22,
+    "water": 22,
+    "microcontrollers": 13,
+    "waterpurifiers": 13,
+    "fruitandvegetables": 9,
+    "powergenerators": 9
+   },
+   "unlocks": [],
+   "strong_unlocks": [
+    "Universal Cartographics & Vista Genomics at T1 Surface or T2 orbital ports"
+   ],
+   "enables": [
+    "Tourist Settlements"
+   ]
+  },
+  {
+   "id": "inst_comms",
+   "name": "Communication Station",
+   "layouts": [],
+   "category": "installation",
+   "location": "orbital",
+   "tier": 1,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": null,
+   "effects": {
+    "pop": 0,
+    "mpop": 0,
+    "sec": 1,
+    "tech": 3,
+    "wealth": 0,
+    "sol": 0,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 6721,
+    "tonclass": "inst1"
+   },
+   "bill": {
+    "steel": 2542,
+    "titanium": 1525,
+    "aluminium": 1322,
+    "liquidoxygen": 678,
+    "polymers": 170,
+    "insulatingmembrane": 106,
+    "ceramiccomposites": 85,
+    "copper": 85,
+    "superconductors": 60,
+    "semiconductors": 34,
+    "foodcartridges": 26,
+    "computercomponents": 22,
+    "water": 22,
+    "microcontrollers": 13,
+    "waterpurifiers": 13,
+    "fruitandvegetables": 9,
+    "powergenerators": 9
+   },
+   "unlocks": [],
+   "strong_unlocks": [
+    "Universal Cartographics & Vista Genomics",
+    "Commodities at Pirate, Scientific or Military Outposts"
+   ],
+   "enables": [
+    "Exploration Hub"
+   ]
+  },
+  {
+   "id": "inst_spacefarm",
+   "name": "Space Farm",
+   "layouts": [],
+   "category": "installation",
+   "location": "orbital",
+   "tier": 1,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "Agriculture",
+   "effects": {
+    "pop": 0,
+    "mpop": 0,
+    "sec": 0,
+    "tech": 0,
+    "wealth": 0,
+    "sol": 5,
+    "dev": 1
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 6722,
+    "tonclass": "inst1"
+   },
+   "bill": {
+    "steel": 1912,
+    "titanium": 1453,
+    "liquidoxygen": 1071,
+    "aluminium": 842,
+    "polymers": 230,
+    "insulatingmembrane": 192,
+    "water": 173,
+    "biowaste": 153,
+    "pesticides": 123,
+    "agriculturalmedicines": 115,
+    "grain": 92,
+    "ceramiccomposites": 77,
+    "cropharvesters": 77,
+    "fruitandvegetables": 69,
+    "copper": 46,
+    "foodcartridges": 46,
+    "waterpurifiers": 31,
+    "computercomponents": 12,
+    "powergenerators": 8
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": [
+    "Outpost Hub"
+   ]
+  },
+  {
+   "id": "inst_pirate",
+   "name": "Pirate Base",
+   "layouts": [],
+   "category": "installation",
+   "location": "orbital",
+   "tier": 1,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "Contraband",
+   "effects": {
+    "pop": 0,
+    "mpop": 0,
+    "sec": -4,
+    "tech": 0,
+    "wealth": 4,
+    "sol": 0,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 6721,
+    "tonclass": "inst1"
+   },
+   "bill": {
+    "steel": 1707,
+    "titanium": 1594,
+    "aluminium": 1233,
+    "liquidoxygen": 911,
+    "beer": 380,
+    "liquor": 228,
+    "polymers": 190,
+    "ceramiccomposites": 95,
+    "insulatingmembrane": 95,
+    "water": 65,
+    "foodcartridges": 61,
+    "copper": 57,
+    "battleweapons": 23,
+    "reactivearmour": 23,
+    "computercomponents": 19,
+    "fruitandvegetables": 16,
+    "waterpurifiers": 16,
+    "powergenerators": 8
+   },
+   "unlocks": [],
+   "strong_unlocks": [
+    "Black Market"
+   ],
+   "enables": []
+  },
+  {
+   "id": "inst_mining",
+   "name": "Mining Outpost",
+   "layouts": [],
+   "category": "installation",
+   "location": "orbital",
+   "tier": 1,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "Extraction",
+   "effects": {
+    "pop": 0,
+    "mpop": 0,
+    "sec": 0,
+    "tech": 0,
+    "wealth": 4,
+    "sol": -2,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 6723,
+    "tonclass": "inst1"
+   },
+   "bill": {
+    "steel": 2141,
+    "titanium": 1628,
+    "liquidoxygen": 1028,
+    "aluminium": 921,
+    "polymers": 215,
+    "bioreducinglichen": 172,
+    "insulatingmembrane": 129,
+    "ceramiccomposites": 86,
+    "water": 73,
+    "robotics": 60,
+    "copper": 52,
+    "foodcartridges": 52,
+    "mutomimager": 43,
+    "geologicalequipment": 26,
+    "resonatingseparators": 22,
+    "waterpurifiers": 22,
+    "fruitandvegetables": 18,
+    "computercomponents": 13,
+    "hazardousenvironmentsuits": 13,
+    "powergenerators": 9
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": [
+    "Industrial Hub"
+   ]
+  },
+  {
+   "id": "inst_relay",
+   "name": "Relay Station",
+   "layouts": [],
+   "category": "installation",
+   "location": "orbital",
+   "tier": 1,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "High Tech",
+   "effects": {
+    "pop": 0,
+    "mpop": 0,
+    "sec": 1,
+    "tech": 0,
+    "wealth": 0,
+    "sol": 0,
+    "dev": 1
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 6721,
+    "tonclass": "inst1"
+   },
+   "bill": {
+    "steel": 2437,
+    "titanium": 1755,
+    "aluminium": 1033,
+    "liquidoxygen": 780,
+    "polymers": 195,
+    "insulatingmembrane": 122,
+    "ceramiccomposites": 98,
+    "copper": 88,
+    "superconductors": 59,
+    "semiconductors": 39,
+    "foodcartridges": 30,
+    "computercomponents": 25,
+    "water": 25,
+    "waterpurifiers": 15,
+    "fruitandvegetables": 10,
+    "powergenerators": 10
+   },
+   "unlocks": [],
+   "strong_unlocks": [
+    "Universal Cartographics & Vista Genomics",
+    "Commodities at Pirate, Scientific or Military Outposts"
+   ],
+   "enables": []
+  },
+  {
+   "id": "inst_military",
+   "name": "Military Installation",
+   "layouts": [],
+   "category": "installation",
+   "location": "orbital",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": "Military",
+   "effects": {
+    "pop": 0,
+    "mpop": 0,
+    "sec": 7,
+    "tech": 0,
+    "wealth": 0,
+    "sol": 0,
+    "dev": 0
+   },
+   "prereq": "set_military",
+   "tonnage": {
+    "primary": null,
+    "later": 10080,
+    "tonclass": "inst2"
+   },
+   "bill": {
+    "steel": 2966,
+    "titanium": 2373,
+    "liquidoxygen": 1424,
+    "aluminium": 1317,
+    "polymers": 416,
+    "cmmcomposite": 356,
+    "ceramiccomposites": 238,
+    "water": 238,
+    "insulatingmembrane": 178,
+    "copper": 131,
+    "foodcartridges": 107,
+    "combatstabilisers": 48,
+    "fruitandvegetables": 48,
+    "computercomponents": 42,
+    "waterpurifiers": 42,
+    "militarygradefabrics": 36,
+    "battleweapons": 30,
+    "reactivearmour": 30,
+    "basicmedicines": 24,
+    "microcontrollers": 18,
+    "powergenerators": 18
+   },
+   "unlocks": [
+    "Shipyard at T1 surface ports",
+    "Outfitting at non-Military Outposts and non-Industrial T1 surface ports"
+   ],
+   "strong_unlocks": [],
+   "enables": [
+    "Military Hub"
+   ]
+  },
+  {
+   "id": "inst_security",
+   "name": "Security Station",
+   "layouts": [],
+   "category": "installation",
+   "location": "orbital",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": "Military",
+   "effects": {
+    "pop": 0,
+    "mpop": 0,
+    "sec": 9,
+    "tech": 0,
+    "wealth": 0,
+    "sol": 3,
+    "dev": 3
+   },
+   "prereq": "inst_relay",
+   "tonnage": {
+    "primary": null,
+    "later": 10082,
+    "tonclass": "inst2"
+   },
+   "bill": {
+    "steel": 3645,
+    "titanium": 2309,
+    "aluminium": 1774,
+    "liquidoxygen": 1458,
+    "polymers": 243,
+    "insulatingmembrane": 183,
+    "ceramiccomposites": 122,
+    "copper": 122,
+    "foodcartridges": 37,
+    "computercomponents": 31,
+    "water": 31,
+    "combatstabilisers": 25,
+    "battleweapons": 19,
+    "militarygradefabrics": 19,
+    "nonlethalweapons": 19,
+    "waterpurifiers": 19,
+    "fruitandvegetables": 13,
+    "powergenerators": 13
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "inst_government",
+   "name": "Government Installation",
+   "layouts": [],
+   "category": "installation",
+   "location": "orbital",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": null,
+   "effects": {
+    "pop": 0,
+    "mpop": 0,
+    "sec": 2,
+    "tech": 0,
+    "wealth": 0,
+    "sol": 7,
+    "dev": 3
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 10077,
+    "tonclass": "inst2"
+   },
+   "bill": {
+    "steel": 3080,
+    "titanium": 2341,
+    "aluminium": 1959,
+    "liquidoxygen": 1479,
+    "polymers": 370,
+    "insulatingmembrane": 247,
+    "ceramiccomposites": 154,
+    "water": 154,
+    "copper": 93,
+    "foodcartridges": 93,
+    "fruitandvegetables": 37,
+    "waterpurifiers": 31,
+    "computercomponents": 13,
+    "nonlethalweapons": 13,
+    "powergenerators": 13
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "inst_medical",
+   "name": "Medical Installation",
+   "layouts": [],
+   "category": "installation",
+   "location": "orbital",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": "High Tech",
+   "effects": {
+    "pop": 0,
+    "mpop": 0,
+    "sec": 0,
+    "tech": 3,
+    "wealth": 0,
+    "sol": 5,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 10081,
+    "tonclass": "inst2"
+   },
+   "bill": {
+    "steel": 3084,
+    "titanium": 2282,
+    "liquidoxygen": 1727,
+    "aluminium": 1357,
+    "polymers": 371,
+    "insulatingmembrane": 309,
+    "water": 278,
+    "ceramiccomposites": 155,
+    "copper": 112,
+    "medicaldiagnosticequipment": 99,
+    "foodcartridges": 75,
+    "basicmedicines": 50,
+    "fruitandvegetables": 50,
+    "waterpurifiers": 38,
+    "computercomponents": 31,
+    "hazardousenvironmentsuits": 25,
+    "combatstabilisers": 19,
+    "powergenerators": 19
+   },
+   "unlocks": [
+    "Vista Genomics at T1 Surface or T2 orbital ports"
+   ],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "inst_research",
+   "name": "Research Station",
+   "layouts": [],
+   "category": "installation",
+   "location": "orbital",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": "High Tech",
+   "effects": {
+    "pop": 0,
+    "mpop": 0,
+    "sec": 0,
+    "tech": 8,
+    "wealth": 0,
+    "sol": 0,
+    "dev": 3
+   },
+   "prereq": "set_bio",
+   "tonnage": {
+    "primary": null,
+    "later": 10083,
+    "tonclass": "inst2"
+   },
+   "bill": {
+    "steel": 3136,
+    "titanium": 2383,
+    "liquidoxygen": 1506,
+    "aluminium": 1380,
+    "polymers": 377,
+    "insulatingmembrane": 314,
+    "ceramiccomposites": 157,
+    "water": 157,
+    "copper": 126,
+    "superconductors": 88,
+    "foodcartridges": 76,
+    "medicaldiagnosticequipment": 51,
+    "semiconductors": 51,
+    "advancedcatalysers": 44,
+    "computercomponents": 38,
+    "mutomimager": 38,
+    "waterpurifiers": 38,
+    "hazardousenvironmentsuits": 32,
+    "fruitandvegetables": 26,
+    "geologicalequipment": 26,
+    "basicmedicines": 13,
+    "microcontrollers": 13,
+    "powergenerators": 13
+   },
+   "unlocks": [
+    "Universal Cartographics at T1 Surface or T2 orbital ports"
+   ],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "inst_tourist",
+   "name": "Tourist Installation",
+   "layouts": [],
+   "category": "installation",
+   "location": "orbital",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": "Tourism",
+   "effects": {
+    "pop": 0,
+    "mpop": 0,
+    "sec": -3,
+    "tech": 0,
+    "wealth": 6,
+    "sol": 0,
+    "dev": 3
+   },
+   "prereq": "set_tourism",
+   "tonnage": {
+    "primary": null,
+    "later": 10078,
+    "tonclass": "inst2"
+   },
+   "bill": {
+    "steel": 2589,
+    "liquidoxygen": 1813,
+    "titanium": 1813,
+    "aluminium": 1269,
+    "beer": 389,
+    "polymers": 324,
+    "water": 324,
+    "insulatingmembrane": 259,
+    "tea": 259,
+    "wine": 259,
+    "liquor": 195,
+    "ceramiccomposites": 130,
+    "coffee": 130,
+    "animalmeat": 78,
+    "copper": 78,
+    "fruitandvegetables": 65,
+    "fish": 39,
+    "waterpurifiers": 39,
+    "computercomponents": 13,
+    "powergenerators": 13
+   },
+   "unlocks": [
+    "Commodities at Pirate, Scientific or Military Outposts"
+   ],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "inst_spacebar",
+   "name": "Space Bar",
+   "layouts": [],
+   "category": "installation",
+   "location": "orbital",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": "Tourism",
+   "effects": {
+    "pop": 0,
+    "mpop": 0,
+    "sec": -2,
+    "tech": 0,
+    "wealth": 3,
+    "sol": 3,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 10085,
+    "tonclass": "inst2"
+   },
+   "bill": {
+    "steel": 2483,
+    "liquidoxygen": 1738,
+    "titanium": 1738,
+    "aluminium": 1217,
+    "wine": 621,
+    "beer": 497,
+    "liquor": 311,
+    "polymers": 311,
+    "water": 311,
+    "insulatingmembrane": 249,
+    "tea": 187,
+    "ceramiccomposites": 125,
+    "copper": 75,
+    "coffee": 63,
+    "animalmeat": 38,
+    "fruitandvegetables": 38,
+    "waterpurifiers": 38,
+    "fish": 19,
+    "computercomponents": 13,
+    "powergenerators": 13
+   },
+   "unlocks": [
+    "Crew Lounge at non-Civilian T1 ports",
+    "Commodities at Pirate, Scientific or Military Outposts"
+   ],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "pout_civilian",
+   "name": "Civilian Planetary Outpost",
+   "layouts": [],
+   "category": "port",
+   "location": "surface",
+   "tier": 1,
+   "pad": "L",
+   "port": true,
+   "primary_ok": false,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "colony",
+   "effects": {
+    "pop": 2,
+    "mpop": 1,
+    "sec": -2,
+    "tech": 0,
+    "wealth": 0,
+    "sol": 3,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 36829,
+    "tonclass": "pout"
+   },
+   "bill": {
+    "steel": 10164,
+    "aluminium": 7047,
+    "cmmcomposite": 6776,
+    "titanium": 5760,
+    "liquidoxygen": 2372,
+    "ceramiccomposites": 814,
+    "polymers": 678,
+    "structuralregulators": 678,
+    "surfacestabilisers": 610,
+    "buildingfabricators": 407,
+    "copper": 407,
+    "evacuationshelter": 204,
+    "foodcartridges": 136,
+    "superconductors": 136,
+    "computercomponents": 102,
+    "semiconductors": 102,
+    "fruitandvegetables": 95,
+    "emergencypowercells": 68,
+    "powergenerators": 68,
+    "terrainenrichmentsystems": 68,
+    "survivalequipment": 55,
+    "medicaldiagnosticequipment": 48,
+    "nonlethalweapons": 34
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "pout_industrial",
+   "name": "Industrial Planetary Outpost",
+   "layouts": [],
+   "category": "port",
+   "location": "surface",
+   "tier": 1,
+   "pad": "L",
+   "port": true,
+   "primary_ok": false,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "Industrial",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": -1,
+    "tech": 0,
+    "wealth": 3,
+    "sol": 0,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 36829,
+    "tonclass": "pout"
+   },
+   "bill": {
+    "steel": 10164,
+    "aluminium": 7047,
+    "cmmcomposite": 6776,
+    "titanium": 5760,
+    "liquidoxygen": 2372,
+    "ceramiccomposites": 814,
+    "polymers": 678,
+    "structuralregulators": 678,
+    "surfacestabilisers": 610,
+    "buildingfabricators": 407,
+    "copper": 407,
+    "evacuationshelter": 204,
+    "foodcartridges": 136,
+    "superconductors": 136,
+    "computercomponents": 102,
+    "semiconductors": 102,
+    "fruitandvegetables": 95,
+    "emergencypowercells": 68,
+    "powergenerators": 68,
+    "terrainenrichmentsystems": 68,
+    "survivalequipment": 55,
+    "medicaldiagnosticequipment": 48,
+    "nonlethalweapons": 34
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "pout_scientific",
+   "name": "Scientific Planetary Outpost",
+   "layouts": [],
+   "category": "port",
+   "location": "surface",
+   "tier": 1,
+   "pad": "L",
+   "port": true,
+   "primary_ok": false,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "High Tech",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": -1,
+    "tech": 5,
+    "wealth": 0,
+    "sol": 0,
+    "dev": 1
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 36829,
+    "tonclass": "pout"
+   },
+   "bill": {
+    "steel": 10164,
+    "aluminium": 7047,
+    "cmmcomposite": 6776,
+    "titanium": 5760,
+    "liquidoxygen": 2372,
+    "ceramiccomposites": 814,
+    "polymers": 678,
+    "structuralregulators": 678,
+    "surfacestabilisers": 610,
+    "buildingfabricators": 407,
+    "copper": 407,
+    "evacuationshelter": 204,
+    "foodcartridges": 136,
+    "superconductors": 136,
+    "computercomponents": 102,
+    "semiconductors": 102,
+    "fruitandvegetables": 95,
+    "emergencypowercells": 68,
+    "powergenerators": 68,
+    "terrainenrichmentsystems": 68,
+    "survivalequipment": 55,
+    "medicaldiagnosticequipment": 48,
+    "nonlethalweapons": 34
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "lpp",
+   "name": "Large Planetary Port",
+   "layouts": [
+    "Zeus",
+    "Hera",
+    "Poseidon",
+    "Aphrodite"
+   ],
+   "category": "port",
+   "location": "surface",
+   "tier": 3,
+   "pad": "L",
+   "port": true,
+   "primary_ok": false,
+   "needs": {
+    "t2": 0,
+    "t3": 6
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 0
+   },
+   "economy": "colony",
+   "effects": {
+    "pop": 10,
+    "mpop": 10,
+    "sec": -3,
+    "tech": 5,
+    "wealth": 5,
+    "sol": 7,
+    "dev": 10
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 216030,
+    "tonclass": "lpp"
+   },
+   "bill": {
+    "steel": 60984,
+    "aluminium": 42282,
+    "cmmcomposite": 40656,
+    "titanium": 34560,
+    "liquidoxygen": 14232,
+    "ceramiccomposites": 4884,
+    "surfacestabilisers": 3660,
+    "polymers": 2712,
+    "structuralregulators": 2712,
+    "buildingfabricators": 2442,
+    "copper": 2442,
+    "evacuationshelter": 816,
+    "foodcartridges": 544,
+    "superconductors": 544,
+    "computercomponents": 408,
+    "semiconductors": 408,
+    "fruitandvegetables": 380,
+    "emergencypowercells": 272,
+    "powergenerators": 272,
+    "terrainenrichmentsystems": 272,
+    "survivalequipment": 220,
+    "medicaldiagnosticequipment": 192,
+    "nonlethalweapons": 136
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "set_agriculture",
+   "name": "Agriculture Settlement (Small)",
+   "layouts": [],
+   "category": "settlement",
+   "location": "surface",
+   "tier": 1,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "Agriculture",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 0,
+    "tech": 0,
+    "wealth": 0,
+    "sol": 3,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 2839,
+    "tonclass": "setS"
+   },
+   "bill": {
+    "steel": 768,
+    "aluminium": 559,
+    "biowaste": 280,
+    "liquidoxygen": 224,
+    "cropharvesters": 210,
+    "pesticides": 126,
+    "polymers": 91,
+    "emergencypowercells": 84,
+    "grain": 77,
+    "terrainenrichmentsystems": 70,
+    "fruitandvegetables": 63,
+    "structuralregulators": 56,
+    "surfacestabilisers": 56,
+    "buildingfabricators": 42,
+    "foodcartridges": 42,
+    "ceramiccomposites": 28,
+    "copper": 21,
+    "computercomponents": 14,
+    "evacuationshelter": 14,
+    "survivalequipment": 14
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "set_agriculture_medium",
+   "name": "Agriculture Settlement (Medium)",
+   "layouts": [],
+   "category": "settlement",
+   "location": "surface",
+   "tier": 1,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "Agriculture",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 0,
+    "tech": 0,
+    "wealth": 0,
+    "sol": 7,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 5678,
+    "tonclass": "setM"
+   },
+   "bill": {
+    "steel": 1536,
+    "aluminium": 1118,
+    "biowaste": 560,
+    "liquidoxygen": 448,
+    "cropharvesters": 420,
+    "pesticides": 252,
+    "polymers": 182,
+    "emergencypowercells": 168,
+    "grain": 154,
+    "terrainenrichmentsystems": 140,
+    "fruitandvegetables": 126,
+    "structuralregulators": 112,
+    "surfacestabilisers": 112,
+    "buildingfabricators": 84,
+    "foodcartridges": 84,
+    "ceramiccomposites": 56,
+    "copper": 42,
+    "computercomponents": 28,
+    "evacuationshelter": 28,
+    "survivalequipment": 28
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "set_agriculture_large",
+   "name": "Agriculture Settlement (Large)",
+   "layouts": [],
+   "category": "settlement",
+   "location": "surface",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 2
+   },
+   "economy": "Agriculture",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 0,
+    "tech": 0,
+    "wealth": 0,
+    "sol": 10,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 8517,
+    "tonclass": "setL"
+   },
+   "bill": {
+    "steel": 2304,
+    "aluminium": 1677,
+    "biowaste": 840,
+    "liquidoxygen": 672,
+    "cropharvesters": 630,
+    "pesticides": 378,
+    "polymers": 273,
+    "emergencypowercells": 252,
+    "grain": 231,
+    "terrainenrichmentsystems": 210,
+    "fruitandvegetables": 189,
+    "structuralregulators": 168,
+    "surfacestabilisers": 168,
+    "buildingfabricators": 126,
+    "foodcartridges": 126,
+    "ceramiccomposites": 84,
+    "copper": 63,
+    "computercomponents": 42,
+    "evacuationshelter": 42,
+    "survivalequipment": 42
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "set_extraction",
+   "name": "Extraction Settlement (Small)",
+   "layouts": [],
+   "category": "settlement",
+   "location": "surface",
+   "tier": 1,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "Extraction",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 0,
+    "tech": 0,
+    "wealth": 3,
+    "sol": 0,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 2845,
+    "tonclass": "setS"
+   },
+   "bill": {
+    "steel": 1028,
+    "aluminium": 632,
+    "liquidoxygen": 177,
+    "bioreducinglichen": 162,
+    "polymers": 118,
+    "emergencypowercells": 96,
+    "surfacestabilisers": 89,
+    "structuralregulators": 74,
+    "buildingfabricators": 59,
+    "ceramiccomposites": 59,
+    "robotics": 59,
+    "geologicalequipment": 52,
+    "foodcartridges": 45,
+    "mutomimager": 45,
+    "computercomponents": 30,
+    "copper": 30,
+    "evacuationshelter": 30,
+    "fruitandvegetables": 30,
+    "hazardousenvironmentsuits": 15,
+    "survivalequipment": 15
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "set_extraction_medium",
+   "name": "Extraction Settlement (Medium)",
+   "layouts": [],
+   "category": "settlement",
+   "location": "surface",
+   "tier": 1,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "Extraction",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 0,
+    "tech": 0,
+    "wealth": 5,
+    "sol": 0,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 5690,
+    "tonclass": "setM"
+   },
+   "bill": {
+    "steel": 2056,
+    "aluminium": 1264,
+    "liquidoxygen": 354,
+    "bioreducinglichen": 324,
+    "polymers": 236,
+    "emergencypowercells": 192,
+    "surfacestabilisers": 178,
+    "structuralregulators": 148,
+    "buildingfabricators": 118,
+    "ceramiccomposites": 118,
+    "robotics": 118,
+    "geologicalequipment": 104,
+    "foodcartridges": 90,
+    "mutomimager": 90,
+    "computercomponents": 60,
+    "copper": 60,
+    "evacuationshelter": 60,
+    "fruitandvegetables": 60,
+    "hazardousenvironmentsuits": 30,
+    "survivalequipment": 30
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "set_extraction_large",
+   "name": "Extraction Settlement (Large)",
+   "layouts": [],
+   "category": "settlement",
+   "location": "surface",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 2
+   },
+   "economy": "Extraction",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 0,
+    "tech": 2,
+    "wealth": 8,
+    "sol": -2,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 8535,
+    "tonclass": "setL"
+   },
+   "bill": {
+    "steel": 3084,
+    "aluminium": 1896,
+    "liquidoxygen": 531,
+    "bioreducinglichen": 486,
+    "polymers": 354,
+    "emergencypowercells": 288,
+    "surfacestabilisers": 267,
+    "structuralregulators": 222,
+    "buildingfabricators": 177,
+    "ceramiccomposites": 177,
+    "robotics": 177,
+    "geologicalequipment": 156,
+    "foodcartridges": 135,
+    "mutomimager": 135,
+    "computercomponents": 90,
+    "copper": 90,
+    "evacuationshelter": 90,
+    "fruitandvegetables": 90,
+    "hazardousenvironmentsuits": 45,
+    "survivalequipment": 45
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "set_industrial",
+   "name": "Industrial Settlement (Small)",
+   "layouts": [],
+   "category": "settlement",
+   "location": "surface",
+   "tier": 1,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "Industrial",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 0,
+    "tech": 0,
+    "wealth": 0,
+    "sol": 0,
+    "dev": 3
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 2845,
+    "tonclass": "setS"
+   },
+   "bill": {
+    "steel": 1019,
+    "aluminium": 585,
+    "liquidoxygen": 272,
+    "mineralextractors": 164,
+    "polymers": 109,
+    "heliostaticfurnaces": 82,
+    "structuralregulators": 68,
+    "surfacestabilisers": 68,
+    "buildingfabricators": 55,
+    "ceramiccomposites": 55,
+    "robotics": 55,
+    "advancedcatalysers": 41,
+    "foodcartridges": 41,
+    "computercomponents": 28,
+    "copper": 28,
+    "emergencypowercells": 28,
+    "fruitandvegetables": 28,
+    "evacuationshelter": 21,
+    "hazardousenvironmentsuits": 14,
+    "microcontrollers": 14,
+    "resonatingseparators": 14,
+    "semiconductors": 14,
+    "superconductors": 14,
+    "survivalequipment": 14,
+    "thermalcoolingunits": 14
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "set_industrial_medium",
+   "name": "Industrial Settlement (Medium)",
+   "layouts": [],
+   "category": "settlement",
+   "location": "surface",
+   "tier": 1,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "Industrial",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 0,
+    "tech": 0,
+    "wealth": 0,
+    "sol": 0,
+    "dev": 6
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 5690,
+    "tonclass": "setM"
+   },
+   "bill": {
+    "steel": 2038,
+    "aluminium": 1170,
+    "liquidoxygen": 544,
+    "mineralextractors": 328,
+    "polymers": 218,
+    "heliostaticfurnaces": 164,
+    "structuralregulators": 136,
+    "surfacestabilisers": 136,
+    "buildingfabricators": 110,
+    "ceramiccomposites": 110,
+    "robotics": 110,
+    "advancedcatalysers": 82,
+    "foodcartridges": 82,
+    "computercomponents": 56,
+    "copper": 56,
+    "emergencypowercells": 56,
+    "fruitandvegetables": 56,
+    "evacuationshelter": 42,
+    "hazardousenvironmentsuits": 28,
+    "microcontrollers": 28,
+    "resonatingseparators": 28,
+    "semiconductors": 28,
+    "superconductors": 28,
+    "survivalequipment": 28,
+    "thermalcoolingunits": 28
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "set_industrial_large",
+   "name": "Industrial Settlement (Large)",
+   "layouts": [],
+   "category": "settlement",
+   "location": "surface",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 2
+   },
+   "economy": "Industrial",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 0,
+    "tech": 0,
+    "wealth": 3,
+    "sol": 0,
+    "dev": 9
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 8535,
+    "tonclass": "setL"
+   },
+   "bill": {
+    "steel": 3057,
+    "aluminium": 1755,
+    "liquidoxygen": 816,
+    "mineralextractors": 492,
+    "polymers": 327,
+    "heliostaticfurnaces": 246,
+    "structuralregulators": 204,
+    "surfacestabilisers": 204,
+    "buildingfabricators": 165,
+    "ceramiccomposites": 165,
+    "robotics": 165,
+    "advancedcatalysers": 123,
+    "foodcartridges": 123,
+    "computercomponents": 84,
+    "copper": 84,
+    "emergencypowercells": 84,
+    "fruitandvegetables": 84,
+    "evacuationshelter": 63,
+    "hazardousenvironmentsuits": 42,
+    "microcontrollers": 42,
+    "resonatingseparators": 42,
+    "semiconductors": 42,
+    "superconductors": 42,
+    "survivalequipment": 42,
+    "thermalcoolingunits": 42
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "set_military",
+   "name": "Military Settlement (Small)",
+   "layouts": [],
+   "category": "settlement",
+   "location": "surface",
+   "tier": 1,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "Military",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 2,
+    "tech": 0,
+    "wealth": 0,
+    "sol": 0,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 2842,
+    "tonclass": "setS"
+   },
+   "bill": {
+    "steel": 949,
+    "aluminium": 593,
+    "cmmcomposite": 356,
+    "liquidoxygen": 172,
+    "polymers": 119,
+    "structuralregulators": 101,
+    "buildingfabricators": 60,
+    "ceramiccomposites": 60,
+    "surfacestabilisers": 60,
+    "computercomponents": 42,
+    "basicmedicines": 36,
+    "combatstabilisers": 36,
+    "evacuationshelter": 36,
+    "foodcartridges": 36,
+    "copper": 30,
+    "battleweapons": 24,
+    "emergencypowercells": 24,
+    "fruitandvegetables": 24,
+    "militarygradefabrics": 24,
+    "reactivearmour": 24,
+    "survivalequipment": 24,
+    "microcontrollers": 12
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": [
+    "Military Installations"
+   ]
+  },
+  {
+   "id": "set_military_medium",
+   "name": "Military Settlement (Medium)",
+   "layouts": [],
+   "category": "settlement",
+   "location": "surface",
+   "tier": 1,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 0,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 1,
+    "t3": 0
+   },
+   "economy": "Military",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 4,
+    "tech": 0,
+    "wealth": 0,
+    "sol": 0,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 5684,
+    "tonclass": "setM"
+   },
+   "bill": {
+    "steel": 1898,
+    "aluminium": 1186,
+    "cmmcomposite": 712,
+    "liquidoxygen": 344,
+    "polymers": 238,
+    "structuralregulators": 202,
+    "buildingfabricators": 120,
+    "ceramiccomposites": 120,
+    "surfacestabilisers": 120,
+    "computercomponents": 84,
+    "basicmedicines": 72,
+    "combatstabilisers": 72,
+    "evacuationshelter": 72,
+    "foodcartridges": 72,
+    "copper": 60,
+    "battleweapons": 48,
+    "emergencypowercells": 48,
+    "fruitandvegetables": 48,
+    "militarygradefabrics": 48,
+    "reactivearmour": 48,
+    "survivalequipment": 48,
+    "microcontrollers": 24
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": [
+    "Military Installations"
+   ]
+  },
+  {
+   "id": "set_military_large",
+   "name": "Military Settlement (Large)",
+   "layouts": [],
+   "category": "settlement",
+   "location": "surface",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 2
+   },
+   "economy": "Military",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 7,
+    "tech": 0,
+    "wealth": 0,
+    "sol": 0,
+    "dev": 3
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 8526,
+    "tonclass": "setL"
+   },
+   "bill": {
+    "steel": 2847,
+    "aluminium": 1779,
+    "cmmcomposite": 1068,
+    "liquidoxygen": 516,
+    "polymers": 357,
+    "structuralregulators": 303,
+    "buildingfabricators": 180,
+    "ceramiccomposites": 180,
+    "surfacestabilisers": 180,
+    "computercomponents": 126,
+    "basicmedicines": 108,
+    "combatstabilisers": 108,
+    "evacuationshelter": 108,
+    "foodcartridges": 108,
+    "copper": 90,
+    "battleweapons": 72,
+    "emergencypowercells": 72,
+    "fruitandvegetables": 72,
+    "militarygradefabrics": 72,
+    "reactivearmour": 72,
+    "survivalequipment": 72,
+    "microcontrollers": 36
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": [
+    "Military Installations"
+   ]
+  },
+  {
+   "id": "set_bio",
+   "name": "Bio Research Settlement (Small)",
+   "layouts": [],
+   "category": "settlement",
+   "location": "surface",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": "High Tech",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 0,
+    "tech": 3,
+    "wealth": 0,
+    "sol": 0,
+    "dev": 1
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 2841,
+    "tonclass": "setS"
+   },
+   "bill": {
+    "steel": 945,
+    "aluminium": 607,
+    "liquidoxygen": 351,
+    "polymers": 115,
+    "advancedcatalysers": 95,
+    "mutomimager": 95,
+    "structuralregulators": 81,
+    "surfacestabilisers": 81,
+    "buildingfabricators": 54,
+    "ceramiccomposites": 41,
+    "computercomponents": 41,
+    "foodcartridges": 41,
+    "medicaldiagnosticequipment": 41,
+    "copper": 34,
+    "emergencypowercells": 27,
+    "evacuationshelter": 27,
+    "fruitandvegetables": 27,
+    "geologicalequipment": 27,
+    "hazardousenvironmentsuits": 27,
+    "semiconductors": 21,
+    "superconductors": 21,
+    "basicmedicines": 14,
+    "microcontrollers": 14,
+    "survivalequipment": 14
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": [
+    "Scientific Installations"
+   ]
+  },
+  {
+   "id": "set_bio_medium",
+   "name": "Bio Research Settlement (Medium)",
+   "layouts": [],
+   "category": "settlement",
+   "location": "surface",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": "High Tech",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 0,
+    "tech": 7,
+    "wealth": 0,
+    "sol": 0,
+    "dev": 1
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 5682,
+    "tonclass": "setM"
+   },
+   "bill": {
+    "steel": 1890,
+    "aluminium": 1214,
+    "liquidoxygen": 702,
+    "polymers": 230,
+    "advancedcatalysers": 190,
+    "mutomimager": 190,
+    "structuralregulators": 162,
+    "surfacestabilisers": 162,
+    "buildingfabricators": 108,
+    "ceramiccomposites": 82,
+    "computercomponents": 82,
+    "foodcartridges": 82,
+    "medicaldiagnosticequipment": 82,
+    "copper": 68,
+    "emergencypowercells": 54,
+    "evacuationshelter": 54,
+    "fruitandvegetables": 54,
+    "geologicalequipment": 54,
+    "hazardousenvironmentsuits": 54,
+    "semiconductors": 42,
+    "superconductors": 42,
+    "basicmedicines": 28,
+    "microcontrollers": 28,
+    "survivalequipment": 28
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": [
+    "Scientific Installations"
+   ]
+  },
+  {
+   "id": "set_bio_large",
+   "name": "Bio Research Settlement (Large)",
+   "layouts": [],
+   "category": "settlement",
+   "location": "surface",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 2
+   },
+   "economy": "High Tech",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 0,
+    "tech": 10,
+    "wealth": 0,
+    "sol": 0,
+    "dev": 3
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 8523,
+    "tonclass": "setL"
+   },
+   "bill": {
+    "steel": 2835,
+    "aluminium": 1821,
+    "liquidoxygen": 1053,
+    "polymers": 345,
+    "advancedcatalysers": 285,
+    "mutomimager": 285,
+    "structuralregulators": 243,
+    "surfacestabilisers": 243,
+    "buildingfabricators": 162,
+    "ceramiccomposites": 123,
+    "computercomponents": 123,
+    "foodcartridges": 123,
+    "medicaldiagnosticequipment": 123,
+    "copper": 102,
+    "emergencypowercells": 81,
+    "evacuationshelter": 81,
+    "fruitandvegetables": 81,
+    "geologicalequipment": 81,
+    "hazardousenvironmentsuits": 81,
+    "semiconductors": 63,
+    "superconductors": 63,
+    "basicmedicines": 42,
+    "microcontrollers": 42,
+    "survivalequipment": 42
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": [
+    "Scientific Installations"
+   ]
+  },
+  {
+   "id": "set_tourism",
+   "name": "Tourism Settlement (Small)",
+   "layouts": [],
+   "category": "settlement",
+   "location": "surface",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": "Tourism",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": -1,
+    "tech": 0,
+    "wealth": 1,
+    "sol": 0,
+    "dev": 0
+   },
+   "prereq": "inst_satellite",
+   "tonnage": {
+    "primary": null,
+    "later": 2846,
+    "tonclass": "setS"
+   },
+   "bill": {
+    "steel": 707,
+    "aluminium": 509,
+    "beer": 311,
+    "liquidoxygen": 227,
+    "tea": 170,
+    "wine": 156,
+    "liquor": 128,
+    "polymers": 114,
+    "animalmeat": 71,
+    "coffee": 71,
+    "fruitandvegetables": 71,
+    "structuralregulators": 57,
+    "surfacestabilisers": 57,
+    "ceramiccomposites": 43,
+    "fish": 36,
+    "buildingfabricators": 29,
+    "copper": 22,
+    "evacuationshelter": 22,
+    "computercomponents": 15,
+    "emergencypowercells": 15,
+    "survivalequipment": 15
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": [
+    "Tourist Installations"
+   ]
+  },
+  {
+   "id": "set_tourism_medium",
+   "name": "Tourism Settlement (Medium)",
+   "layouts": [],
+   "category": "settlement",
+   "location": "surface",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": "Tourism",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": -1,
+    "tech": 0,
+    "wealth": 3,
+    "sol": 0,
+    "dev": 0
+   },
+   "prereq": "inst_satellite",
+   "tonnage": {
+    "primary": null,
+    "later": 5692,
+    "tonclass": "setM"
+   },
+   "bill": {
+    "steel": 1414,
+    "aluminium": 1018,
+    "beer": 622,
+    "liquidoxygen": 454,
+    "tea": 340,
+    "wine": 312,
+    "liquor": 256,
+    "polymers": 228,
+    "animalmeat": 142,
+    "coffee": 142,
+    "fruitandvegetables": 142,
+    "structuralregulators": 114,
+    "surfacestabilisers": 114,
+    "ceramiccomposites": 86,
+    "fish": 72,
+    "buildingfabricators": 58,
+    "copper": 44,
+    "evacuationshelter": 44,
+    "computercomponents": 30,
+    "emergencypowercells": 30,
+    "survivalequipment": 30
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": [
+    "Tourist Installations"
+   ]
+  },
+  {
+   "id": "set_tourism_large",
+   "name": "Tourism Settlement (Large)",
+   "layouts": [],
+   "category": "settlement",
+   "location": "surface",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 2
+   },
+   "economy": "Tourism",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": -2,
+    "tech": 0,
+    "wealth": 5,
+    "sol": 0,
+    "dev": 0
+   },
+   "prereq": "inst_satellite",
+   "tonnage": {
+    "primary": null,
+    "later": 8538,
+    "tonclass": "setL"
+   },
+   "bill": {
+    "steel": 2121,
+    "aluminium": 1527,
+    "beer": 933,
+    "liquidoxygen": 681,
+    "tea": 510,
+    "wine": 468,
+    "liquor": 384,
+    "polymers": 342,
+    "animalmeat": 213,
+    "coffee": 213,
+    "fruitandvegetables": 213,
+    "structuralregulators": 171,
+    "surfacestabilisers": 171,
+    "ceramiccomposites": 129,
+    "fish": 108,
+    "buildingfabricators": 87,
+    "copper": 66,
+    "evacuationshelter": 66,
+    "computercomponents": 45,
+    "emergencypowercells": 45,
+    "survivalequipment": 45
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": [
+    "Tourist Installations"
+   ]
+  },
+  {
+   "id": "hub_extraction",
+   "name": "Extraction Hub",
+   "layouts": [],
+   "category": "hub",
+   "location": "surface",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": "Extraction",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 0,
+    "tech": 0,
+    "wealth": 10,
+    "sol": -4,
+    "dev": 3
+   },
+   "prereq": "set_extraction",
+   "tonnage": {
+    "primary": null,
+    "later": 9919,
+    "tonclass": "hub"
+   },
+   "bill": {
+    "steel": 3359,
+    "aluminium": 2352,
+    "surfacestabilisers": 756,
+    "bioreducinglichen": 714,
+    "polymers": 672,
+    "structuralregulators": 504,
+    "ceramiccomposites": 252,
+    "robotics": 252,
+    "buildingfabricators": 210,
+    "geologicalequipment": 210,
+    "mutomimager": 160,
+    "hazardousenvironmentsuits": 126,
+    "copper": 84,
+    "evacuationshelter": 51,
+    "foodcartridges": 51,
+    "emergencypowercells": 42,
+    "computercomponents": 38,
+    "fruitandvegetables": 34,
+    "powergenerators": 26,
+    "survivalequipment": 26
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "hub_civilian",
+   "name": "Civilian Hub",
+   "layouts": [],
+   "category": "hub",
+   "location": "surface",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": null,
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": -3,
+    "tech": 0,
+    "wealth": 0,
+    "sol": 3,
+    "dev": 3
+   },
+   "prereq": "set_agriculture",
+   "tonnage": {
+    "primary": null,
+    "later": 9924,
+    "tonclass": "hub"
+   },
+   "bill": {
+    "steel": 3775,
+    "aluminium": 2433,
+    "biowaste": 630,
+    "polymers": 630,
+    "surfacestabilisers": 588,
+    "pesticides": 378,
+    "structuralregulators": 336,
+    "agriculturalmedicines": 235,
+    "cropharvesters": 210,
+    "ceramiccomposites": 126,
+    "terrainenrichmentsystems": 126,
+    "buildingfabricators": 84,
+    "copper": 68,
+    "evacuationshelter": 68,
+    "foodcartridges": 68,
+    "emergencypowercells": 42,
+    "fruitandvegetables": 42,
+    "survivalequipment": 38,
+    "powergenerators": 26,
+    "computercomponents": 21
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "hub_exploration",
+   "name": "Exploration Hub",
+   "layouts": [],
+   "category": "hub",
+   "location": "surface",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": "Tourism",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": -1,
+    "tech": 7,
+    "wealth": 0,
+    "sol": 0,
+    "dev": 3
+   },
+   "prereq": "inst_comms",
+   "tonnage": {
+    "primary": null,
+    "later": 9923,
+    "tonclass": "hub"
+   },
+   "bill": {
+    "steel": 3547,
+    "aluminium": 2483,
+    "surfacestabilisers": 1419,
+    "polymers": 666,
+    "geologicalequipment": 621,
+    "structuralregulators": 267,
+    "hazardousenvironmentsuits": 249,
+    "copper": 178,
+    "ceramiccomposites": 134,
+    "buildingfabricators": 89,
+    "foodcartridges": 54,
+    "computercomponents": 49,
+    "emergencypowercells": 45,
+    "evacuationshelter": 36,
+    "fruitandvegetables": 36,
+    "powergenerators": 32,
+    "survivalequipment": 18
+   },
+   "unlocks": [
+    "Universal Cartographics at T1 Surface or T2 orbital ports"
+   ],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "hub_outpost",
+   "name": "Outpost Hub",
+   "layouts": [],
+   "category": "hub",
+   "location": "surface",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": null,
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": -2,
+    "tech": 0,
+    "wealth": 0,
+    "sol": 3,
+    "dev": 3
+   },
+   "prereq": "inst_spacefarm",
+   "tonnage": {
+    "primary": null,
+    "later": 9922,
+    "tonclass": "hub"
+   },
+   "bill": {
+    "steel": 4051,
+    "aluminium": 2797,
+    "surfacestabilisers": 1061,
+    "polymers": 724,
+    "structuralregulators": 338,
+    "buildingfabricators": 290,
+    "foodcartridges": 174,
+    "ceramiccomposites": 145,
+    "fruitandvegetables": 87,
+    "copper": 78,
+    "emergencypowercells": 49,
+    "evacuationshelter": 49,
+    "survivalequipment": 29,
+    "computercomponents": 25,
+    "powergenerators": 25
+   },
+   "unlocks": [
+    "Commodities at Pirate, Scientific or Military Outposts"
+   ],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "hub_scientific",
+   "name": "Scientific Hub",
+   "layouts": [],
+   "category": "hub",
+   "location": "surface",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": "High Tech",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 0,
+    "tech": 10,
+    "wealth": 0,
+    "sol": 0,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 9924,
+    "tonclass": "hub"
+   },
+   "bill": {
+    "steel": 3560,
+    "aluminium": 2581,
+    "polymers": 712,
+    "surfacestabilisers": 534,
+    "structuralregulators": 445,
+    "geologicalequipment": 401,
+    "ceramiccomposites": 223,
+    "buildingfabricators": 178,
+    "advancedcatalysers": 170,
+    "medicaldiagnosticequipment": 161,
+    "hazardousenvironmentsuits": 156,
+    "copper": 112,
+    "mutomimager": 107,
+    "basicmedicines": 72,
+    "semiconductors": 72,
+    "superconductors": 72,
+    "computercomponents": 67,
+    "emergencypowercells": 63,
+    "foodcartridges": 54,
+    "microcontrollers": 49,
+    "evacuationshelter": 36,
+    "fruitandvegetables": 36,
+    "powergenerators": 36,
+    "survivalequipment": 27
+   },
+   "unlocks": [
+    "Vista Genomics at T1 Surface or T2 orbital ports"
+   ],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "hub_military",
+   "name": "Military Hub",
+   "layouts": [],
+   "category": "hub",
+   "location": "surface",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": "Military",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 10,
+    "tech": 0,
+    "wealth": 0,
+    "sol": 0,
+    "dev": 0
+   },
+   "prereq": "inst_military",
+   "tonnage": {
+    "primary": null,
+    "later": 9922,
+    "tonclass": "hub"
+   },
+   "bill": {
+    "steel": 3746,
+    "aluminium": 2414,
+    "polymers": 708,
+    "surfacestabilisers": 583,
+    "structuralregulators": 542,
+    "ceramiccomposites": 375,
+    "buildingfabricators": 333,
+    "cmmcomposite": 333,
+    "foodcartridges": 125,
+    "basicmedicines": 109,
+    "copper": 105,
+    "computercomponents": 75,
+    "evacuationshelter": 75,
+    "emergencypowercells": 63,
+    "microcontrollers": 55,
+    "survivalequipment": 50,
+    "battleweapons": 42,
+    "fruitandvegetables": 42,
+    "militarygradefabrics": 42,
+    "reactivearmour": 42,
+    "powergenerators": 38,
+    "combatstabilisers": 25
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "hub_refinery",
+   "name": "Refinery Hub",
+   "layouts": [],
+   "category": "hub",
+   "location": "surface",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": "Refinery",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": -1,
+    "tech": 3,
+    "wealth": 5,
+    "sol": -2,
+    "dev": 7
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 9919,
+    "tonclass": "hub"
+   },
+   "bill": {
+    "steel": 3720,
+    "aluminium": 2697,
+    "polymers": 744,
+    "surfacestabilisers": 558,
+    "structuralregulators": 465,
+    "robotics": 419,
+    "ceramiccomposites": 279,
+    "buildingfabricators": 233,
+    "hazardousenvironmentsuits": 117,
+    "advancedcatalysers": 112,
+    "thermalcoolingunits": 103,
+    "copper": 93,
+    "resonatingseparators": 84,
+    "evacuationshelter": 56,
+    "foodcartridges": 56,
+    "emergencypowercells": 47,
+    "computercomponents": 42,
+    "fruitandvegetables": 38,
+    "powergenerators": 28,
+    "survivalequipment": 28
+   },
+   "unlocks": [],
+   "strong_unlocks": [],
+   "enables": []
+  },
+  {
+   "id": "hub_hightech",
+   "name": "High Tech Hub",
+   "layouts": [],
+   "category": "hub",
+   "location": "surface",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": "High Tech",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": -2,
+    "tech": 10,
+    "wealth": 3,
+    "sol": 0,
+    "dev": 0
+   },
+   "prereq": null,
+   "tonnage": {
+    "primary": null,
+    "later": 9921,
+    "tonclass": "hub"
+   },
+   "bill": {
+    "steel": 3768,
+    "aluminium": 2512,
+    "polymers": 673,
+    "surfacestabilisers": 539,
+    "robotics": 449,
+    "structuralregulators": 404,
+    "cmmcomposite": 270,
+    "ceramiccomposites": 225,
+    "thermalcoolingunits": 211,
+    "buildingfabricators": 135,
+    "copper": 113,
+    "semiconductors": 108,
+    "superconductors": 108,
+    "microcontrollers": 90,
+    "computercomponents": 68,
+    "emergencypowercells": 59,
+    "foodcartridges": 54,
+    "evacuationshelter": 45,
+    "fruitandvegetables": 36,
+    "powergenerators": 27,
+    "survivalequipment": 27
+   },
+   "unlocks": [
+    "Outfitting at non-Military Outposts and non-Industrial T1 surface ports"
+   ],
+   "strong_unlocks": [
+    "Shipyard at T1 surface ports"
+   ],
+   "enables": []
+  },
+  {
+   "id": "hub_industrial",
+   "name": "Industrial Hub",
+   "layouts": [],
+   "category": "hub",
+   "location": "surface",
+   "tier": 2,
+   "pad": null,
+   "port": false,
+   "primary_ok": false,
+   "needs": {
+    "t2": 1,
+    "t3": 0
+   },
+   "gives": {
+    "t2": 0,
+    "t3": 1
+   },
+   "economy": "Industrial",
+   "effects": {
+    "pop": 1,
+    "mpop": 1,
+    "sec": 0,
+    "tech": 3,
+    "wealth": 5,
+    "sol": -4,
+    "dev": 3
+   },
+   "prereq": "inst_mining",
+   "tonnage": {
+    "primary": null,
+    "later": 9919,
+    "tonclass": "hub"
+   },
+   "bill": {
+    "steel": 3320,
+    "aluminium": 2407,
+    "polymers": 664,
+    "structuralregulators": 498,
+    "surfacestabilisers": 498,
+    "heliostaticfurnaces": 415,
+    "mineralextractors": 415,
+    "robotics": 332,
+    "ceramiccomposites": 249,
+    "buildingfabricators": 208,
+    "cmmcomposite": 166,
+    "thermalcoolingunits": 117,
+    "copper": 83,
+    "hazardousenvironmentsuits": 83,
+    "semiconductors": 75,
+    "superconductors": 75,
+    "evacuationshelter": 50,
+    "foodcartridges": 50,
+    "microcontrollers": 50,
+    "emergencypowercells": 42,
+    "computercomponents": 38,
+    "fruitandvegetables": 34,
+    "powergenerators": 25,
+    "survivalequipment": 25
+   },
+   "unlocks": [
+    "Shipyard at T1 surface ports"
+   ],
+   "strong_unlocks": [
+    "Outfitting at non-Military Outposts and non-Industrial T1 surface ports"
+   ],
+   "enables": []
+  }
+ ],
+ "commodities": {
+  "advancedcatalysers": "Advanced Catalysers",
+  "agriculturalmedicines": "Agri-Medicines",
+  "aluminium": "Aluminium",
+  "animalmeat": "Animal Meat",
+  "autofabricators": "Auto-Fabricators",
+  "basicmedicines": "Basic Medicines",
+  "battleweapons": "Battle Weapons",
+  "beer": "Beer",
+  "bioreducinglichen": "Bioreducing Lichen",
+  "biowaste": "Biowaste",
+  "buildingfabricators": "Building Fabricators",
+  "ceramiccomposites": "Ceramic Composites",
+  "cmmcomposite": "CMM Composite",
+  "coffee": "Coffee",
+  "combatstabilisers": "Combat Stabilisers",
+  "computercomponents": "Computer Components",
+  "copper": "Copper",
+  "cropharvesters": "Crop Harvesters",
+  "emergencypowercells": "Emergency Power Cells",
+  "evacuationshelter": "Evacuation Shelter",
+  "fish": "Fish",
+  "foodcartridges": "Food Cartridges",
+  "fruitandvegetables": "Fruit and Vegetables",
+  "geologicalequipment": "Geological Equipment",
+  "grain": "Grain",
+  "hazardousenvironmentsuits": "H.E. Suits",
+  "heliostaticfurnaces": "Microbial Furnaces",
+  "insulatingmembrane": "Insulating Membrane",
+  "liquidoxygen": "Liquid oxygen",
+  "liquor": "Liquor",
+  "medicaldiagnosticequipment": "Medical Diagnostic Equipment",
+  "microcontrollers": "Micro Controllers",
+  "militarygradefabrics": "Military Grade Fabrics",
+  "mineralextractors": "Mineral Extractors",
+  "mutomimager": "Muon Imager",
+  "nonlethalweapons": "Non-Lethal Weapons",
+  "pesticides": "Pesticides",
+  "polymers": "Polymers",
+  "powergenerators": "Power Generators",
+  "reactivearmour": "Reactive Armour",
+  "resonatingseparators": "Resonating Separators",
+  "robotics": "Robotics",
+  "semiconductors": "Semiconductors",
+  "steel": "Steel",
+  "structuralregulators": "Structural Regulators",
+  "superconductors": "Superconductors",
+  "surfacestabilisers": "Surface Stabilisers",
+  "survivalequipment": "Survival Equipment",
+  "tea": "Tea",
+  "terrainenrichmentsystems": "Land Enrichment Systems",
+  "thermalcoolingunits": "Thermal Cooling Units",
+  "titanium": "Titanium",
+  "water": "Water",
+  "waterpurifiers": "Water Purifiers",
+  "wine": "Wine"
+ },
+ "commodity_economies": {
+  "liquidoxygen": {
+   "produced": [
+    {
+     "economy": "Refinery",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Industrial",
+     "only": null
+    }
+   ]
+  },
+  "pesticides": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": null
+    }
+   ],
+   "consumed": []
+  },
+  "surfacestabilisers": {
+   "produced": [
+    {
+     "economy": "Refinery",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Agriculture",
+     "only": "surface"
+    },
+    {
+     "economy": "High Tech",
+     "only": "surface"
+    },
+    {
+     "economy": "Industrial",
+     "only": "surface"
+    },
+    {
+     "economy": "Extraction",
+     "only": "surface"
+    },
+    {
+     "economy": "Military",
+     "only": "surface"
+    },
+    {
+     "economy": "Tourism",
+     "only": "surface"
+    },
+    {
+     "economy": "Terraforming",
+     "only": "surface"
+    }
+   ]
+  },
+  "water": {
+   "produced": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    },
+    {
+     "economy": "Extraction",
+     "only": "surface"
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Extraction",
+     "only": "orbital"
+    },
+    {
+     "economy": "Military",
+     "only": null
+    },
+    {
+     "economy": "Tourism",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  },
+  "evacuationshelter": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Agriculture",
+     "only": "surface"
+    },
+    {
+     "economy": "Industrial",
+     "only": "surface"
+    },
+    {
+     "economy": "Refinery",
+     "only": "surface"
+    },
+    {
+     "economy": "Extraction",
+     "only": "surface"
+    },
+    {
+     "economy": "Military",
+     "only": "surface"
+    },
+    {
+     "economy": "Tourism",
+     "only": "surface"
+    },
+    {
+     "economy": "Terraforming",
+     "only": "surface"
+    }
+   ]
+  },
+  "survivalequipment": {
+   "produced": [
+    {
+     "economy": "Industrial",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Agriculture",
+     "only": "surface"
+    },
+    {
+     "economy": "High Tech",
+     "only": "surface"
+    },
+    {
+     "economy": "Refinery",
+     "only": "surface"
+    },
+    {
+     "economy": "Extraction",
+     "only": "surface"
+    },
+    {
+     "economy": "Military",
+     "only": "surface"
+    },
+    {
+     "economy": "Tourism",
+     "only": "surface"
+    },
+    {
+     "economy": "Terraforming",
+     "only": "surface"
+    }
+   ]
+  },
+  "beer": {
+   "produced": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    },
+    {
+     "economy": "Service",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Extraction",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    },
+    {
+     "economy": "Tourism",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  },
+  "liquor": {
+   "produced": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Service",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Extraction",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    },
+    {
+     "economy": "Tourism",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  },
+  "wine": {
+   "produced": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    },
+    {
+     "economy": "Service",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Extraction",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    },
+    {
+     "economy": "Tourism",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  },
+  "animalmeat": {
+   "produced": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Extraction",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    },
+    {
+     "economy": "Tourism",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  },
+  "coffee": {
+   "produced": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Extraction",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    },
+    {
+     "economy": "Tourism",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  },
+  "fish": {
+   "produced": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Extraction",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    },
+    {
+     "economy": "Tourism",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  },
+  "foodcartridges": {
+   "produced": [
+    {
+     "economy": "Industrial",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Extraction",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    },
+    {
+     "economy": "Tourism",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  },
+  "fruitandvegetables": {
+   "produced": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    },
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Extraction",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    },
+    {
+     "economy": "Tourism",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  },
+  "grain": {
+   "produced": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Extraction",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    },
+    {
+     "economy": "Tourism",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  },
+  "tea": {
+   "produced": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Extraction",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    },
+    {
+     "economy": "Tourism",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  },
+  "ceramiccomposites": {
+   "produced": [
+    {
+     "economy": "Refinery",
+     "only": "surface"
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    }
+   ]
+  },
+  "cmmcomposite": {
+   "produced": [
+    {
+     "economy": "Refinery",
+     "only": "surface"
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    }
+   ]
+  },
+  "insulatingmembrane": {
+   "produced": [
+    {
+     "economy": "Refinery",
+     "only": "orbital"
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    }
+   ]
+  },
+  "polymers": {
+   "produced": [
+    {
+     "economy": "Refinery",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  },
+  "semiconductors": {
+   "produced": [
+    {
+     "economy": "Refinery",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  },
+  "superconductors": {
+   "produced": [
+    {
+     "economy": "Refinery",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  },
+  "buildingfabricators": {
+   "produced": [
+    {
+     "economy": "Industrial",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Colony",
+     "only": "surface"
+    },
+    {
+     "economy": "High Tech",
+     "only": "surface"
+    },
+    {
+     "economy": "Refinery",
+     "only": "surface"
+    },
+    {
+     "economy": "Extraction",
+     "only": "surface"
+    },
+    {
+     "economy": "Military",
+     "only": "surface"
+    },
+    {
+     "economy": "Tourism",
+     "only": "surface"
+    }
+   ]
+  },
+  "cropharvesters": {
+   "produced": [
+    {
+     "economy": "Industrial",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    }
+   ]
+  },
+  "emergencypowercells": {
+   "produced": [
+    {
+     "economy": "Industrial",
+     "only": "surface"
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Industrial",
+     "only": "orbital"
+    },
+    {
+     "economy": "Military",
+     "only": null
+    }
+   ]
+  },
+  "geologicalequipment": {
+   "produced": [
+    {
+     "economy": "Industrial",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Colony",
+     "only": "surface"
+    },
+    {
+     "economy": "High Tech",
+     "only": "surface"
+    },
+    {
+     "economy": "Refinery",
+     "only": "surface"
+    },
+    {
+     "economy": "Extraction",
+     "only": "surface"
+    },
+    {
+     "economy": "Military",
+     "only": "surface"
+    }
+   ]
+  },
+  "heliostaticfurnaces": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Refinery",
+     "only": null
+    }
+   ]
+  },
+  "mineralextractors": {
+   "produced": [
+    {
+     "economy": "Industrial",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Extraction",
+     "only": null
+    }
+   ]
+  },
+  "powergenerators": {
+   "produced": [
+    {
+     "economy": "Industrial",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    },
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Extraction",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    },
+    {
+     "economy": "Tourism",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  },
+  "thermalcoolingunits": {
+   "produced": [
+    {
+     "economy": "Industrial",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Agriculture",
+     "only": "surface"
+    },
+    {
+     "economy": "High Tech",
+     "only": "surface"
+    },
+    {
+     "economy": "Refinery",
+     "only": "surface"
+    },
+    {
+     "economy": "Extraction",
+     "only": "surface"
+    },
+    {
+     "economy": "Military",
+     "only": "surface"
+    },
+    {
+     "economy": "Tourism",
+     "only": "surface"
+    },
+    {
+     "economy": "Terraforming",
+     "only": "surface"
+    }
+   ]
+  },
+  "waterpurifiers": {
+   "produced": [
+    {
+     "economy": "Industrial",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    },
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Extraction",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    },
+    {
+     "economy": "Tourism",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  },
+  "agriculturalmedicines": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    }
+   ]
+  },
+  "basicmedicines": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Extraction",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    },
+    {
+     "economy": "Tourism",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  },
+  "combatstabilisers": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Extraction",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    },
+    {
+     "economy": "Tourism",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ],
+   "conditional": "Dictatorship & Anarchy governments only"
+  },
+  "aluminium": {
+   "produced": [
+    {
+     "economy": "Refinery",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    }
+   ]
+  },
+  "copper": {
+   "produced": [
+    {
+     "economy": "Refinery",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Industrial",
+     "only": null
+    }
+   ]
+  },
+  "steel": {
+   "produced": [
+    {
+     "economy": "Refinery",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    }
+   ]
+  },
+  "titanium": {
+   "produced": [
+    {
+     "economy": "Refinery",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    }
+   ]
+  },
+  "advancedcatalysers": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Refinery",
+     "only": null
+    }
+   ]
+  },
+  "autofabricators": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Industrial",
+     "only": null
+    }
+   ]
+  },
+  "bioreducinglichen": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Extraction",
+     "only": null
+    }
+   ]
+  },
+  "computercomponents": {
+   "produced": [
+    {
+     "economy": "Industrial",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    }
+   ]
+  },
+  "hazardousenvironmentsuits": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Extraction",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    }
+   ]
+  },
+  "terrainenrichmentsystems": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  },
+  "medicaldiagnosticequipment": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Military",
+     "only": null
+    }
+   ]
+  },
+  "microcontrollers": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    }
+   ]
+  },
+  "mutomimager": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": "surface"
+    },
+    {
+     "economy": "Industrial",
+     "only": "surface"
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Extraction",
+     "only": "surface"
+    },
+    {
+     "economy": "Military",
+     "only": "surface"
+    }
+   ]
+  },
+  "resonatingseparators": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Refinery",
+     "only": null
+    }
+   ]
+  },
+  "robotics": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Industrial",
+     "only": null
+    }
+   ]
+  },
+  "structuralregulators": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Colony",
+     "only": "surface"
+    },
+    {
+     "economy": "Refinery",
+     "only": "surface"
+    },
+    {
+     "economy": "Extraction",
+     "only": "surface"
+    },
+    {
+     "economy": "Military",
+     "only": "surface"
+    },
+    {
+     "economy": "Tourism",
+     "only": "surface"
+    }
+   ]
+  },
+  "militarygradefabrics": {
+   "produced": [
+    {
+     "economy": "Refinery",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Military",
+     "only": null
+    }
+   ]
+  },
+  "biowaste": {
+   "produced": [
+    {
+     "economy": "Agriculture",
+     "only": "surface"
+    },
+    {
+     "economy": "Extraction",
+     "only": null
+    },
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    },
+    {
+     "economy": "Tourism",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    }
+   ]
+  },
+  "battleweapons": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": "surface"
+    },
+    {
+     "economy": "Service",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": "orbital"
+    }
+   ],
+   "conditional": "Anarcy / Communist / Confederacy / Dictatorship governments only"
+  },
+  "nonlethalweapons": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Extraction",
+     "only": null
+    },
+    {
+     "economy": "Tourism",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  },
+  "reactivearmour": {
+   "produced": [
+    {
+     "economy": "High Tech",
+     "only": null
+    },
+    {
+     "economy": "Military",
+     "only": null
+    }
+   ],
+   "consumed": [
+    {
+     "economy": "Agriculture",
+     "only": null
+    },
+    {
+     "economy": "Industrial",
+     "only": null
+    },
+    {
+     "economy": "Refinery",
+     "only": null
+    },
+    {
+     "economy": "Extraction",
+     "only": null
+    },
+    {
+     "economy": "Tourism",
+     "only": null
+    },
+    {
+     "economy": "Terraforming",
+     "only": null
+    }
+   ]
+  }
+ },
+ "economy_model": {
+  "base": 1.2,
+  "base_boost": 1.5,
+  "base_reduce": 0.5,
+  "weak": 0.05,
+  "market_min": 1.0,
+  "facility_weight": {
+   "setS": 1.0,
+   "setM": 1.4,
+   "setL": 1.8,
+   "hub": 1.4,
+   "inst1": 1.2,
+   "inst2": 0.8
+  },
+  "_unverified": "small settlements and hubs; installations from one of each; whether links are ever boosted",
+  "base_override": {
+   "water": {
+    "Tourism": 1.4
+   }
+  }
+ },
+ "body_economies": {
+  "exotic_star": [
+   "High Tech",
+   "Tourism"
+  ],
+  "star": [
+   "Military"
+  ],
+  "elw": [
+   "Agriculture",
+   "High Tech",
+   "Military",
+   "Tourism"
+  ],
+  "water": [
+   "Agriculture",
+   "Tourism"
+  ],
+  "ammonia": [
+   "High Tech",
+   "Tourism"
+  ],
+  "gas_giant": [
+   "High Tech",
+   "Industrial"
+  ],
+  "hmc": [
+   "Extraction",
+   "Refinery"
+  ],
+  "metal_rich": [
+   "Extraction"
+  ],
+  "rocky_ice": [
+   "Industrial",
+   "Refinery"
+  ],
+  "rocky": [
+   "Refinery"
+  ],
+  "icy": [
+   "Industrial"
+  ]
+ },
+ "feature_economies": {
+  "rings": [
+   "Extraction"
+  ],
+  "bio": [
+   "Agriculture",
+   "Terraforming"
+  ],
+  "geo": [
+   "Extraction",
+   "Industrial"
+  ]
+ },
+ "link_modifiers": {
+  "Agriculture": {
+   "boost": [
+    "orbits_elw",
+    "terraformable",
+    "bio"
+   ],
+   "reduce": [
+    "icy",
+    "tidal_to_star"
+   ]
+  },
+  "Extraction": {
+   "boost": [
+    "rich_reserves",
+    "volcanism"
+   ],
+   "reduce": [
+    "poor_reserves"
+   ]
+  },
+  "High Tech": {
+   "boost": [
+    "orbits_ammonia",
+    "orbits_elw",
+    "geo",
+    "bio"
+   ],
+   "reduce": []
+  },
+  "Industrial": {
+   "boost": [
+    "rich_reserves"
+   ],
+   "reduce": [
+    "poor_reserves"
+   ]
+  },
+  "Refinery": {
+   "boost": [
+    "rich_reserves"
+   ],
+   "reduce": [
+    "poor_reserves"
+   ]
+  },
+  "Tourism": {
+   "boost": [
+    "orbits_ammonia",
+    "orbits_elw",
+    "orbits_water",
+    "exotic_in_system",
+    "geo",
+    "bio"
+   ],
+   "reduce": []
+  }
+ },
+ "score_multipliers": {
+  "primary": {
+   "dev": 1.4,
+   "sec": 1.4,
+   "sol": 1.4,
+   "wealth": 1.4,
+   "tech": 1.2
+  },
+  "later": {
+   "dev": 0.9,
+   "sec": 0.9,
+   "sol": 0.8,
+   "wealth": 0.75,
+   "tech": 0.75
+  }
+ },
+ "escalation": {
+  "free": 2,
+  "t3_base": 6,
+  "t3_step": 6,
+  "t2_base": 3,
+  "t2_step": 2.25,
+  "confidence": "community"
+ },
+ "claim_range_ly": 15,
+ "hot_surface_k": 700,
+ "hot_surface_evidence": {
+  "has_slots_max_k": 576,
+  "no_slots_min_k": 779
+ },
+ "primary_deadline_days": 28
+}

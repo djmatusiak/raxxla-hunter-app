@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Raxxla Hunter</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <!-- Plotly is NOT loaded here on purpose. It is ~3.5 MB from a CDN, and as a
+       blocking <script> it held up first paint of every tab — including the
+       Dashboard, which has no chart on it — and hung the whole app on a machine
+       with no internet. app.js's ensurePlotly() fetches it on demand, when the
+       Frontier or Routes map is actually opened. -->
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="icons/icon-192.png" alt="" class="brand-logo">
+      <h1>RAXXLA HUNTER</h1>
+    </div>
+    <!-- Who/where you are, on every tab. Replaces the copies that used to live
+         on the Dashboard status strip, the Commander page header and the
+         avatar pop-out. Filled by renderIdentityBar() from /api/summary. -->
+    <div id="idbar" class="idbar" aria-label="Commander status"></div>
+    <div class="header-meta">
+      <span id="live-status" class="live-status" title="Live journal watcher">
+        <span class="live-dot"></span><span class="live-label">connecting…</span>
+      </span>
+      <button id="refresh-btn" title="Re-read all journals">↻ Refresh</button>
+      <span id="server-controls" class="server-controls hidden">
+        <button id="server-restart" type="button"
+                title="Restart the server process, then reload this page. Picks up changes to the Python — ↻ Refresh only re-reads your journals.">⟲ Restart</button>
+        <button id="server-stop" type="button" class="server-stop"
+                title="Unload the app and land on the launch page, where a Start button brings it back. Quitting for real is Ctrl-C in the terminal.">⏻</button>
+      </span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <button id="sidebar-reopen" class="sidebar-reopen" type="button" title="Show navigation">☰</button>
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-scroll">
+        <button id="sidebar-toggle" class="sidebar-toggle" type="button" title="Collapse navigation">☰</button>
+        <button class="tab active" data-tab="lighthouse"><span class="tab-icon">☼</span><span class="tab-label">Lighthouse</span></button>
+        <button class="tab" data-tab="profile"><span class="tab-icon">◉</span><span class="tab-label">Commander</span></button>
+        <div class="nav-children">
+          <button class="tab" data-tab="fleet"><span class="tab-icon">△</span><span class="tab-label">Fleet</span></button>
+          <button class="tab" data-tab="loadouts"><span class="tab-icon">⛨</span><span class="tab-label">Loadouts</span></button>
+          <button class="tab" data-tab="contacts"><span class="tab-icon">⌖</span><span class="tab-label">Contacts</span><span id="contacts-tab-online"></span></button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-head" data-group="explore">Explore</div>
+          <div class="nav-group-body">
+            <button class="tab" data-tab="sweep"><span class="tab-icon">◎</span><span class="tab-label">Spiral Sweep</span></button>
+            <button class="tab" data-tab="routes"><span class="tab-icon">➤</span><span class="tab-label">Routes</span></button>
+            <button class="tab" data-tab="carrier"><span class="tab-icon">⬢</span><span class="tab-label">Carrier</span></button>
+            <button class="tab" data-tab="jumplog"><span class="tab-icon">⏱</span><span class="tab-label">Jump Log</span></button>
+            <button class="tab" data-tab="boxel3d"><span class="tab-icon">▦</span><span class="tab-label">Boxel Survey</span></button>
+            <button class="tab" data-tab="map"><span class="tab-icon">✺</span><span class="tab-label">Galaxy Map</span></button>
+            <button class="tab" data-tab="system"><span class="tab-icon">ℹ</span><span class="tab-label">System Info</span></button>
+          </div>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-head" data-group="catalogue">Catalogue</div>
+          <div class="nav-group-body">
+            <button class="tab" data-tab="collection"><span class="tab-icon">▣</span><span class="tab-label">Collection</span></button>
+            <button class="tab" data-tab="poi"><span class="tab-icon">◆</span><span class="tab-label">Catalogued POI</span></button>
+            <button class="tab" data-tab="codex"><span class="tab-icon">▤</span><span class="tab-label">Codex</span></button>
+            <button class="tab" data-tab="canon"><span class="tab-icon">❖</span><span class="tab-label">Canonn Codex</span></button>
+            <button class="tab" data-tab="nonhuman"><span class="tab-icon">⌬</span><span class="tab-label">Non-human</span></button>
+            <button class="tab" data-tab="biolog"><span class="tab-icon">✽</span><span class="tab-label">Biology</span></button>
+            <button class="tab" data-tab="stellar"><span class="tab-icon">✸</span><span class="tab-label">Stellar</span></button>
+            <button class="tab" data-tab="superlatives"><span class="tab-icon">★</span><span class="tab-label">Superlatives</span></button>
+          </div>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-head" data-group="progress">Progress</div>
+          <div class="nav-group-body">
+            <button class="tab" data-tab="frontier"><span class="tab-icon">◫</span><span class="tab-label">Frontier</span></button>
+          </div>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-head" data-group="playstyles">Playstyles</div>
+          <div class="nav-group-body">
+            <button class="tab" data-tab="colonisation"><span class="tab-icon">⌂</span><span class="tab-label">Colonisation</span></button>
+            <button class="tab" data-tab="combat"><span class="tab-icon">⚔</span><span class="tab-label">Combat</span></button>
+            <button class="tab" data-tab="cg"><span class="tab-icon">✪</span><span class="tab-label">Community Goals</span></button>
+            <button class="tab" data-tab="crime"><span class="tab-icon">☠</span><span class="tab-label">Crime</span></button>
+            <button class="tab" data-tab="mining"><span class="tab-icon">⛏</span><span class="tab-label">Mining</span></button>
+            <button class="tab" data-tab="missions"><span class="tab-icon">☑</span><span class="tab-label">Missions</span></button>
+            <button class="tab" data-tab="operations"><span class="tab-icon">⚑</span><span class="tab-label">Operations</span></button>
+            <button class="tab" data-tab="trading"><span class="tab-icon">⇄</span><span class="tab-label">Trading</span></button>
+          </div>
+        </div>
+
+        <button class="tab" data-tab="raxxla"><span class="tab-icon">✦</span><span class="tab-label">Raxxla</span><span id="watchlist-tab-count"></span></button>
+
+        <div class="nav-group">
+          <div class="nav-group-head" data-group="tools">Tools</div>
+          <div class="nav-group-body">
+            <button class="tab" data-tab="notes"><span class="tab-icon">✎</span><span class="tab-label">Notes</span></button>
+            <button class="tab" data-tab="settings"><span class="tab-icon">⚙</span><span class="tab-label">Settings</span></button>
+            <button class="tab" data-tab="credits"><span class="tab-icon">♥</span><span class="tab-label">Credits</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="profile-avatar" class="avatar-btn" type="button" title="Commander page">
+          <img id="avatar-img" class="hidden" src="/avatar.png" alt="" />
+          <span id="avatar-initial">—</span>
+        </button>
+        <span id="avatar-label" class="avatar-label">Commander</span>
+      </div>
+    </nav>
+
+  <main>
+    <div id="update-ask" class="section-card hidden"></div>
+    <div id="folder-ask" class="section-card hidden"></div>
+    <section id="tab-collection" class="tab-panel">
+      <div class="section-card sc-cyan">
+        <div id="dash-status" class="dash-status"></div>
+        <p class="muted dash-intro">Collection ledger — what you have, what's missing, what's nearest.
+          The to-do list <em>is</em> the gap. Click a card to open it.</p>
+        <div class="dash-grid" id="dash-cards"></div>
+      </div>
+      <div id="dash-detail" class="hidden"></div>
+      <div class="dash-cols">
+        <div class="section-card"><h2>Nearest unfound</h2><div id="dash-next"></div></div>
+        <div class="section-card"><h2>Where you are</h2><div id="dash-here"></div></div>
+      </div>
+      <details class="section-card dash-jumps">
+        <summary><h2>Recent jumps</h2></summary>
+        <div id="recent-jumps" class="scroll-area"></div>
+        <button id="dash-jumps-full" type="button" class="link-btn">View full jump log →</button>
+      </details>
+    </section>
+
+    <section id="tab-profile" class="tab-panel">
+      <div id="cmdr-head" class="cmdr-head"></div>
+      <div id="cmdr-body"></div>
+    </section>
+
+    <section id="tab-biolog" class="tab-panel">
+      <div class="section-card">
+        <div class="biolog-header">
+          <p class="muted">Your full exobiology catalogue — value (Vista Genomics, base + <strong>×5 first footfall</strong>), progress, and species, always measured <strong>from where you are</strong>, not Sol. Elite logs biology <strong>per galactic region</strong> — <strong>Regions</strong> is the default view, checked against the full known species list so gaps are real gaps, not just "found elsewhere." Group by <strong>Species</strong> or <strong>Genera</strong> to plan by target instead. Rows are tinted <strong>per sector</strong>. Chasing duplicate/incomplete finds you deliberately skipped belongs on the <strong>Leftovers</strong> tab, not here.</p>
+          <div id="biolog-records"></div>
+        </div>
+        <div class="filter-row">
+          <span class="pill-label">Group by:</span>
+          <div id="biolog-group" class="pill-group" role="tablist"></div>
+          <label>Region:
+            <select id="biolog-region">
+              <option value="all">All regions</option>
+            </select>
+          </label>
+          <span class="pill-label">Sort by:</span>
+          <div id="biolog-sort" class="pill-group" role="tablist"></div>
+          <span id="biolog-count" class="muted"></span>
+        </div>
+      </div>
+      <div id="biolog-list" class="scroll-area"></div>
+    </section>
+
+    <section id="tab-nonhuman" class="tab-panel">
+      <div class="section-card">
+        <p class="muted nh-note">Every Thargoid / Guardian trace in your entire log history — dropped-into USS, collected materials, <strong>landed surface sites with body + lat/long</strong>, and body signals. Fly-bys you never touched down at aren't here (the game logs nothing for them). The community's catalogue of known sites lives on the <strong>POI</strong> tab.</p>
+        <div class="filter-row">
+          <span class="pill-label">Sort by:</span>
+          <div id="nonhuman-sort" class="pill-group" role="tablist"></div>
+          <span class="pill-label">Show:</span>
+          <div id="nonhuman-kind" class="pill-group" role="tablist"></div>
+          <span id="nonhuman-count" class="muted"></span>
+        </div>
+      </div>
+      <div id="nonhuman-list" class="scroll-area"></div>
+    </section>
+
+    <section id="tab-sweep" class="tab-panel">
+      <div class="section-card">
+        <p class="muted">Spiral outward from a focal system. Cross-references EDSM-known systems in a sphere around your centre with your local journal data — pick what's untouched, partial, or done. Max 100 LY per sweep (EDSM cap).</p>
+        <div class="sweep-controls">
+          <label>Centre:
+            <span class="center-field">
+              <input id="sweep-center" type="search" placeholder="Search systems…" autocomplete="off" />
+              <button id="sweep-here" type="button" class="icon-btn" title="Use my current in-game system">⦿ Here</button>
+              <div id="sweep-center-results" class="search-results hidden"></div>
+            </span>
+          </label>
+          <span class="pill-label">Radius:</span>
+          <div id="sweep-radius" class="pill-group" role="tablist"></div>
+        <label>Show:
+          <select id="sweep-filter">
+            <option value="all">All systems</option>
+            <option value="candidates">Score ≥ 20 only</option>
+            <option value="incomplete">Missing body data only</option>
+            <optgroup label="Your progress (effort tier)">
+              <option value="visited-any">Visited — any effort</option>
+              <option value="unfinished">Visited but unfinished</option>
+              <option value="unvisited">○○○○○ Untouched only</option>
+              <option value="tier-visited">●○○○○ Visited, no scan data</option>
+              <option value="tier-honked">●●○○○ Honked only</option>
+              <option value="tier-partial">●●●○○ Partial FSS</option>
+              <option value="tier-fss">●●●●○ Fully FSS'd</option>
+              <option value="tier-mapped">●●●●● Fully mapped</option>
+              <option value="partial">Honked / partial only</option>
+            </optgroup>
+            <optgroup label="Notable bodies">
+              <option value="feat-any">Any notable body</option>
+              <option value="feat-bio">Biology</option>
+              <option value="feat-elw">Earth-like world</option>
+              <option value="feat-water">Water world</option>
+              <option value="feat-ammonia">Ammonia world</option>
+              <option value="feat-terraform">Terraformable</option>
+              <option value="feat-star">Notable star (NS/BH/WD)</option>
+              <option value="feat-nonhuman">Thargoid / Guardian / phenomena</option>
+              <option value="feat-mining">Mining ground (15+ locations)</option>
+            </optgroup>
+          </select>
+        </label>
+          <button id="sweep-build">Build sweep</button>
+          <button id="sweep-saved" type="button" title="Every sweep you've already fetched">Saved sweeps</button>
+        </div>
+        <div id="sweep-tier-note" class="muted"></div>
+        <div id="sweep-progress" class="hidden" role="status"></div>
+      </div>
+      <div class="feat-legend-slot"></div>
+      <div id="sweep-summary" class="muted"></div>
+      <div id="sweep-sort-head" class="sort-head"></div>
+      <div id="sweep-shells" class="scroll-area"></div>
+    </section>
+
+    <section id="tab-routes" class="tab-panel">
+      <div class="section-card">
+      <div class="route-modes" role="tablist">
+        <button class="rmode on" data-mode="saved" role="tab" type="button">Saved routes</button>
+        <button class="rmode" data-mode="corridor" role="tab" type="button">Corridor</button>
+        <button class="rmode" data-mode="nearby" role="tab" type="button">Claim nearby</button>
+      </div>
+      <p class="muted rc-note rc-saved">Saved Spansh plotter routes — plot one on <a href="https://spansh.co.uk/exact-plotter" target="_blank" rel="noopener">spansh.co.uk</a> (or the Earth-like/ammonia/exobiology routers), copy the job's JSON, and <strong>Import</strong> it here. Cross-referenced against your journals so you can see which legs are still untouched. <a href="https://spansh.co.uk/fleet-carrier" target="_blank" rel="noopener">Fleet-carrier</a> plots import the same way — those track the carrier's stops, tritium burn and restocks instead of body values.</p>
+      <p class="muted rc-note rc-corridor hidden">A point-to-point route through <strong>your own systems only</strong> — the corridor you actually flew. Every stop you never uploaded is a <span class="chip-inline claim">claim</span> target: re-scan it and your journal syncs it to EDSM. <strong>Save as route</strong> to recall it later under Saved routes.</p>
+      <p class="muted rc-note rc-nearby hidden"><strong>Every one of your systems near a focal point</strong> — a local claim-sweep, not a through-route, ordered as an efficient tour from the centre rather than a flat distance sort so you're not zig-zagging. Parked out in the black? This shows all the lost-ids around you to honk, not just what's on the Sol line. <strong>Save as route</strong> to recall it later under Saved routes.</p>
+
+      <div class="routes-controls">
+        <span class="rc rc-saved">Route:
+          <select id="route-select"></select>
+          <button id="route-import-open" type="button" title="Import a Spansh plotter JSON export">＋ Import</button>
+          <button id="route-rename" type="button" title="Rename this route">✎ Rename</button>
+          <button id="route-delete" type="button" title="Delete this route">🗑 Delete</button>
+        </span>
+        <span id="route-import-panel" class="rc hidden route-import-panel">
+          <textarea id="route-import-text" placeholder="Paste a Spansh plotter or fleet-carrier job JSON here…" rows="3"></textarea>
+          <input id="route-import-file" type="file" accept=".json,application/json" />
+          <input id="route-import-name" placeholder="optional name" autocomplete="off" spellcheck="false" />
+          <button id="route-import-go" type="button">Import</button>
+          <button id="route-import-cancel" type="button">Cancel</button>
+        </span>
+        <span class="rc rc-corridor hidden corridor-inputs">
+          <label>From <input id="corridor-from" placeholder="Sol" autocomplete="off" spellcheck="false" /></label>
+          <label>To <input id="corridor-to" placeholder="destination system" autocomplete="off" spellcheck="false" /></label>
+          <button id="corridor-go" type="button">Plot corridor</button>
+          <button id="corridor-save" type="button" title="Save this corridor into Saved routes so you can recall it later">💾 Save as route</button>
+        </span>
+        <span class="rc rc-nearby hidden corridor-inputs">
+          <label>Centre <input id="nearby-center" placeholder="current system" autocomplete="off" spellcheck="false" /></label>
+          <span class="pill-label">Radius</span>
+          <div id="nearby-radius" class="pill-group" role="tablist"></div>
+          <button id="nearby-go" type="button">Sweep</button>
+          <button id="nearby-save" type="button" title="Save this sweep into Saved routes so you can recall it later">💾 Save as route</button>
+        </span>
+        <span class="rc rc-saved">
+          <span class="pill-label">Show:</span>
+          <div id="route-filter" class="pill-group" role="tablist"></div>
+        </span>
+        <span class="rc rc-corridor hidden">
+          <span class="pill-label">Show:</span>
+          <div id="corridor-filter" class="pill-group" role="tablist"></div>
+        </span>
+        <span class="rc rc-nearby hidden">
+          <span class="pill-label">Show:</span>
+          <div id="nearby-filter" class="pill-group" role="tablist"></div>
+        </span>
+        <button id="route-copy-next" type="button" title="Copy the next stop to fly to for the galaxy map">⧉ Copy next stop</button>
+        <button id="route-plot" type="button">Plot on map</button>
+      </div>
+      <div class="feat-legend-slot rc-saved"></div>
+      </div>
+      <div id="carrier-fuel" class="carrier-fuel hidden"></div>
+      <div id="route-tiles" class="route-tiles"></div>
+      <div id="route-header"></div>
+      <div id="route-map" class="hidden"></div>
+      <div id="route-list" class="route-strip scroll-area"></div>
+    </section>
+
+    <section id="tab-jumplog" class="tab-panel">
+      <div class="section-card">
+        <p class="muted">Every hyperspace jump in your journal history — one master per-system model, the same chip vocabulary as Routes/Sweep, so scan/map/bio/feature/notable/anomaly status is visible without opening a system. <strong>Click a column heading to sort</strong> — <strong>Distance</strong> is from where you are now, same as everywhere else in the app. <strong>Click a filter pill</strong> once to require it, again to exclude it, again to clear — required pills combine per Match ALL/ANY below; excluded ones always narrow. Hover a feature pill for its full name.</p>
+        <div class="filter-row">
+          <span class="pill-label">Match:</span>
+          <div id="jumplog-match-mode" class="pill-group" role="tablist"></div>
+          <label><input type="checkbox" id="jumplog-dedupe"> Hide duplicate systems</label>
+          <span id="jumplog-count" class="muted"></span>
+        </div>
+        <div class="filter-row">
+          <span class="pill-label">Star type:</span>
+          <div id="jumplog-filter-star" class="pill-group" role="group"></div>
+          <span class="pill-label">Body type:</span>
+          <div id="jumplog-filter-body" class="pill-group" role="group"></div>
+        </div>
+        <div class="filter-row">
+          <span class="pill-label">Found there:</span>
+          <div id="jumplog-filter-found" class="pill-group" role="group"></div>
+        </div>
+        <div class="filter-row">
+          <span class="pill-label">Other:</span>
+          <div id="jumplog-filter-misc" class="pill-group" role="group"></div>
+        </div>
+        <details class="jumplog-more">
+          <summary>More filters — anomaly channel, unfinished business</summary>
+          <div class="filter-row">
+            <span class="pill-label">Anomaly channel:</span>
+            <div id="jumplog-filter-anomaly" class="pill-group" role="group"></div>
+          </div>
+          <div class="filter-row">
+            <span class="pill-label">Unfinished business:</span>
+            <div id="jumplog-filter-leftover" class="pill-group" role="group"></div>
+          </div>
+        </details>
+      </div>
+      <div id="jumplog-table" class="scroll-area"></div>
+    </section>
+
+    <section id="tab-poi" class="tab-panel">
+      <div class="route-modes" role="tablist" id="poi-modes">
+        <button class="nhmode on" data-poimode="sites" role="tab" type="button">Every site</button>
+        <button class="nhmode" data-poimode="known" role="tab" type="button">Non-human by system</button>
+      </div>
+      <div class="poi-pane" data-poimode="sites">
+        <div class="section-card">
+          <p class="muted">Everything the community has catalogued — Guardian ruins, Thargoid structures, tourist beacons, Canonn listening posts and GEC scenic sites — <strong>one row per POI</strong>, because the type, rating and description belong to the site rather than the system. <strong>Click any column heading to sort.</strong> The GEC <strong>rating</strong> is the community's own verdict and the best reason to pick one; <span class="tag high">rare</span> is the GEC staff's "genuinely rare" flag. Distances follow the header's <strong>Sol / you</strong> toggle; <strong>≈</strong> means a boxel-centre position.</p>
+          <p>Found and mapped by <a href="https://edastro.com/gec/" target="_blank" rel="noopener">EDAstro's Galactic Exploration Catalog</a> and <a href="https://canonn.science/" target="_blank" rel="noopener">Canonn Research</a>. <button type="button" class="btn-link" id="poi-credits">Credits</button></p>
+          <div class="filter-row">
+            <input id="poi-search" type="search" placeholder="Search system / name / description…" autocomplete="off" />
+            <span class="pill-label">Type:</span>
+            <div id="poi-kind" class="pill-group" role="tablist"></div>
+            <span class="pill-label">Show:</span>
+            <div id="poi-visited" class="pill-group" role="tablist"></div>
+            <label><input type="checkbox" id="poi-rated"> Rated only</label>
+            <span id="poi-count" class="muted"></span>
+          </div>
+        </div>
+        <div id="poi-table" class="scroll-area"></div>
+      </div>
+      <div class="poi-pane hidden" data-poimode="known">
+        <div class="section-card">
+          <p class="muted">The <strong>community's</strong> catalogue of Guardian ruins and Thargoid structures (Canonn), cross-referenced with your visits — a <span class="chip-inline" style="border-color:var(--cyan);color:var(--cyan)">visited</span> tag marks the ones you've already been to, so the rest are targets. <strong>One row per system</strong> (the thing you fly to) listing every structure there. Distances follow the header's <strong>Sol / you</strong> toggle; <strong>≈</strong> means the position was decoded from the system's procedural name (boxel centre, ~20 ly) because the catalogue ships no coordinates.</p>
+          <div class="filter-row">
+            <span class="pill-label">Sort by:</span>
+            <div id="xeno-sort" class="pill-group" role="tablist"></div>
+            <span class="pill-label">Show:</span>
+            <div id="xeno-kind" class="pill-group" role="tablist"></div>
+            <span id="xeno-count" class="muted"></span>
+          </div>
+        </div>
+        <div id="xeno-list" class="scroll-area"></div>
+      </div>
+    </section>
+
+    <section id="tab-system" class="tab-panel">
+      <p class="muted">Full body-by-body breakdown of a target system. Loads instantly from your journal — undiscovered / scanned / mapped / footfall and biology. Click <em>Pull EDSM &amp; Spansh</em> to enrich with online scan values, discovery credits, and signals (one cached call, on demand).</p>
+      <div class="system-controls">
+        <span class="center-field">
+          <input id="sysinfo-search" type="search" placeholder="Search systems…" autocomplete="off" />
+          <button id="sysinfo-here" type="button" class="icon-btn" title="Use my current in-game system">⦿ Here</button>
+          <div id="sysinfo-results" class="search-results hidden"></div>
+        </span>
+        <button id="sysinfo-online" disabled>Pull EDSM &amp; Spansh</button>
+        <button id="sysinfo-export-open" type="button" disabled>Resource export</button>
+      </div>
+      <div id="sysinfo-export" class="section-card hidden">
+        <div class="cr-head"><strong id="sysinfo-export-title">Resource export</strong><button type="button" class="btn-link cr-pill" id="sysinfo-export-close">Close</button></div>
+        <div class="cr-filters">
+          <label class="muted">Version <select id="sysinfo-export-detail" class="cr-select"><option value="full">Full, after they pay</option><option value="preview">Preview, no names or places</option></select></label>
+          <button type="button" class="btn-link" id="sysinfo-export-save" disabled>Save package</button>
+          <button type="button" class="btn-link" id="sysinfo-export-picture" disabled>Save picture only</button>
+        </div>
+        <div id="sysinfo-export-deposits" class="cr-filters"></div>
+        <div id="sysinfo-export-sections" class="cr-filters"></div>
+        <div id="sysinfo-export-pics" class="cr-filters"></div>
+        <details id="sysinfo-export-pictures" class="sx-notes">
+          <summary>Mark up a ring or planet picture</summary>
+          <p class="muted">The journal counts hotspots and signals but never says where they are. Open a screenshot that shows them, then click each one. The app keeps its own copy of the picture.</p>
+          <div class="cr-filters">
+            <label class="muted">Screenshot <select id="px-shot" class="cr-select"></select></label>
+            <label class="btn-link">Choose a file… <input type="file" id="px-file" accept="image/*,.bmp" class="mn-file"></label>
+            <span class="muted">or paste one with Ctrl+V</span>
+          </div>
+          <p id="px-status" class="cr-note" role="status"></p>
+          <div id="px-editor" class="hidden">
+            <div class="cr-filters">
+              <label class="muted">Picture of <select id="px-body" class="cr-select"></select></label>
+              <label class="muted">Title <input id="px-title" type="text" maxlength="80" placeholder="Optional"></label>
+            </div>
+            <div class="cr-filters">
+              <label class="muted">Next mark <select id="px-kind" class="cr-select"></select></label>
+              <label class="muted">Label <input id="px-label" type="text" maxlength="40" list="px-labels" placeholder="Monazite"></label>
+              <datalist id="px-labels"></datalist>
+              <span class="muted">Click the picture to add it. Drag a mark to move it.</span>
+            </div>
+            <div id="px-stage"></div>
+            <div id="px-marks"></div>
+            <div class="cr-filters">
+              <button type="button" class="btn-link" id="px-save">Save picture</button>
+              <button type="button" class="btn-link" id="px-cancel">Cancel</button>
+            </div>
+          </div>
+        </details>
+        <details id="sysinfo-export-notes" class="sx-notes">
+          <summary>Body notes, for the client to read</summary>
+          <p class="muted">What you saw that the journal doesn't record, like crystalline structures or needle clusters. They go in when Body notes is ticked.</p>
+          <form class="cr-filters">
+            <select id="sysinfo-export-note-body" class="cr-select" aria-label="Body"></select>
+            <input id="sysinfo-export-note-text" type="text" maxlength="300" placeholder="Crystalline structures near location 4" aria-label="Note">
+            <button type="submit" class="btn-link">Save note</button>
+          </form>
+          <div id="sysinfo-export-note-list"></div>
+        </details>
+        <p id="sysinfo-export-note" class="cr-note" role="status"></p>
+        <img id="sysinfo-export-img" class="sx-img" alt="">
+        <div id="sysinfo-export-extra"></div>
+      </div>
+      <div id="sysinfo-header"></div>
+      <div id="sysinfo-globe" class="section-card hidden">
+        <div class="cr-head"><strong>Planet view</strong><span id="globe-bodies" class="globe-pills" role="group" aria-label="Planet"></span></div>
+        <div class="globe-grid">
+          <div class="globe-stage">
+            <canvas id="globe-canvas" tabindex="0" role="img" aria-label="Planet you can spin"></canvas>
+            <div class="globe-tools">
+              <button type="button" class="btn-link cr-pill hidden" id="globe-back">Back to the planet</button>
+              <button type="button" class="btn-link cr-pill" id="globe-spin"></button>
+              <button type="button" class="btn-link cr-pill" id="globe-in" aria-label="Zoom in">+</button>
+              <button type="button" class="btn-link cr-pill" id="globe-out" aria-label="Zoom out">−</button>
+            </div>
+          </div>
+          <div class="globe-side"><div id="globe-card" aria-live="polite"></div><div id="globe-list" class="scroll-area"></div></div>
+        </div>
+        <p class="cr-note">The surface is an illustration. The pins are real positions from your journals and saved deposits.</p>
+      </div>
+      <div id="sysinfo-bodies" class="scroll-area"></div>
+      <div id="sysinfo-signals"></div>
+    </section>
+
+    <section id="tab-map" class="tab-panel">
+      <div class="section-card">
+        <div class="map-controls">
+          <span class="pill-label">View:</span>
+          <div id="map-view" class="pill-group" role="tablist"></div>
+          <span class="pill-label">Range from Sol:</span>
+          <div id="map-range" class="pill-group" role="tablist"></div>
+          <span class="pill-label">Colour by:</span>
+          <div id="map-color" class="pill-group" role="tablist"></div>
+          <label class="inline-check"><input type="checkbox" id="map-anchors" checked /> Landmarks</label>
+          <button id="map-reset" type="button" class="btn-link">⟳ reset view</button>
+          <span class="map-hint muted">drag / Q E T G rotate · W A S D pan · scroll / Z X zoom · click a system</span>
+        </div>
+      </div>
+      <div id="galaxy-map"></div>
+    </section>
+
+    <section id="tab-boxel3d" class="tab-panel">
+      <p class="muted">One procedural cube in 3D — the systems Elite's Stellar Forge placed in your current boxel, coloured by whether <strong>you've</strong> scanned them, and which are <strong>proven to exist but unvisited</strong> (contiguous numbering guarantees they're there). Community <strong>GEC points of interest</strong> layer on top, coloured per category. Follows your current system as you fly, or survey any system / raw id64 by hand. Entirely local — no EDSM or GEC network calls.</p>
+    </section>
+
+    <section id="tab-mining" class="tab-panel">
+      <div class="route-modes" role="tablist" id="mining-scopes" aria-label="Kind of mining">
+        <button class="nhmode on" data-mscope="ring" role="tab" type="button">Ring</button>
+        <button class="nhmode" data-mscope="planetary" role="tab" type="button">Planetary</button>
+      </div>
+      <div class="route-modes" role="tablist" id="mining-modes">
+        <button class="nhmode" data-mmode="systems" data-min="ring planetary" role="tab" type="button">Systems</button>
+        <button class="nhmode hidden" data-mmode="bodies" data-min="planetary" role="tab" type="button">Bodies</button>
+        <button class="nhmode hidden" data-mmode="deposits" data-min="planetary" role="tab" type="button">Deposits</button>
+        <button class="nhmode on" data-mmode="sessions" data-min="ring planetary" role="tab" type="button">Sessions</button>
+        <button class="nhmode" data-mmode="hotspots" data-min="ring" role="tab" type="button">Hotspots</button>
+        <button class="nhmode" data-mmode="finder" data-min="ring" role="tab" type="button">Finder</button>
+      </div>
+      <div class="mining-pane hidden" data-mmode="systems">
+        <p class="muted">Every system where you know of something to mine, surest and best-paying first. Star the ones worth offering to build a shortlist, kept in this browser. Export opens the system's map, ranked list and data file.</p>
+        <div id="mining-systems-filters" class="cr-filters"></div>
+        <div id="mining-systems-list"></div>
+      </div>
+      <div class="mining-pane hidden" data-mmode="bodies">
+        <p class="muted">Every body you've scanned that has planetary mining locations, and what came of the ones you drove on. The journal never says what a location holds, so a candidate is a lead, not a find. Tons and credits are for the whole body.</p>
+        <div id="mining-bodies-summary"></div>
+        <div id="mining-bodies-filters" class="cr-filters"></div>
+        <div id="mining-bodies-list"></div>
+      </div>
+      <div class="mining-pane hidden" data-mmode="deposits">
+        <p class="muted">Your own library of deposits. Mark a spot from where you are now, or from an F10 screenshot, which logs your position without leaving the game. To calibrate, mark two rigs well apart, best on foot: stand on each one and press Mark. Rigs can be outside the purple, and two rocks you can recognise from above work too. You can also mark a rig from the Rhino, right after it drops it and before you move.</p>
+        <div class="lo-summary mn-live">
+          <div><span class="sb-big" id="mining-position-body">Not on a surface</span><span class="muted" id="mining-position-line"></span></div>
+          <div class="mn-savehere">
+            <label class="muted">From <span id="mining-deposits-new"></span></label>
+            <button type="button" class="btn-link" id="mining-deposit-save">Save deposit</button>
+          </div>
+        </div>
+        <p id="mining-deposits-msg" class="cr-note mn-warn" role="status"></p>
+        <div id="mining-outline" class="section-card hidden">
+          <div class="cr-head"><strong id="outline-title">Outline</strong><button type="button" class="btn-link cr-pill" id="outline-close">Close</button></div>
+          <div class="cr-filters">
+            <label class="muted">Picture <select id="outline-shot" class="cr-select"></select></label>
+            <label class="btn-link">Choose a file… <input type="file" id="outline-file" accept="image/*,.bmp" class="mn-file"></label>
+          </div>
+          <div id="outline-work" class="hidden">
+            <div class="cr-filters" id="outline-tools">
+              <div class="route-modes">
+                <button type="button" class="rmode on" data-otool="pick">Pick purple</button>
+                <button type="button" class="rmode" data-otool="add">Add</button>
+                <button type="button" class="rmode" data-otool="erase">Erase</button>
+              </div>
+              <div class="route-modes">
+                <button type="button" class="rmode" data-otool="1">Rig 1</button>
+                <button type="button" class="rmode" data-otool="2">Rig 2</button>
+                <button type="button" class="rmode" data-otool="3">Check rig</button>
+                <button type="button" class="rmode" data-otool="rhino" title="Checks for a tilted camera. Works on F10 shots taken from the Rhino.">Rhino</button>
+              </div>
+              <label class="muted" title="Lower takes in fainter purple. Set for you when you click.">Colour <input type="range" id="outline-colour" min="5" max="80" value="15"></label>
+              <label class="muted">Brush <input type="range" id="outline-brush" min="2" max="40" value="10"></label>
+              <div class="route-modes" title="Or scroll over the picture to zoom, and drag to move it. While painting, drag with the right button.">
+                <button type="button" class="rmode" data-ozoom="out" aria-label="Zoom out">−</button>
+                <button type="button" class="rmode" data-ozoom="fit" id="outline-zoom" aria-label="Show the whole picture">Fit</button>
+                <button type="button" class="rmode" data-ozoom="in" aria-label="Zoom in">+</button>
+              </div>
+              <button type="button" class="btn-link" id="outline-reset">Undo corrections</button>
+              <button type="button" class="btn-link" id="outline-calc">Calculate</button>
+            </div>
+          </div>
+          <p id="outline-status" class="cr-note" role="status"></p>
+          <div id="outline-result"></div>
+          <canvas id="outline-canvas" class="mn-canvas" width="1" height="1" aria-label="Screenshot being traced"></canvas>
+        </div>
+        <div id="mining-deposits-list"></div>
+        <p class="muted cr-note">
+          <button type="button" class="btn-link" id="mining-deposits-export">Export</button>
+          <label class="btn-link">Import… <input type="file" id="mining-deposits-import" accept="application/json,.json" class="mn-file"></label>
+          Kept on this computer in <span id="mining-deposits-path"></span>, with a daily copy in the backups folder beside it.
+        </p>
+      </div>
+      <div class="mining-pane" data-mmode="sessions">
+        <p class="muted">Every mining session from your journals, newest first; older months fold away. A session is continuous work in one ring or on one body, and its ore is followed out to what became of it: sold, burned as carrier fuel, or lost when your ship was destroyed. Click a session for its limpets, rock contents and journal events. Times are UTC.</p>
+        <div id="mining-summary"></div>
+        <div id="mining-filters" class="cr-filters"></div>
+        <div class="cr-grid">
+          <div id="mining-sessions" class="cr-jobs"></div>
+          <aside class="cr-rail">
+            <div id="mining-places"></div>
+            <div id="mining-commodities"></div>
+          </aside>
+        </div>
+      </div>
+      <div class="mining-pane hidden" data-mmode="hotspots">
+        <p class="muted">Ring mineral hotspots you've personally DSS-probed — no external hotspot database, so this only ever shows what you've actually flown to and scanned.</p>
+        <span id="mining-hotspot-count" class="muted"></span>
+        <div id="mining-hotspot-list" class="scroll-area"></div>
+      </div>
+      <div class="mining-pane hidden" data-mmode="finder">
+        <div class="section-card">
+          <p class="muted">Nearest ring hotspot for a commodity — merges rings you've personally probed with Spansh's public ring-signal data for rings you've never flown to. A search, not a live view: scanning nearby systems costs real network calls, so nothing runs until you ask. The first search in a new area is slower; results are cached after that.</p>
+          <div class="map-controls">
+            <span class="pill-label">From:</span>
+            <div id="mining-finder-origin-mode" class="pill-group" role="tablist"></div>
+            <input id="mining-finder-origin" type="text" placeholder="System name" class="hidden" style="width:14rem">
+            <label>Commodity:
+              <select id="mining-finder-commodity"><option value="">Any</option></select>
+            </label>
+            <button id="mining-finder-btn" type="button" class="btn-link">⇢ Find nearest</button>
+          </div>
+          <div id="mining-finder-status" class="muted"></div>
+        </div>
+        <div id="mining-finder-list" class="scroll-area"></div>
+      </div>
+    </section>
+
+    <section id="tab-combat" class="tab-panel">
+      <p class="muted">Every fight in your journals as one engagement: a hunt at a RES or nav beacon, a conflict zone, a ground raid, an Operations site. Newest first; older months fold away. A card's strip has one tick per kill in order: green on foot, gold a CMDR, a tall red tick where you died, amber an interdiction. An engagement runs from your drop into the site (or first kill) to its last event, so Cr/h is time on site, and only shown past 10 minutes. "Operation fights" are the fights inside the runs on the Operations tab, which also lists runs with no kills. On-foot conflict zones count what you turned in, where that's known. Crimes have their own tab. Times are UTC.</p>
+      <div class="route-modes" role="tablist" id="combat-modes">
+        <button class="nhmode on" data-cmode="sessions" role="tab" type="button">Engagements</button>
+        <button class="nhmode" data-cmode="cz" role="tab" type="button">Conflict Zones</button>
+        <button class="nhmode" data-cmode="contacts" role="tab" type="button">Contacts</button>
+      </div>
+      <div class="combat-pane" data-cmode="sessions">
+        <div id="combat-summary"></div>
+        <div id="combat-filters" class="cr-filters"></div>
+        <div class="cr-grid">
+          <div id="combat-sessions" class="cr-jobs"></div>
+          <aside class="cr-rail"><div id="combat-rail"></div></aside>
+        </div>
+      </div>
+      <div class="combat-pane hidden" data-cmode="cz">
+        <p class="muted">Every conflict zone you fought in, in space or on foot: intensity, the side that paid your bonds, kills, and time in the zone, from drop (or dropship deploy) until you left. An on-foot zone's intensity is worked out from what its bonds paid, then checked against the game's own counter at your next login. Times are UTC (game time). The journal has no "zone won" event, and the game's own CZ win counter doesn't track space zones, so outcome isn't claimed. Kills and bonds are journal fact. An on-foot zone pays well beyond its logged kill bonds, so it also shows what you turned in, when that turn-in can only have been for that zone.</p>
+        <div class="map-controls">
+          <label>System:
+            <select id="cz-system"><option value="">All</option></select>
+          </label>
+          <label>From:
+            <input id="cz-from" type="date">
+          </label>
+          <label>To:
+            <input id="cz-to" type="date">
+          </label>
+          <button id="cz-copy" type="button" class="btn-link">⧉ Copy receipt</button>
+          <span id="cz-copy-status" class="muted"></span>
+        </div>
+        <div id="cz-summary"></div>
+        <div id="cz-list" class="scroll-area"></div>
+      </div>
+      <div class="combat-pane hidden" data-cmode="contacts">
+        <p class="muted">A rap sheet, not a live tracker — the journal never reveals another commander's carrier or home station, only encounters you've actually logged (interdictions where the journal confirms a real player, and PvP kills). Deaths and crimes aren't included here since the journal can't reliably tell an NPC from a player for those.</p>
+        <span id="combat-contacts-count" class="muted"></span>
+        <div id="combat-contacts-list" class="scroll-area"></div>
+      </div>
+    </section>
+
+    <section id="tab-cg" class="tab-panel">
+      <p class="muted">Community Goals you've joined: your contribution and rank while each was running, and what you got for it. Click a goal to see its trades on the Trading tab.</p>
+      <div id="cg-body" class="section-card"></div>
+    </section>
+
+    <section id="tab-crime" class="tab-panel">
+      <p class="muted">Every raid and smuggling run from your journals, newest first; older months fold away. A raid ends when you leave: supercruise, a jump, docking elsewhere, death or logging off. In a raid's barcode each mark is one crime, tall for a murder: grey was never confirmed, red was confirmed, and the amber line is where it went loud. Since 4.5 a crime clears if you leave before it's confirmed. The game doesn't journal that clear, so "got away with" is worked out from what was still unconfirmed when you left. Click a raid for its crimes and its faction. Times are UTC.</p>
+      <div id="crime-summary"></div>
+      <div id="crime-filters" class="cr-filters"></div>
+      <div class="cr-grid">
+        <div id="crime-jobs" class="cr-jobs"></div>
+        <aside class="cr-rail">
+          <div id="crime-faction"></div>
+          <div id="crime-places"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="tab-colonisation" class="tab-panel">
+      <p class="muted">System Colonisation from your journals: every construction depot you've delivered to and your own claims. A depot's bill of materials is fixed per facility class, so its total tonnage names what's being built. "Remaining" is the latest depot screen less anything you've delivered since.</p>
+      <div id="col-summary"></div>
+      <div class="route-modes" role="tablist" id="col-modes">
+        <button class="nhmode on" data-colmode="builds" role="tab" type="button">Builds</button>
+        <button class="nhmode" data-colmode="candidates" role="tab" type="button">Candidates</button>
+        <button class="nhmode" data-colmode="planner" role="tab" type="button">Planner</button>
+      </div>
+      <div class="col-pane" data-colmode="builds">
+        <div id="col-claims"></div>
+        <div id="col-builds" class="scroll-area"></div>
+      </div>
+      <div class="col-pane hidden" data-colmode="candidates">
+        <p class="muted">Unpopulated systems you've scanned, ranked by what a colony could make of them: Earth-like, water and ammonia worlds; landables (settlements and planetary ports), above all landable moons of those worlds or of gas giants, since facilities only link strongly to a port on the same body; rich rings; bio and geo signals; terraformables; and exotic stars. Slot counts aren't in the journal, so treat this as potential, not a build list. <strong>Near</strong> is the closest populated system <em>you've visited</em> within 15 ly. <strong>Check</strong> asks EDSM and Spansh whether it's still free.</p>
+        <div class="filter-row">
+          <label><input type="checkbox" id="col-f-range" checked> Within 15 ly of a populated system I've visited</label>
+          <label><input type="checkbox" id="col-f-key"> Has an ELW / water / ammonia world</label>
+          <label><input type="checkbox" id="col-f-land"> Has landables</label>
+          <label>Max <input type="number" id="col-f-dist" min="0" step="10" placeholder="any" style="width:6em"> ly from me</label>
+          <span id="col-cand-count" class="muted"></span>
+        </div>
+        <div id="col-candidates" class="scroll-area"></div>
+      </div>
+      <div class="col-pane hidden" data-colmode="planner">
+        <p class="muted">Lay out a colony on the bodies you've scanned — or <strong>Generate a layout</strong> aimed at an advanced system — and use it as a checklist until it's done. The first site is the primary port (free in points, heavier to haul); order is build order, which decides tier points and the port-cost escalation. Sites you've hauled for tick themselves off from your journal; tick the rest by hand. Materials are each facility's real bill (a build under way shows what its depot still needs). Body slot counts and economies are estimates — set the real slots once you can see them in game.</p>
+        <div id="col-plans"></div>
+        <div class="filter-row">
+          <label>System <input type="text" id="col-plan-system" list="col-plan-systems" placeholder="pick a candidate or saved plan" style="width:22em"></label>
+          <datalist id="col-plan-systems"></datalist>
+          <button type="button" class="btn-link" id="col-plan-open">Open</button>
+          <span id="col-plan-saved" class="muted"></span>
+        </div>
+        <div id="col-planner"></div>
+      </div>
+    </section>
+
+    <section id="tab-fleet" class="tab-panel">
+      <p class="muted">Every ship you own: the last shipyard snapshot, with any swaps since replayed onto it. Pick one for its fitted modules and an EDSY export. A ship shows its modules once you've flown it, because the journal only writes a Loadout for the ship you're sat in, never for one in storage. Each hangar the ship has shows in its header row. The journal never lists what's inside one, so a vehicle is named only once this ship launches, docks or restocks it, and is forgotten when that hangar is refitted.</p>
+      <div id="fleet-summary"></div>
+      <div id="fleet-filters" class="cr-filters"></div>
+      <div class="fl-grid">
+        <aside id="fleet-roster" class="cr-rail fl-roster"></aside>
+        <div id="fleet-detail"></div>
+      </div>
+    </section>
+
+    <section id="tab-loadouts" class="tab-panel">
+      <p class="muted">Your saved on-foot loadouts, last worn first, from your journals. "Wearing now" is the last loadout the game reported you in; a switch counts each time you changed into it. G5 is the top grade. The locker lists weapons you own that no profile uses. A suit or weapon bought before your journals start shows up once you next equip it.</p>
+      <div id="loadouts-summary"></div>
+      <div id="loadouts-filters" class="cr-filters"></div>
+      <div class="loadouts-pane" data-lomode="current">
+        <div class="cr-grid">
+          <div id="loadouts-profiles" class="cr-jobs"></div>
+          <aside class="cr-rail">
+            <div id="loadouts-suits"></div>
+            <div id="loadouts-weapons"></div>
+            <div id="loadouts-recent"></div>
+          </aside>
+        </div>
+      </div>
+      <div class="loadouts-pane hidden" data-lomode="log">
+        <span id="loadouts-log-count" class="muted"></span>
+        <div id="loadouts-log-list" class="scroll-area"></div>
+      </div>
+    </section>
+
+    <section id="tab-trading" class="tab-panel">
+      <p class="muted">Your buys and sells matched into round trips, first in first out per commodity. A trip marked CG sold into a Community Goal you'd joined. Newest first; older months fold away.</p>
+      <div class="route-modes" role="tablist" id="trading-modes">
+        <button class="nhmode on" data-tmode="log" role="tab" type="button">Log</button>
+        <button class="nhmode" data-tmode="ores" role="tab" type="button">Ores</button>
+        <button class="nhmode" data-tmode="routes" role="tab" type="button">Routes</button>
+        <button class="nhmode" data-tmode="colony" role="tab" type="button">Colony prices</button>
+      </div>
+      <div class="trading-pane" data-tmode="log">
+        <div id="trading-summary"></div>
+        <div id="trading-filters" class="cr-filters"></div>
+        <div class="cr-grid">
+          <div id="trading-list" class="cr-jobs"></div>
+          <aside class="cr-rail"><div id="trading-rail"></div></aside>
+        </div>
+      </div>
+      <div class="trading-pane hidden" data-tmode="ores">
+        <p class="muted">Everything you've bought and sold at markets for the high-value ores — tritium, platinum, osmium, painite, gold, silver and the rest. These are <strong>gross totals, not matched round trips</strong>: an ore you mined and sold has no purchase to match against, and tritium you bought and burned as carrier fuel has no sale, so both would vanish from the Log tab. Net is sale revenue minus purchase spend across your whole journal history — for a mined ore that reads as pure revenue, for carrier fuel as pure spend. Neither is a margin.</p>
+        <div id="trading-ores-summary"></div>
+        <label class="muted" style="display:inline-flex;align-items:center;gap:0.4rem;margin:0.4rem 0">
+          <input type="checkbox" id="trading-ores-all"> show every commodity, not just high-value ores
+        </label>
+        <span id="trading-ores-count" class="muted"></span>
+        <div id="trading-ores-list" class="scroll-area"></div>
+      </div>
+      <div class="trading-pane hidden" data-tmode="routes">
+        <p class="muted">Buy/sell system pairs you've profitably round-tripped more than once — journal-history only, no live market data, so this only ever shows loops you've actually flown.</p>
+        <span id="trading-routes-count" class="muted"></span>
+        <div id="trading-routes-list" class="scroll-area"></div>
+      </div>
+      <div class="trading-pane hidden" data-tmode="colony">
+        <p class="muted">What the stations in your planned colony systems pay for mined goods, best price first, from Spansh and the markets you've opened in game. A price at 2× its usual or more is <span class="tag good">hot</span>; hot platinum means a Boom, even when the game shows another state (it names only one). The pad says which ship can sell there. Each good shows its best offer; click it for every station that buys it.</p>
+        <div class="col-prices-bar">
+          <input type="search" id="trading-colony-q" class="cr-select" placeholder="Filter good or system…">
+          <label class="muted">Sort <select id="trading-colony-sort" class="cr-select">
+            <option value="price">Best price</option><option value="x">Best vs usual</option>
+            <option value="demand">Total demand</option><option value="name">Name</option></select></label>
+          <label class="muted"><input type="checkbox" id="trading-colony-large"> large pads only</label>
+          <label class="muted" title="Hide stations whose market data is stale"><input type="checkbox" id="trading-colony-fresh"> hide stale markets</label>
+          <button type="button" class="rmode" id="trading-colony-expand">Expand / fold all</button>
+        </div>
+        <div id="trading-colony-count" class="muted"></div>
+        <div id="trading-colony-list" class="scroll-area"></div>
+      </div>
+    </section>
+
+    <section id="tab-carrier" class="tab-panel">
+      <p class="muted">Your fleet carrier: what it's holding and everywhere it's been. No market or commodity data — this is the ship, not the shop. The hop log is built from <strong>position reports</strong>, not jump events, so hops you weren't aboard for still show up; <code>CarrierJump</code> alone would miss them. The last 30 days are listed in full; older months fold to one line each.</p>
+      <div id="carrier-head" class="section-card"></div>
+      <div id="carrier-tritium" class="section-card"></div>
+      <div id="carrier-finance" class="section-card"></div>
+      <div class="section-card">
+        <h3>Hop log <span id="carrier-hop-count" class="muted"></span></h3>
+        <p class="muted no-fold" id="carrier-hop-note"></p>
+        <div id="carrier-hops"></div>
+      </div>
+    </section>
+
+    <section id="tab-operations" class="tab-panel">
+      <div class="route-modes" role="tablist" id="operations-modes">
+        <button class="nhmode on" data-omode="runs" role="tab" type="button">Runs</button>
+        <button class="nhmode" data-omode="wings" role="tab" type="button">Wings</button>
+      </div>
+      <div class="operations-pane" data-omode="runs">
+        <p class="muted">Operations launched from the ship panel, solo or in a squad. Launching one and coming back are both logins, so a run's start, end and name are exact, and its payout is what your balance and materials gained between the two. Bounties are counted separately, since you cash those yourself. On-foot materials include anything you looted and carried out. <span title="Merc Coins come from a lifetime statistics snapshot: the journal never says which run earned or spent them.">Merc Coins are a lifetime total.</span></p>
+        <div id="operations-summary"></div>
+        <div id="operations-filters" class="cr-filters"></div>
+        <div class="cr-grid">
+          <div id="operations-list" class="cr-jobs"></div>
+          <aside class="cr-rail"><div id="operations-rail"></div></aside>
+        </div>
+      </div>
+      <div class="operations-pane hidden" data-omode="wings">
+        <p class="muted">Every wing you've been in, Operations squad or not, from the journal's wing join and leave events. Newest first; older months fold away. Pick a name on the right to see your sessions together.</p>
+        <div id="wings-summary"></div>
+        <div id="wings-filters" class="cr-filters"></div>
+        <div class="cr-grid">
+          <div id="wings-list" class="cr-jobs"></div>
+          <aside class="cr-rail"><div id="wings-rail"></div></aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-missions" class="tab-panel">
+      <p class="muted">Every mission from your journals. <b>Open</b> is what's on your mission panel right now, grouped by where it sends you, soonest deadline first; <b>History</b> is everything you've finished, with what it paid. "Ran out" means it left your panel at a login without a completed or failed event. The kind (Courier, On foot…) is read from the mission's internal name. Times are UTC.</p>
+      <div id="missions-summary"></div>
+      <div class="route-modes" role="tablist" id="missions-modes">
+        <button class="nhmode on" data-mismode="open" role="tab" type="button">Open</button>
+        <button class="nhmode" data-mismode="history" role="tab" type="button">History</button>
+      </div>
+      <div id="missions-filters" class="cr-filters"></div>
+      <div class="cr-grid">
+        <div id="missions-list" class="cr-jobs"></div>
+        <aside class="cr-rail"><div id="missions-rail"></div></aside>
+      </div>
+    </section>
+
+    <section id="tab-frontier" class="tab-panel">
+      <div class="section-card">
+        <p class="muted">Where you're breaking new ground. A coverage map of your visited footprint (gaps = space nobody's uploaded — prime Raxxla-hiding territory), the sectors where you're finding the most <strong>first-discoveries</strong>, and your deepest virgin-territory finds. All from your journals — no network.</p>
+        <div class="map-controls">
+          <span class="pill-label">Range from Sol:</span>
+          <div id="frontier-range" class="pill-group" role="tablist"></div>
+          <span id="frontier-stats" class="muted"></span>
+        </div>
+      </div>
+      <div id="frontier-map"></div>
+      <div class="section-card">
+        <h2>Your first discoveries</h2>
+        <p class="muted">Systems where nobody had claimed the arrival star before you, within the range above. <strong>unsold</strong> means the data is still sitting in your ship — worth credits and, until sold, unrecorded by anyone. The hotspots on the right are the 1000-ly sectors where you've logged the most.</p>
+        <div class="filter-row">
+          <span class="pill-label">Sort:</span>
+          <div id="frontier-firsts-sort" class="pill-group" role="tablist"></div>
+          <label><input type="checkbox" id="frontier-firsts-unsold"> Unsold only</label>
+          <span id="frontier-firsts-count" class="muted"></span>
+        </div>
+      </div>
+      <div class="cr-grid">
+        <div id="frontier-firsts" class="cr-jobs"></div>
+        <aside class="cr-rail">
+          <div class="cr-panel">
+            <div class="cr-ftitle">Frontier hotspots</div>
+            <p class="muted cr-note">1000-ly sectors ranked by your first discoveries there: where the community's coverage is thinnest.</p>
+            <div id="frontier-hotspots"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="tab-codex" class="tab-panel">
+      <p class="muted">Everything you've <strong>found</strong> — the in-game Codex as a searchable archive. (Your first discoveries are on the <strong>Frontier</strong> tab, with the map of where they are.) Built from your journals, so the archive is a <strong>floor</strong> — the headline figures below are Frontier's own lifetime counters, and the gap between them is the pre-journal era. (Tourist beacons moved to the <strong>Catalogued POI</strong> tab — the community catalogue already covers them, visited or not.)</p>
+      <div id="codex-lifetime"></div>
+
+      <div id="codex-matrix-wrap">
+        <div class="cx-head-line">
+          <strong>Every region at once</strong>
+          <span class="muted">— the game only ever shows you one</span>
+        </div>
+        <div id="codex-matrix"></div>
+      </div>
+
+      <div class="section-card">
+        <div class="cx-pane" data-cxpane="entries">
+          <div class="filter-row">
+            <input id="codex-search" type="search" placeholder="Search name / system / region…" autocomplete="off" />
+            <span class="pill-label">Category:</span>
+            <div id="codex-category" class="pill-group" role="tablist"></div>
+            <span class="pill-label">Group:</span>
+            <div id="codex-group" class="pill-group" role="tablist"></div>
+            <span class="pill-label">Sort:</span>
+            <div id="codex-sort" class="pill-group" role="tablist"></div>
+            <label><input type="checkbox" id="codex-new"> NEW only</label>
+            <label title="Species/genus first-sighting entries are shown richer — value, genus status, sector — on the Biology tab. Hidden here by default so a find doesn't read as two different, less complete things."><input type="checkbox" id="codex-hide-bio" checked> Hide Biological &amp; Geological (see Biology tab)</label>
+            <span id="codex-count" class="muted"></span>
+          </div>
+        </div>
+      </div>
+      <div id="codex-list" class="scroll-area cx-pane" data-cxpane="entries"></div>
+    </section>
+
+    <section id="tab-canon" class="tab-panel">
+      <div class="section-card">
+        <div class="route-modes" role="tablist" id="canon-modes"></div>
+        <p class="muted" id="canon-blurb"></p>
+        <div class="filter-row">
+          <span class="pill-label">Show:</span>
+          <div id="canon-filter" class="pill-group" role="tablist"></div>
+          <span id="canon-count" class="muted"></span>
+          <span id="canon-route-controls" class="hidden">
+            <label>Jump range:
+              <input id="canon-route-range" type="number" value="50" min="5" max="120" step="1" style="width:4.5rem">
+            </label>
+            <button id="canon-route-btn" type="button" class="btn-link">⇢ Plan a run</button>
+          </span>
+        </div>
+      </div>
+      <div id="canon-route" class="hidden"></div>
+      <div id="canon-list" class="scroll-area"></div>
+    </section>
+
+    <section id="tab-stellar" class="tab-panel">
+      <p class="muted">How to read a star's label, what each class physically <em>is</em>, and which ones you've actually collected. Every count is from your own journals — no network. Rarity tiers are hand-assigned; the frequencies are order-of-magnitude community estimates, but <strong>your share is measured</strong>.</p>
+
+      <div class="section-card" id="stellar-primer">
+        <h2>Reading a label</h2>
+        <div id="stellar-primer-body"></div>
+      </div>
+
+      <div class="section-card">
+        <h2>Tier ladder <span id="stellar-progress" class="muted"></span></h2>
+        <p class="muted">Six tiers, assigned by how often you'll actually meet one. Rarer, hotter and bigger trend upward together — but not perfectly: a Y dwarf is the coldest thing with a StarType and still Tier I, because the galaxy is full of them.</p>
+        <div id="stellar-tiers" class="stellar-tier-grid"></div>
+      </div>
+
+      <div class="section-card">
+        <div class="route-modes" role="tablist" id="stellar-modes"></div>
+        <p class="muted" id="stellar-family-blurb"></p>
+        <div class="filter-row">
+          <span class="pill-label">Show:</span>
+          <div id="stellar-filter" class="pill-group" role="tablist"></div>
+          <span id="stellar-count" class="muted"></span>
+        </div>
+      </div>
+      <div id="stellar-list" class="scroll-area"></div>
+
+      <div class="section-card">
+        <h2>By region <span id="stellar-region-count" class="muted"></span></h2>
+        <p class="muted">Elite files discoveries per galactic region, so "what's left to find <em>here</em>" is a real question. A region where you've only ever logged Tier I&ndash;II has work in it. Region resolution is the same map the Biology tab uses (see <code>regions.py</code>).</p>
+        <div id="stellar-regions"></div>
+      </div>
+
+      <div class="section-card">
+        <h2>Luminosity classes</h2>
+        <p class="muted">The size axis. This is the field that separates a red dwarf from a red giant — same class, same colour, four orders of magnitude apart in output.</p>
+        <div id="stellar-luminosity"></div>
+      </div>
+    </section>
+
+    <section id="tab-raxxla" class="tab-panel">
+      <div class="route-modes" role="tablist" id="raxxla-modes">
+        <button class="nhmode on" data-rxmode="candidates" role="tab" type="button">Candidates</button>
+        <button class="nhmode" data-rxmode="watchlist" role="tab" type="button">Watchlist</button>
+        <button class="nhmode" data-rxmode="lore" role="tab" type="button">Lore &amp; breadcrumbs</button>
+        <button class="nhmode" data-rxmode="names" role="tab" type="button">Uncharted leads</button>
+      </div>
+
+      <div class="rx-pane" data-rxpane="candidates">
+      <p class="muted">Visited systems ranked by Dark Wheel breadcrumb fit. Higher score = stronger Raxxla candidate among the systems you've already touched. Scores weight in-fiction breadcrumbs and proximity to search anchors, so they rank what you've <em>already touched</em>, not the galaxy: a high score is a reason to look again, not evidence that Raxxla exists.</p>
+      <div class="list-controls"><span id="candidate-count" class="muted"></span></div>
+      <div id="candidate-sort-head" class="sort-head"></div>
+      <div id="candidate-list" class="scroll-area"></div>
+      </div>
+
+      <div class="rx-pane hidden" data-rxpane="watchlist">
+      <p class="muted">Systems you've starred to scout. Click the ☆ next to any system name (in Candidates, the map, the modal — anywhere) to add it here. Ordered nearest-first from where you are now, so it reads as a scout route. Persists in your browser.</p>
+      <div class="filter-row">
+        <button id="watchlist-copy">⧉ Copy all (scout order)</button>
+        <button id="watchlist-clear" class="btn-link">clear all</button>
+        <span id="watchlist-count" class="muted"></span>
+      </div>
+      <div id="watchlist-body" class="scroll-area"></div>
+      </div>
+
+      <div class="rx-pane hidden" data-rxpane="lore">
+      <div class="filter-row">
+        <button id="lore-resolve-btn" type="button" class="btn-link">⤓ Pull EDSM for unresolved lore systems</button>
+        <span id="lore-resolve-status" class="muted"></span>
+      </div>
+      <div class="lore-grid">
+        <div class="card">
+          <h2>Dark Wheel breadcrumbs</h2>
+          <p class="muted">In-fiction clues a Raxxla candidate should plausibly match.</p>
+          <div id="breadcrumb-list"></div>
+        </div>
+        <div class="card">
+          <h2>Search anchors</h2>
+          <p class="muted">Galaxy-wide fixed points that boost a candidate's score by proximity — so ranking works far from Sol, not just near it. Each shows the nearest system you've visited.</p>
+          <div id="anchor-list"></div>
+        </div>
+        <div class="card lore-signals-card">
+          <h2>Lore signals &amp; mysteries</h2>
+          <p class="muted">Known Elite signals &amp; spectral mysteries (Canonn lore index). Located ones are cross-referenced against your visited systems; the rest ride along as a checklist.</p>
+          <div id="lore-signals-list"></div>
+        </div>
+        <div class="card">
+          <h2>Old Worlds Cluster</h2>
+          <p class="muted">1984 Elite "fixed" systems — canon Dark Wheel territory within ~150 LY of Sol.</p>
+          <div id="old-worlds-list"></div>
+        </div>
+        <div class="card">
+          <h2>Other lore systems</h2>
+          <p class="muted">Nearby lore-significant references for context.</p>
+          <div id="other-lore-list"></div>
+        </div>
+        <div class="card">
+          <h2>Guardian Beacons</h2>
+          <p class="muted">Space-based structures — not surface ruins. Within 1000 Ls, three Guardian Energy Pylons appear; shoot all three within the time limit, scan the data point for an Ancient Key, then use it at the Guardian Structure it points to for a Vessel Blueprint. Clustered in Synuefe / NGC 2451A / IC 2391 — a small, partial sample (<a href="https://canonn.science/codex/guardian-beacons/" target="_blank" rel="noopener">Canonn</a>).</p>
+          <div id="guardian-beacons-list"></div>
+        </div>
+      </div>
+      </div>
+
+      <div class="rx-pane hidden" data-rxpane="names">
+        <p class="muted">Systems FDev <strong>hand-named</strong> — labels matching no procedural or catalogue convention, so a human deliberately named them (Delphi's engine name is <code>Synuefe IU-M d8-N</code>). Famous landmarks (Beagle Point, Sag A*, Colonia) are the controls; the <strong>deep, obscure</strong> ones nobody would notice are the breadcrumbs worth chasing. Name-only — no visit required, so this is a target list, not a travel history (unlike Jump Log's chip filters, which only cover systems you've actually flown to).</p>
+        <div class="filter-row">
+          <span class="pill-label">Show:</span>
+          <div id="naming-filter" class="pill-group" role="tablist"></div>
+          <span id="naming-count" class="muted"></span>
+        </div>
+        <div id="names-list" class="scroll-area"></div>
+      </div>
+
+    </section>
+
+    <section id="tab-superlatives" class="tab-panel">
+      <p class="muted">Record-holders in your own logs — computed exactly (no sampling, no network) from systems in your journals. "What's the best you've actually found," not a galaxy-wide leaderboard (EDAstro already tracks that).</p>
+      <div class="section-card">
+        <h2>Records by attribute <span id="records-count" class="muted"></span></h2>
+        <p class="muted">The same attributes <a href="https://edastro.com/records/" target="_blank" rel="noopener">EDAstro</a> leaderboards galaxy-wide, measured over <strong>your journals only</strong> — so each row is directly quotable against the published record. Units match EDAstro's (ring widths in <strong>km</strong>, not light-seconds). An attribute you've never measured is omitted rather than shown as zero.</p>
+        <div class="routes-controls">
+          <button id="records-copy" type="button">Copy for Discord</button>
+          <span id="records-copy-msg" class="muted"></span>
+        </div>
+        <div id="records-preview" class="hidden"></div>
+        <div id="records-table"></div>
+      </div>
+      <div class="lore-grid" id="superlatives-local-body">
+        <div class="card">
+          <h2>Largest star (by radius)</h2>
+          <div id="superlatives-local-largest-stars" class="scroll-area"></div>
+        </div>
+        <div class="card">
+          <h2>Largest black hole (by mass)</h2>
+          <div id="superlatives-local-largest-black-hole" class="scroll-area"></div>
+        </div>
+        <div class="card">
+          <h2>Most bodies in one system</h2>
+          <div id="superlatives-local-most-bodies" class="scroll-area"></div>
+        </div>
+        <div class="card">
+          <h2>Most diverse system</h2>
+          <div id="superlatives-local-most-diverse" class="scroll-area"></div>
+        </div>
+        <div class="card">
+          <h2>Most high-value worlds</h2>
+          <p class="muted">ELW, Water world, Ammonia world, Terraformable.</p>
+          <div id="superlatives-local-most-valuable" class="scroll-area"></div>
+        </div>
+        <div class="card">
+          <h2>Most stars in one system</h2>
+          <p class="muted">Actual stars, not planetary bodies.</p>
+          <div id="superlatives-local-most-stars" class="scroll-area"></div>
+        </div>
+        <div class="card">
+          <h2>Widest system</h2>
+          <p class="muted">Biggest span from the outermost body's apoapsis to the innermost's periapsis — stars excluded from both ends, same as the anomaly channel's wanderer/eccentric check.</p>
+          <div id="superlatives-local-widest-orbit-span" class="scroll-area"></div>
+        </div>
+        <div class="card">
+          <h2>Most compact full system</h2>
+          <p class="muted">Smallest outermost orbit among systems with 5+ bodies — a real system, not just a lone planet with nothing far out.</p>
+          <div id="superlatives-local-most-compact-system" class="scroll-area"></div>
+        </div>
+        <div class="card">
+          <h2>Greatest temperature range</h2>
+          <p class="muted">Hottest scanned body minus coldest, in the same system.</p>
+          <div id="superlatives-local-greatest-temperature-range" class="scroll-area"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-contacts" class="tab-panel">
+      <p class="muted">Other commanders, from your own journals. The friends list logs each friend going online or offline, but only while your game is running, so a friend's hours are measured against yours: "online 40% of the time at 04:00" means 40% of the times you played at 04:00 UTC. The journal never says where another commander is. A location only comes from being near them: a scan, chat on the system channel, an interdiction or a kill. Which fleet carrier is theirs isn't journaled either; link it yourself and every time you've dropped into a system with it shows up. Pure-local, no network. Times are UTC.</p>
+      <div id="contacts-codes"></div>
+      <div id="contacts-filters" class="cr-filters"></div>
+      <div class="cr-grid ct-grid">
+        <div id="contacts-list" class="cr-jobs"></div>
+        <aside class="cr-rail" id="contacts-detail"></aside>
+      </div>
+    </section>
+
+    <section id="tab-notes" class="tab-panel">
+      <div class="section-card">
+        <p class="muted">Every system you've left a note on, in one place. Notes are entirely yours — free text, tagged with a quick triage category so you don't have to explain yourself later. Pure-local, nothing here is ever inferred from journals.</p>
+        <div class="filter-row">
+          <span class="pill-label">Category:</span>
+          <div id="notes-category" class="pill-group" role="tablist"></div>
+          <span class="pill-label">Sort:</span>
+          <div id="notes-sort" class="pill-group" role="tablist"></div>
+          <span id="notes-count" class="muted"></span>
+        </div>
+      </div>
+      <div id="notes-list" class="scroll-area"></div>
+    </section>
+
+    <section id="tab-lighthouse" class="tab-panel active">
+      <div id="lighthouse-panel"></div>
+    </section>
+
+    <section id="tab-credits" class="tab-panel">
+      <div class="section-card">
+        <h2>Credits</h2>
+        <p>Hunter stands on work other commanders did first, and shared. Go and visit them. o7</p>
+      </div>
+      <div class="section-card">
+        <h2>Places</h2>
+        <p><a href="https://edastro.com/gec/" target="_blank" rel="noopener"><strong>Galactic Exploration Catalog</strong></a>, by CMDR Orvidius, EDAstro and the commanders who submit to it<br>
+          <span class="muted">Used for:</span> scenic sites, their descriptions and ratings<br>
+          <span class="muted">Licence:</span> <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noopener">CC BY-NC-SA 3.0</a>. Hunter's copy keeps only some of the details, and is shared under the same licence.</p>
+        <p><a href="https://canonn.science/" target="_blank" rel="noopener"><strong>Canonn Research</strong></a><br>
+          <span class="muted">Used for:</span> Guardian and Thargoid sites, tourist beacons, the Canonn Codex</p>
+      </div>
+      <div class="section-card">
+        <h2>Green gas giants</h2>
+        <p><strong>CMDR Arcanic and CMDR Regza</strong><br>
+          <span class="muted">Used for:</span> Hunter's predictor is built on their temperature research, "The Mystery Property: Revealed"</p>
+        <p><a href="https://github.com/ed-ggg/edggg" target="_blank" rel="noopener"><strong>edGGG</strong></a>, maintained by CMDR Arcanic<br>
+          <span class="muted">What it is:</span> the catalogue of every green gas giant reported so far</p>
+      </div>
+      <div class="section-card">
+        <h2>Live data</h2>
+        <p><a href="https://www.edsm.net/" target="_blank" rel="noopener"><strong>EDSM</strong></a> · <a href="https://spansh.co.uk/" target="_blank" rel="noopener"><strong>Spansh</strong></a> · <a href="https://eddn.edcd.io/" target="_blank" rel="noopener"><strong>EDDN</strong></a><br>
+          <span class="muted">Used for:</span> systems, bodies, stations and markets, when you ask for them</p>
+      </div>
+      <div class="section-card">
+        <h2>Colonisation</h2>
+        <p><a href="https://github.com/njthomson/RavenColonialWeb" target="_blank" rel="noopener"><strong>Raven Colonial</strong></a> · <strong>DaftMav</strong>'s Colonization Construction · <a href="https://github.com/aussig/BGS-Tally" target="_blank" rel="noopener"><strong>BGS-Tally</strong></a><br>
+          <span class="muted">Used for:</span> checking what each facility costs and does</p>
+      </div>
+      <div class="section-card">
+        <h2>Code</h2>
+        <p><strong>EDTS</strong> by Andy Martin (names and positions of systems) · <strong>EliteDangerousRegionMap</strong> (galactic regions)<br>
+          <span class="muted">Licences:</span> these and the rest are in the licences folder where Hunter is installed</p>
+      </div>
+      <div class="section-card">
+        <h2>Keep the light on</h2>
+        <p>Hunter and Lighthouse are free. A coffee helps pay for the server, and buys nothing extra.</p>
+        <p><a href="https://buymeacoffee.com/drmj_app" target="_blank" rel="noopener noreferrer">☕ Buy Me a Coffee</a></p>
+      </div>
+      <div class="section-card">
+        <p>Hunter is a free fan project. Elite Dangerous belongs to Frontier Developments, who don't make or endorse it.</p>
+        <p>Something of yours here that shouldn't be? Say so and it goes.</p>
+      </div>
+    </section>
+
+    <section id="tab-settings" class="tab-panel">
+      <p class="muted">Every place this app caches a community-API response, and every backend request it can make on your behalf, grouped by service. Age is <strong>display-only</strong> — nothing here is ever fetched automatically.</p>
+      <div id="settings-summary" class="muted"></div>
+      <div id="settings-groups"></div>
+
+      <div class="settings-subsection" id="update-settings"></div>
+
+      <div class="settings-subsection" id="folder-settings"></div>
+
+      <div class="settings-subsection">
+        <h2>⛏ Deposit library</h2>
+        <p class="muted">Your saved mining deposits live outside the app folder, so deleting or re-downloading the app keeps them: <span id="settings-library"></span>. Copy that file, or use Export under Mining &gt; Planetary &gt; Deposits, to back them up.</p>
+      </div>
+
+      <div class="settings-subsection">
+        <h2>☁ Upload coverage audit</h2>
+        <p class="muted">Checks whether your first-discovery data actually reached <strong>Spansh</strong>. EDSM backfills from your journal history on its own, but Spansh only ingests live EDDN — so systems you explored with no uploader running can be missing. Compares the bodies you personally scanned against what Spansh holds. Gaps are systems worth revisiting (with EDDiscovery running live) to push them to the proper authorities.</p>
+        <div class="coverage-controls">
+          <button id="coverage-run">Run coverage audit</button>
+          <label class="inline-check"><input type="checkbox" id="coverage-gaps-only" checked /> Show gaps only</label>
+          <span id="coverage-progress" class="muted"></span>
+        </div>
+        <div id="coverage-summary"></div>
+        <div id="coverage-list" class="scroll-area"></div>
+      </div>
+    </section>
+  </main>
+  </div>
+
+  <div id="system-modal" class="modal hidden">
+    <div class="modal-content">
+      <button class="modal-close" id="modal-close">×</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script src="boxel3d.js"></script>
+  <script src="globe.js"></script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Raxxla Hunter — stopped</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="standby-body">
+  <main class="standby">
+    <h1>RAXXLA HUNTER</h1>
+    <p class="standby-state"><span class="standby-dot"></span> <span id="standby-state">stopped</span></p>
+
+    <p class="standby-note" id="standby-note">
+      The journal watcher is off and nothing is parsed. A minimal listener is holding
+      <code id="standby-addr">this port</code> so this page can start the app again.
+    </p>
+
+    <button id="standby-start" type="button" class="standby-start">▶ Start server</button>
+
+    <p class="standby-foot">
+      To quit for real, press <kbd>Ctrl-C</kbd> in the terminal it was launched from —
+      nothing in a browser can start a process that isn't running, which is the whole
+      reason this page exists.
+    </p>
+  </main>
+
+  <script>
+  const $ = (s) => document.querySelector(s);
+  const state = $("#standby-state"), btn = $("#standby-start");
+
+  // Same header the app sends: any page you have open can POST to 127.0.0.1, but
+  // it cannot set a custom header without a preflight we never answer.
+  const CONTROL = { "X-Raxxla-Control": "1" };
+
+  async function info() {
+    const r = await fetch("/api/server");
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  }
+
+  // If the app is already up (someone hit /standby.html by hand, or a start
+  // raced), don't offer to start it again — just go there.
+  (async () => {
+    try {
+      const s = await info();
+      $("#standby-addr").textContent = `${s.host}:${s.port}`;
+      if (s.mode === "running") { location.href = "/"; return; }
+      if (!s.controls) {
+        btn.disabled = true;
+        state.textContent = "stopped — control disabled";
+        $("#standby-note").textContent =
+          "This install is not on a loopback bind, so it will not take start " +
+          "commands from a page. Start it from the terminal.";
+      }
+    } catch { /* leave the defaults; the button will report its own failure */ }
+  })();
+
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    btn.textContent = "starting…";
+    state.textContent = "starting";
+    try {
+      const r = await fetch("/api/server/start", { method: "POST", headers: CONTROL });
+      if (!r.ok) throw new Error((await r.json()).error || `HTTP ${r.status}`);
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = "▶ Start server";
+      state.textContent = "stopped";
+      alert(`Couldn't start: ${e.message}`);
+      return;
+    }
+    // The app replaces this process on the same port, so "is it up" is really
+    // "which image is answering" — not "does anything answer".
+    const deadline = Date.now() + 60000;
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 400));
+      try {
+        const s = await info();
+        // Landing on "/" rather than reloading: this page IS "/" while standby
+        // holds the port, and the app serves its own index there once it's up.
+        if (s.mode === "running") { location.href = "/"; return; }
+      } catch { /* mid-exec, nothing listening for a moment — keep waiting */ }
+    }
+    btn.disabled = false;
+    btn.textContent = "▶ Start server";
+    state.textContent = "start failed";
+    alert("The app never came up. Check the terminal this was launched from — " +
+          "if the Python fails to import, nothing is listening now.");
+  });
+  </script>
+</body>
+</html>

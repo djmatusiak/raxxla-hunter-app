@@ -1,0 +1,8 @@
+* text=auto eol=lf
+
+# Left out of `git archive`, which scripts/export_beta.sh uses to build the copy
+# friends get. id64_names.json covers only its author's visited systems; the app
+# treats it as optional.
+data/id64_names.json export-ignore
+plans export-ignore
+scripts/export_beta.sh export-ignore

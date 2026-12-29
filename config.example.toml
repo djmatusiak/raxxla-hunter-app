@@ -1,0 +1,80 @@
+# Raxxla Hunter — per-install configuration.
+#
+# Copy to `config.toml` (next to app.py) or to your user config dir:
+#   Linux/macOS   ~/.config/raxxla-hunter/config.toml
+#   Windows       %APPDATA%\raxxla-hunter\config.toml
+#
+# EVERYTHING HERE IS OPTIONAL. On startup the app searches your Steam libraries
+# for an Elite install and usually finds it on its own — check the Journal line
+# on the dashboard header first, and only set paths here if it came up empty.
+#
+# Precedence: defaults -> auto-detect -> this file -> RAXXLA_* environment vars.
+
+# Your commander name. Leave unset to read it from the journals. Set it if you
+# share a machine or run a second account in the same prefix — it drives the
+# "bodies YOU first-logged" attribution.
+# commander = "YOUR CMDR NAME"
+
+# host = "127.0.0.1"
+# port = 8765
+
+# Global network kill switch. false = run entirely from the local cache and
+# journals; every EDSM/Spansh/Canonn button becomes a no-op, and the first-start
+# catalog download and EDDN carrier watch stay off. Useful on metered or
+# satellite connections.
+# network_enabled = true
+
+# Age (days) at which cached data is *labelled* stale in the UI. Display only —
+# it never triggers a fetch. Nothing expires on its own; refreshing is always an
+# explicit click.
+# stale_after_days = 1
+
+# Minutes with no browser tab open (the /api/events connection the live-status
+# dot rides on) before the server drops itself back to the standby launch page.
+# A reload's brief connect/reconnect gap is nowhere near this, so it only fires
+# once every tab is actually closed. 0 disables it — the server then only stops
+# via the Stop button or Ctrl-C.
+# auto_stop_idle_minutes = 2
+
+
+[paths]
+# Only needed if auto-detection failed. `~` is expanded.
+#
+# Windows:
+#   journal_dir       = 'C:\Users\YOU\Saved Games\Frontier Developments\Elite Dangerous'
+#   visited_cache_dir = 'C:\Users\YOU\AppData\Local\Frontier Developments\Elite Dangerous'
+#   screenshots_dir   = 'C:\Users\YOU\Pictures\Frontier Developments\Elite Dangerous'   # F10 shots
+#
+# Linux / Steam Deck (Proton) — note these are two DIFFERENT subtrees:
+#   journal_dir       = "~/.steam/steam/steamapps/compatdata/359320/pfx/drive_c/users/steamuser/Saved Games/Frontier Developments/Elite Dangerous"
+#   visited_cache_dir = "~/.steam/steam/steamapps/compatdata/359320/pfx/drive_c/users/steamuser/AppData/Local/Frontier Developments/Elite Dangerous"
+
+# Where your files go. The library is %APPDATA%\raxxla-hunter on Windows and
+# ~/.config/raxxla-hunter on Linux; the four under it follow it unless set here.
+# library_dir = "~/.config/raxxla-hunter"  # deposits.db, userdata/, avatar.png
+# state_dir   = "<library>/state"          # notes, contacts, carrier settings
+# routes_dir  = "<library>/routes"         # drop Spansh plotter exports here
+# visited_csv = "<library>/visited_cache.csv"
+# catalog_db  = "<library>/catalog.db"     # Canonn/GEC sites and your checkmarks
+# Downloads, kept without expiry: %LOCALAPPDATA%\raxxla-hunter\cache\edsm on Windows.
+# cache_dir   = "~/.cache/raxxla-hunter/cache/edsm"
+# data_dir    = "./data"                   # ships with the app; never written to
+
+
+# External data sources. Omit a table entirely to leave the provider at its
+# default (enabled, no key). Disable one and the app degrades gracefully —
+# affected panels report the gap instead of erroring.
+[providers.edsm]
+enabled = true
+
+[providers.spansh]
+enabled = true
+
+# The Lighthouse page (docs/lighthouse.md). Contacts raxxla.app only when you press a button.
+# [providers.lighthouse]
+# enabled = false
+
+# Not yet wired up — reserved so config written today keeps working.
+# [providers.inara]
+# enabled = true
+# api_key = "$INARA_API_KEY"   # a leading $ reads from that environment variable

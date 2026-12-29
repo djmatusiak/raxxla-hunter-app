@@ -1,0 +1,124 @@
+// The Lighthouse page (static/app.js: lighthouseHtml).
+//
+// Run via ./run_tests.sh, or directly:  node tests/test_lighthouse_render.js
+
+const fs = require("fs");
+const path = require("path");
+const escSrc = require("./app_escape.js");
+const src = fs.readFileSync(path.join(__dirname, "..", "static", "app.js"), "utf8");
+const a = src.indexOf("const LH_NEEDS"), b = src.indexOf("async function loadLighthouse()", a);
+if (a < 0 || b < 0) { console.error("could not locate lighthouseHtml in static/app.js"); process.exit(1); }
+const { draw, lhState, lhNews, lhPlan, lhLitRows, lhLitEnd } = new Function(`${escSrc}; const tsShort = (s) => s, ctAgo = (s) => "ago " + s; const UPDATE_BUSY = ["checking", "downloading", "installing"]; const RANK_ORDER = ["Explore", "Combat"], RANK_LABEL = { Explore: "Exploration", Combat: "Combat" }, rankName = (k, i) => "rank " + i; ${src.slice(a, b)} return { draw: lighthouseHtml, lhState, lhNews, lhPlan, lhLitRows, lhLitEnd };`)();
+
+let pass = 0, fail = 0;
+function check(name, cond) { if (cond) { pass++; } else { fail++; console.log("  FAIL: " + name); } }
+const st = (over) => ({ ...lhState, ...over });
+const bad = '<img src=x onerror="1">';
+const order = { id: "o1", who: bad, system: bad, note: bad, needs: ["scan", "life"], sent_at: null, newer: false, in_contract: false,
+  have: { scan: [3, 3], map: [0, 2], life: [0, 0], rings: [0, 0] } };
+const page = (over = {}, o = [order]) => ({ connected: true, commander: bad, blocked: null, checked_at: "now", site: "https://raxxla.app", orders: o, ...over });
+const doc = { system: { stations: [{}], colony: { score: 41.5 } }, bodies: [{ name: bad, mapped: true }], sites: [], note: bad };
+
+check("asks for a code when not connected", draw(page({ connected: false }), st()).includes('id="lh-code"'));
+check("says why when it can't connect", !draw(page({ connected: false, blocked: "Because." }), st()).includes("lh-code"));
+
+// Buttons say what they are doing, and the answer shows beside the button.
+const busy = draw(page(), st({ busy: true, doing: "check" }));
+check("checking looks like checking", busy.includes("Checking…") && busy.includes('aria-busy="true"') && !draw(page(), st()).includes("Checking…"));
+check("nothing else can be pressed meanwhile", !/<button(?![^>]* disabled)[^>]*>/.test(busy));
+const told = (at) => draw(page(), st({ msg: "Told you.", at }));
+check("the answer sits in the block it belongs to", told("o1").indexOf("Told you.") > told("o1").indexOf("Systems Wanted") && told("link").indexOf("Told you.") < told("link").indexOf("My Jobs"));
+const was = { orders: [{ id: "a" }], jobs: [], faction: null };
+check("says what a check brought", lhNews(was, was) === "Checked. Nothing new."
+  && lhNews(was, { orders: [{ id: "b" }, { id: "c" }], jobs: [{ id: "j" }], faction: { name: "Us" } }) === "New: 2 systems, 1 job. Gone: 1 system. Squad faction: Us.");
+
+const html = draw(page(), st());
+check("offers to send, once there are scans", html.includes('data-lh-open="o1"') && !draw(page({}, [{ ...order, have: null }]), st()).includes('data-lh-open="o1"'));
+check("counts what you have", html.includes("3 / 3") && html.includes("none here") && html.includes("Ready to send") && html.includes("1 to send"));
+const sent = (newer) => draw(page({}, [{ ...order, sent_at: "then", newer }]), st());
+check("sent systems say whether they are up to date", sent(false).includes("Up to date") && sent(true).includes("New data") && !sent(false).includes("to send"));
+check("no Send button before the review", !html.includes('data-lh="send"') && !draw(page(), st({ open: "o1" })).includes('data-lh="send"'));
+check("the review shows all of it", draw(page(), st({ open: "o1", doc })).includes('data-lh="send"') && draw(page(), st({ open: "o1", doc })).includes("raw data") && draw(page(), st({ open: "o1", doc })).includes("41.5"));
+check("warns about a contract system", draw(page({}, [{ ...order, in_contract: true }]), st({ open: "o1", doc })).includes("survey contract") && !draw(page(), st({ open: "o1", doc })).includes("survey contract"));
+
+const up = { app: true, status: "available", newer: { version: bad }, error: bad };
+const old = (update, over) => draw(page({ too_old: true, ...over }), st({ update }));
+check("too old: the update is right there, and escaped", old(up).includes('data-update="install"') && !old(up).includes("<img src=x") && old(up, { connected: false }).includes('data-update="install"'));
+check("too old: looks for one if none is known", old({ ...up, newer: null }).includes('data-update="check"') && / disabled>Working/.test(old({ ...up, status: "downloading" })));
+check("too old: run from the code, it links instead", old({ ...up, app: false }).includes("raxxla.app/hunter") && !old(undefined).includes("data-update"));
+check("not too old: not a word", !html.includes("too old"));
+
+const about = { ship: bad, ship_name: bad, carrier_name: bad, carrier_callsign: bad };
+const mine = { about, ranks: { explore: 9, combat: 0 }, stats: { systems: 1234 } };
+const now = { about: { ...about, system: "Sol", carrier_system: bad }, ranks: {}, stats: {} };
+const prof = (over = {}, d = mine) => draw(page({ profile: { now, changed: null } }), st({ open: "profile", doc: d, ...over }));
+const state = (profile_at, changed) => draw(page({ profile_at, profile: { now, changed } }, []), st());
+check("the profile is reviewed before it goes", html.includes('data-lh-open="profile"') && !html.includes('data-lh="profile"') && prof().includes('data-lh="profile"'));
+check("the profile says whether it is up to date", state(null, null).includes("Not sent") && state("then", []).includes("Up to date")
+  && state("then", ["ship", "career"]).includes("Out of date") && state("then", ["ship", "career"]).includes("Changed: ship, career numbers.") && state("then", null).includes("Unknown"));
+check("the profile review lists ranks and career", prof().includes("Exploration") && prof().includes("rank 9") && !prof().includes(">Combat<") && /1.?234/.test(prof()));
+check("location starts off", !prof().includes(" checked>") && prof({ location: true }).includes('data-lh-extra="location" checked>'));
+check("a system being reviewed is not taken for a profile", !draw(page(), st({ open: "o1", doc })).includes('data-lh="profile"'));
+
+const war = { type: "war", status: "over", against: bad, ours: 4, theirs: 1, final: true, seen_at: "then" };
+const cash = (at, more = {}) => ({ at, amount: 1500, counts: 1500, why: null, ship: 1000, system: bad, station: bad, bonds: 3, on_foot: 1, here: true, used: false, war, ...more });
+const job = { id: "j1", ref: bad, title: bad, system: bad, side: bad, target: bad, rates: { any: 5 }, station: "", closed_at: null, progress: { mine: 1500, approved: 0, all: 4000, goal: 8000 }, war, used: [],
+  pending: { bonds: 2, on_foot: 2, amount: 900 }, cash_ins: [cash("a"), cash("b", { here: false, war: null }), cash("c", { used: true })] };
+const work = (over = {}, more = {}) => draw(page({ jobs: [{ ...job, ...over }] }), st(more));
+const claim = work({}, { open: "job:j1", picked: ["a"], doc: { cash_ins: [cash("a")], war } });
+check("a job shows held bonds and the score, and sends nothing yet", work().includes("900 CR") && work().includes("2 on foot") && work().includes("4 – 1") && work().includes("War over") && work().includes('data-lh-open="job:j1"') && !work().includes('data-lh="bonds"'));
+check("ready to send leaves out what was sent", /Ready to Send<\/div><div class="ds-value">3.?000 CR/.test(work()));
+check("your part, the total and the goal", /You Added.*?1.?500 CR.*?counted, not approved yet/.test(work()) && /Job Total.*?4.?000 CR.*?width:50%.*?of 8.?000 CR/.test(work())
+  && work({ progress: { mine: 5, approved: 5, all: 5, goal: null } }).includes("approved") && work({ progress: { mine: 5, approved: 5, all: 5, goal: null } }).includes("everyone together") && !work({ progress: null }).includes("You Added"));
+check("only unused cash-ins can be ticked", claim.includes('data-lh-cash="a" checked') && claim.includes('data-lh-cash="b">') && !claim.includes('data-lh-cash="c"'));
+check("odd cash-ins are pointed out", claim.includes("In &lt;img") && claim.includes("No war seen"));
+check("the total is what is ticked", /Sends <strong>1.?500 CR<\/strong> from 1 cash-in and the war score/.test(claim));
+check("nothing ticked and no war: no Send", /data-lh="bonds"[^>]* disabled/.test(work({ war: null }, { open: "job:j1", doc: { cash_ins: [], war: null } })));
+check("a job that does not pay for bonds can still get the score", work({ rates: {} }).includes("Send war score") && !work({ rates: {}, war: null }).includes('data-lh-open="job'));
+const split = { rates: { ship: 2, foot: 7 }, station: bad, cash_ins: [cash("a", { counts: 1000 }), ...["station", "kind", "unknown"].map((why) => cash(why, { counts: 0, why }))] };
+const splitting = work(split, { open: "job:j1", picked: ["a"], doc: { cash_ins: [cash("a")], war } });
+check("the rates and the station are shown", splitting.includes("2:1 in a ship, 7:1 on foot") && splitting.includes("cash in at &lt;img") && work().includes("5:1") && !work().includes("cash in at"));
+check("what does not count says why and cannot be ticked", /1.?000 CR<\/div>/.test(splitting) && splitting.includes("1 cash-in, 3 do not count") && ["Not cashed in at", "No kills logged"].every((t) => splitting.includes(t))
+  && ["station", "kind", "unknown"].every((why) => splitting.includes(`data-lh-cash="${why}" disabled`)) && /Sends <strong>1.?000 CR/.test(splitting) && splitting.includes("about 1"));
+check("nothing that counts: only the war to send", work({ ...split, cash_ins: split.cash_ins.slice(1) }).includes("Send war score"));
+check("no screenshot is asked for, and the job is a click away", !/screenshot/i.test(claim) && claim.includes("counts at once") && work().includes('href="https://raxxla.app/jobs/j1"'));
+
+const fac = { name: bad, squad: bad, power: bad, auto: false, news: [{ system: bad, seen_at: "then" }], sent_at: bad, problem: null };
+const side = (over = {}, more = {}) => draw(page({ faction: { ...fac, ...over } }, []), st(more));
+const sending = side({}, { open: "faction", doc: { systems: [{ system: bad, seen_at: bad }] } });
+check("sending by itself starts off", side().includes('id="lh-auto"') && !side().includes('id="lh-auto" checked') && side({ auto: true }).includes('id="lh-auto" checked'));
+check("the faction's systems are shown before they go", side().includes('data-lh-open="faction"') && !side().includes('data-lh="faction"') && sending.includes('data-lh="faction"') && sending.includes("ago &lt;img"));
+check("no news, nothing to send", !side({ news: [] }).includes('data-lh-open="faction"') && side({ news: [] }).includes("Up to date"));
+check("a sending problem shows", side({ problem: "Offline." }).includes("Not sending") && side({ problem: "Offline." }).includes("Offline."));
+const hint = draw(page({ faction: null, squadron_faction: 'A & "B"' }), st());
+check("without one, it links to squad settings", hint.includes('/squads?faction=A%20%26%20%22B%22"') && !draw(page({ faction: null, squadron_faction: null }), st()).includes("Squad Faction"));
+const call = { id: "p1", system: bad, title: bad, note: bad, started_by: bad, ends_on: bad, pilots: 1, posts: 2, joined: false };
+const calls = (over = {}, more = {}) => draw(page({ pushes: [{ ...call, ...over }] }, []), st(more));
+check("a push can be joined, and left", calls().includes('data-lh-join="p1" class="lh-main"') && calls().includes("I'm In") && calls({ joined: true }).includes("I'm Out") && calls({ joined: true }).includes("You are in"));
+check("a push links to its thread", calls().includes('href="https://raxxla.app/squads/pushes/p1"') && calls().includes("2 messages"));
+check("joining says so on that push", calls({}, { busy: true, doing: "push:p1" }).includes("Sending…") && calls({}, { msg: "You are in.", at: "push:p1" }).includes("✓ You are in."));
+check("without pushes there is no block", !html.includes("Pushes") && lhNews(was, { ...was, pushes: [{ id: "a" }, { id: "b" }] }) === "New: 2 pushes.");
+const talk = (chat) => draw(page({ chat }, []), st());
+check("the chat shows how many are unread, and a link", talk({ all: 2, staff: 1, talks: 1 }).includes("4 unread") && talk({ all: 100 }).includes("99+ unread") && talk({ all: 0 }).includes("all read")
+  && talk({ all: 0 }).includes('href="https://raxxla.app/squads/chat"') && !talk(null).includes("Squad Chat"));
+check("new messages are news, read ones are not", lhNews(was, { ...was, chat: { all: 2 } }) === "New: 2 unread messages." && lhNews({ ...was, chat: { all: 2 } }, { ...was, chat: { all: 0 } }) === "Checked. Nothing new.");
+// Illuminate: what goes, in one press.
+const plan = (over = {}, o = []) => lhPlan(page({ profile_at: "then", profile: { now, changed: [], shown: { location: true } }, faction: { ...fac, news: [] }, jobs: [], ...over }, o));
+const done = { war_sent: "then", cash_ins: [cash("a", { used: true })] };
+const does = (steps) => steps.map((s) => [s.action, s.body]);
+check("nothing new, nothing to send", plan({ jobs: [{ ...job, ...done }] }, [{ ...order, sent_at: "then" }, { ...order, have: null }]).length === 0);
+check("the faction and the profile go when they are news", JSON.stringify(does(plan({ faction: { ...fac, news: Array(101).fill({}) }, profile: { now, changed: ["ship"], shown: { location: true } } })))
+  === JSON.stringify([["faction", undefined], ["profile", { location: true }]]) && plan({ faction: { ...fac, news: Array(101).fill({}) } })[0].times === 2);
+check("a system goes with what was ticked last time", JSON.stringify(does(plan({}, [{ ...order, sent_at: "then", newer: true, extras: { notes: true } }]))) === '[["send",{"notes":true,"order":"o1"}]]');
+const kept = plan({}, [{ ...order, in_contract: true }]);
+check("a system a client is paying for never goes by itself", kept.length === 1 && kept[0].skip && !kept[0].action);
+check("a claim takes the cash-ins from the war, and only new ones start it", JSON.stringify(does(plan({ jobs: [job] }))) === '[["bonds",{"job":"j1","cash_ins":["a"]}]]'
+  && JSON.stringify(does(plan({ jobs: [{ ...job, ...split }] }))) === '[["bonds",{"job":"j1","cash_ins":["a"]}]]'
+  && plan({ jobs: [{ ...job, ...done }] }).length === 0);
+check("a new score goes without touching the claim", JSON.stringify(does(plan({ jobs: [{ ...job, ...done, war_sent: "before" }] }))) === '[["bonds",{"job":"j1","cash_ins":[]}]]');
+const ended = lhLitEnd, ok = { state: "ok" }, no = { state: "bad" };
+check("the end says how it went", ended([ok]).includes("Already shining") && ended([ok, ok, { state: "skip" }]).includes("1 report sent.") && ended([ok, ok, no]).includes("Partly lit") && ended([no]).includes("No signal"));
+check("bonds already sent are not urgent", !work({ ...done }).includes('data-lh-open="job:j1" class="lh-main"') && work().includes('data-lh-open="job:j1" class="lh-main"'));
+check("everything is escaped", [calls(), lhLitRows([{ name: bad, state: "wait" }]), side({ problem: bad }), sending, draw(page({ faction: null, squadron_faction: bad }), st()), work({ closed_at: bad }), claim, prof(), prof({ busy: true }), state(bad, [bad]), draw(page({ connected: false }), st({ msg: bad })), html, draw(page(), st({ open: "o1", doc, msg: bad, at: "o1" }))].every((h) => !h.includes("<img")));
+console.log(`lighthouse page: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

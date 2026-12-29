@@ -1,0 +1,12 @@
+# Raxxla Hunter runtime dependencies.
+#
+#   pip install -r requirements.txt
+#
+# That's the whole list — everything else (tomllib for config, sqlite3 for the
+# Canonn catalog, urllib for EDSM/Spansh, unittest for the test suite) is Python
+# standard library. Requires Python 3.11+ for tomllib.
+Flask>=3.0
+
+# Optional: only the Contacts tab's live carrier watch (EDDN listener) needs it.
+# Without it everything else works and the watch says what's missing.
+pyzmq>=25

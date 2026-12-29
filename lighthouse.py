@@ -1,0 +1,670 @@
+"""lighthouse.py — the link to Raxxla Lighthouse (https://raxxla.app).
+
+Your squad lists the systems it wants there. This app fetches that list, checks
+it against your own journals here on this computer, and sends one system when
+you press Send. Lighthouse is never told what else you have visited, and nothing
+is sent by itself unless you switch that on for your squad's faction (see below).
+It can also fill in your profile there, and your combat bonds for
+a job you are flying on, the same way.
+
+This app has no password for Lighthouse. A one-time code gets it a key of its
+own, which can only read the list and answer it, and which you can switch off on
+the website. The key travels in the request body, never in the address, because
+addresses end up in logs (net_gateway's own among them). That also means it can't
+follow a redirect to another site: urllib drops the body when it follows one.
+
+docs/lighthouse.md describes the messages.
+"""
+from __future__ import annotations
+
+import functools
+import hashlib
+import json
+import os
+import platform
+import threading
+import time
+import urllib.error
+import urllib.parse
+
+import bio_values
+import claims
+import colonisation_data
+import colonisation_finder
+import faction_watch
+import net_gateway
+import rarity_detectors
+import stellar
+import system_export
+from body_value import body_value
+from config import CFG
+from version import VERSION as HUNTER
+
+STORE = CFG.library_dir / "lighthouse.json"
+FORMAT, VERSION = "raxxla-hunter/system-survey", 1
+SITE = "https://raxxla.app"
+# What a squad can ask for. The same keys are in Lighthouse's 0008_hunter_orders.sql.
+NEEDS = ("scan", "map", "life", "rings")
+PROFILE_FORMAT = "raxxla-hunter/commander"
+BONDS_FORMAT = "raxxla-hunter/bonds"
+FACTION_FORMAT = "raxxla-hunter/faction"
+FACTION_DAYS = 60       # an older visit says nothing about today
+MAX_SYSTEMS = 100       # in one message. The same limit is in Lighthouse's 0013_squad_faction.sql.
+AUTO_REST = 15 * 60     # seconds to leave it after a try that failed
+WARS = ("war", "civilwar", "election")
+MAX_STATIONS = 100      # of one system
+MAX_CASH_INS = 200      # in one claim. The same limit is in Lighthouse's 0011_hunter_bonds.sql.
+# Our name for each career total on your profile: where the journal's Statistics event
+# keeps it. The same names are in Lighthouse's 0009_profiles.sql. No credits among them.
+CAREER = {
+    "systems": ("Exploration", "Systems_Visited"), "jumps": ("Exploration", "Total_Hyperspace_Jumps"),
+    "light_years": ("Exploration", "Total_Hyperspace_Distance"), "first_footfalls": ("Exploration", "First_Footfalls"),
+    "bio_samples": ("Exobiology", "Organic_Data"), "bounties": ("Combat", "Bounties_Claimed"),
+    "combat_bonds": ("Combat", "Combat_Bonds"), "tons_mined": ("Mining", "Quantity_Mined"),
+}
+
+
+class LighthouseError(Exception):
+    """Something to show the commander, in plain words."""
+
+
+too_old = False     # Lighthouse's last answer was that this Hunter has to be updated first
+
+
+def _url() -> str:
+    """RAXXLA_LIGHTHOUSE_URL is for trying both apps on one computer, so only an
+    address on this computer counts: the key must never go anywhere else."""
+    test = os.environ.get("RAXXLA_LIGHTHOUSE_URL", "")
+    if test and net_gateway.on_this_computer(test):
+        return test
+    return f"{SITE}/api/hunter"
+
+
+# --- what this computer remembers -------------------------------------------
+
+_busy = threading.RLock()
+
+
+def _alone(work):
+    """One at a time: each of these reads what is stored, asks the site and stores it
+    again. Side by side with the automatic one, a Disconnect could be undone."""
+    @functools.wraps(work)
+    def run(*args, **kwargs):
+        with _busy:
+            return work(*args, **kwargs)
+    return run
+
+
+def load() -> dict:
+    """{"key", "commander", "orders", "checked_at"}, or {} when not connected."""
+    try:
+        data = json.loads(STORE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict) or not data.get("key"):
+        return {}
+    for j in data.get("jobs", []):      # saved by a version that only knew one rate
+        j.setdefault("station", "")
+        j["progress"] = _progress(j)
+        j["rates"] = _rates(j)
+    return data
+
+
+def _save(data: dict) -> None:
+    STORE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STORE.with_suffix(".tmp")
+    # Only you may read it, on systems that keep such permissions. On Windows your
+    # user folder already sees to that.
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=2)
+    os.replace(tmp, STORE)
+
+
+# --- talking to the site ----------------------------------------------------
+
+def _ask(action: str, **more) -> dict:
+    global too_old
+    body = json.dumps({"v": VERSION, "app": HUNTER, "action": action, **more}).encode("utf-8")
+    try:
+        answer = net_gateway.fetch_json("lighthouse", _url(), method="POST", data=body,
+                                        headers={"Content-Type": "application/json"}, timeout=30)
+    except urllib.error.HTTPError as e:
+        try:
+            said = json.loads(e.read().decode("utf-8")).get("error")
+            too_old = e.code == 426
+        except (ValueError, AttributeError, OSError):
+            said = None
+        raise LighthouseError(said if isinstance(said, str) else f"Lighthouse could not answer ({e.code}). Try again later.") from None
+    except net_gateway.NetworkRefused as e:
+        raise LighthouseError(f"Nothing was sent: {e}.") from None
+    except ValueError:
+        answer = None
+    except OSError:
+        raise LighthouseError("Could not reach Lighthouse. Check your connection and try again.") from None
+    if not isinstance(answer, dict):
+        raise LighthouseError("Lighthouse gave an answer this version does not understand.")
+    too_old = False
+    return answer
+
+
+def _link() -> dict:
+    link = load()
+    if not link:
+        raise LighthouseError("Connect this Hunter to Lighthouse first.")
+    return link
+
+
+@_alone
+def connect(code: str, commander: str) -> None:
+    # The computer's name, so you can tell two of them apart on the website.
+    answer = _ask("connect", code=code.strip(), commander=commander, label=platform.node()[:60])
+    if not isinstance(answer.get("key"), str) or not answer["key"]:
+        raise LighthouseError("Lighthouse gave an answer this version does not understand.")
+    _save({"key": answer["key"], "commander": commander, "orders": [], "checked_at": None})
+
+
+@_alone
+def disconnect() -> bool:
+    """Forget the key. True if Lighthouse has also been told to refuse it."""
+    link = load()
+    STORE.unlink(missing_ok=True)
+    try:
+        if link:
+            _ask("disconnect", key=link["key"])
+        return True
+    except LighthouseError:
+        return False
+
+
+def _order(raw) -> dict | None:
+    """One order, keeping only what this version knows. Orders of a kind it
+    doesn't know (a later Lighthouse may have some) are left out."""
+    if not isinstance(raw, dict) or raw.get("for") != "squad":
+        return None
+    text = lambda k: raw[k] if isinstance(raw.get(k), str) else ""
+    if not text("id") or not text("system"):
+        return None
+    needs = raw.get("needs") if isinstance(raw.get("needs"), list) else []
+    return {"id": text("id"), "who": text("who"), "system": text("system"), "note": text("note"),
+            "needs": [n for n in NEEDS if n in needs], "sent_at": text("sent_at") or None,
+            "in_contract": raw.get("in_contract") is True}
+
+
+def _rates(raw: dict) -> dict:
+    """What the job pays for 1 credit of bonds: {"any": 2}, or "ship" and "foot" apart.
+    Empty when it pays for no bonds. An older Lighthouse only says "rate"."""
+    rates = raw["rates"] if isinstance(raw.get("rates"), dict) else {"any": raw.get("rate")}
+    return {k: v for k, v in rates.items() if k in ("any", "ship", "foot") and isinstance(v, int) and v > 0}
+
+
+def _progress(raw: dict) -> dict | None:
+    """Credits of bonds that count on the job: yours, yours the client approved, everyone's,
+    and how many are wanted. None from a Lighthouse that does not say."""
+    p = raw.get("progress")
+    if not isinstance(p, dict) or not all(isinstance(p.get(k), int) for k in ("mine", "approved", "all")):
+        return None
+    return {**{k: p[k] for k in ("mine", "approved", "all")}, "goal": p["goal"] if isinstance(p.get("goal"), int) and p["goal"] > 0 else None}
+
+
+def _job(raw) -> dict | None:
+    """One job you are flying on that is about a faction, or None if it can't be read."""
+    if not isinstance(raw, dict):
+        return None
+    text = lambda k: raw[k] if isinstance(raw.get(k), str) else ""
+    if not all(map(text, ("id", "system", "side", "posted_at"))):
+        return None
+    used = raw.get("used") if isinstance(raw.get("used"), list) else []
+    return {"progress": _progress(raw), **{k: text(k) for k in ("id", "ref", "title", "system", "side", "target", "posted_at")},
+            "war_from": text("war_from") or None, "closed_at": text("closed_at") or None,
+            "rates": _rates(raw), "station": text("station"), "used": [u for u in used if isinstance(u, str)]}
+
+
+def _push(raw) -> dict | None:
+    """A call to action from your squad's leader, or None if it can't be read."""
+    if not isinstance(raw, dict):
+        return None
+    text = lambda k: raw[k] if isinstance(raw.get(k), str) else ""
+    count = lambda k: raw[k] if isinstance(raw.get(k), int) else 0
+    if not all(map(text, ("id", "system", "title"))):
+        return None
+    return {**{k: text(k) for k in ("id", "system", "title", "note", "started_by")}, "ends_on": text("ends_on") or None,
+            "pilots": count("pilots"), "posts": count("posts"), "joined": raw.get("joined") is True}
+
+
+def _chat(raw) -> dict | None:
+    """How many messages are unread in your squad's chat, room by room, and in talks with other squads. Never the messages."""
+    if not isinstance(raw, dict):
+        return None
+    return {k: max(0, raw[k]) for k in ("all", "staff", "talks") if type(raw.get(k)) is int} or None
+
+
+def _faction(raw) -> dict | None:
+    """The faction your squad follows, and when anyone last saw each of its systems."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("name"), str) or not raw["name"]:
+        return None
+    text = lambda k: raw[k] if isinstance(raw.get(k), str) else ""
+    seen = raw.get("seen") if isinstance(raw.get("seen"), dict) else {}
+    return {"name": raw["name"], "squad": text("squad"), "power": text("power"), "seen": {k: v for k, v in seen.items() if isinstance(v, str)}}
+
+
+@_alone
+def check(commander: str) -> None:
+    link = _link()
+    answer = _ask("orders", key=link["key"], commander=commander)
+    listed = lambda k: answer[k] if isinstance(answer.get(k), list) else []
+    link["orders"] = [o for o in map(_order, listed("orders")) if o]
+    link["jobs"] = [j for j in map(_job, listed("jobs")) if j]
+    link["pushes"] = [p for p in map(_push, listed("pushes")) if p]
+    link["chat"] = _chat(answer.get("chat"))
+    for k, now in (("sent", link["orders"]), ("extras", link["orders"]), ("war_sent", link["jobs"])):
+        link[k] = {x["id"]: link[k][x["id"]] for x in now if x["id"] in link.get(k, {})}
+    was, now = link.get("faction"), _faction(answer.get("faction"))
+    # You said yes to one squad. Another one has to ask again.
+    link["auto"] = bool(link.get("auto") and was and now and was["squad"] == now["squad"])
+    link["faction"] = now
+    link["checked_at"] = _now()
+    _save(link)
+
+
+def find(order_id: str) -> dict:
+    order = next((o for o in _link()["orders"] if o["id"] == order_id), None)
+    if not order:
+        raise LighthouseError("That system is not on the list any more. Check for orders again.")
+    return order
+
+
+@_alone
+def send(order: dict, commander: str, data: dict, extras: dict | None = None) -> None:
+    link = _link()
+    answer = _ask("send", key=link["key"], commander=commander, order=order["id"], data=data)
+    for o in link["orders"]:
+        if o["id"] == order["id"]:
+            o["sent_at"] = answer.get("sent_at") if isinstance(answer.get("sent_at"), str) else _now()
+    link["sent"] = {**link.get("sent", {}), order["id"]: print_of(data)}
+    link["extras"] = {**link.get("extras", {}), order["id"]: extras or {}}
+    _save(link)
+
+
+@_alone
+def join(push_id: str, commander: str, on: bool) -> None:
+    """Tell your squad that you are in a push, or out of it again."""
+    link = _link()
+    push = next((p for p in link.get("pushes", []) if p["id"] == push_id), None)
+    if not push:
+        raise LighthouseError("That push is not on the list any more. Check for orders again.")
+    joined = _ask("join", key=link["key"], commander=commander, push=push_id, **{"in": on}).get("joined") is True
+    push["pilots"] = max(0, push["pilots"] + joined - push["joined"])
+    push["joined"] = joined
+    _save(link)
+
+
+def find_job(job_id: str) -> dict:
+    job = next((j for j in _link().get("jobs", []) if j["id"] == job_id), None)
+    if not job:
+        raise LighthouseError("You are not flying on that job any more. Check again.")
+    return job
+
+
+@_alone
+def send_bonds(job: dict, commander: str, data: dict) -> None:
+    if not data["cash_ins"] and not data["war"]:
+        raise LighthouseError("Choose at least one cash-in.")
+    link = _link()
+    _ask("bonds", key=link["key"], commander=commander, job=job["id"], data=data)
+    counted = sum(_counts(job, c)[0] for c in data["cash_ins"])
+    for j in link["jobs"]:
+        if j["id"] == job["id"]:
+            j["used"] = [*j["used"], *(c["at"] for c in data["cash_ins"])]
+            if j["progress"]:
+                j["progress"] = {**j["progress"], "mine": j["progress"]["mine"] + counted, "all": j["progress"]["all"] + counted}
+    if data["war"]:
+        link["war_sent"] = {**link.get("war_sent", {}), job["id"]: data["war"]["seen_at"]}
+    _save(link)
+
+
+@_alone
+def send_profile(commander: str, data: dict) -> None:
+    link = _link()
+    answer = _ask("profile", key=link["key"], commander=commander, data=data)
+    link["profile_at"] = answer.get("sent_at") if isinstance(answer.get("sent_at"), str) else _now()
+    link["profile"] = {k: data[k] for k in ("about", "ranks", "stats")}
+    _save(link)
+
+
+def profile_shown(sent: dict | None) -> dict:
+    """The places you ticked the last time your profile went."""
+    about = (sent or {}).get("about", {})
+    return {"location": "system" in about, "carrier_location": "carrier_system" in about}
+
+
+def profile_changes(sent: dict | None, now: dict) -> list[str] | None:
+    """What is different from the profile you sent, or None if this computer has no
+    copy of it. Places count only if you chose to show them."""
+    if not sent:
+        return None
+    was, about = sent["about"], now["about"]
+    same = lambda *keys: all(was.get(k) == about.get(k) for k in keys)
+    out = {"ship": same("ship", "ship_name", "ship_ident"), "carrier": same("carrier_name", "carrier_callsign"),
+           "ranks": sent["ranks"] == now["ranks"], "career": sent["stats"] == now["stats"],
+           "location": "system" not in was or same("system"), "carrier_location": "carrier_system" not in was or same("carrier_system")}
+    return [k for k, ok in out.items() if not ok]
+
+
+def print_of(doc: dict) -> str:
+    """A fingerprint of a survey, to tell whether you know more than you sent. What you
+    can tick is left out, so unticking a box is not news."""
+    plain = {**doc, "bodies": [{k: v for k, v in b.items() if k != "note"} for b in doc["bodies"]]}
+    for k in ("exported_at", "deposits"):
+        plain.pop(k, None)
+    return hashlib.sha256(json.dumps(plain, sort_keys=True).encode()).hexdigest()
+
+
+def _now() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+# --- your squad's faction ---------------------------------------------------
+
+def faction_news(link: dict, watch) -> list[dict]:
+    since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - FACTION_DAYS * 86400))
+    return watch.news(link["faction"]["name"], link["faction"]["seen"], since) if watch and link.get("faction") else []
+
+
+def faction_doc(link: dict, watch) -> dict:
+    """What goes to your squad's faction page: systems with that faction where your visit is
+    the latest. Nothing about you but your name and when you were there."""
+    if not link.get("faction"):
+        raise LighthouseError("Your squad has not set a faction yet.")
+    return {"format": FACTION_FORMAT, "version": VERSION, "exported_at": _now(), "faction": link["faction"]["name"],
+            "systems": faction_news(link, watch)[:MAX_SYSTEMS]}
+
+
+@_alone
+def send_faction(commander: str, watch) -> int:
+    link = _link()
+    doc = faction_doc(link, watch)
+    if not doc["systems"]:
+        raise LighthouseError("Your squad already has everything you have seen.")
+    _ask("faction", key=link["key"], commander=commander, data=doc)
+    seen = {k: v for k, v in link["faction"]["seen"].items() if faction_watch.key(k) not in {faction_watch.key(s["system"]) for s in doc["systems"]}}
+    link["faction"]["seen"] = {**seen, **{s["system"]: s["seen_at"] for s in doc["systems"]}}
+    link["faction_at"] = _now()
+    _save(link)
+    return len(doc["systems"])
+
+
+@_alone
+def set_auto(on: bool) -> None:
+    link = _link()
+    if on and not link.get("faction"):
+        raise LighthouseError("Your squad has not set a faction yet.")
+    link["auto"] = on
+    _save(link)
+
+
+class Auto:
+    """Sends news of your squad's faction as you fly, if you switched that on."""
+
+    def __init__(self) -> None:
+        self.rest_until = 0.0
+        self.problem: str | None = None
+
+    def turn(self, commander: str, watch) -> None:
+        with _busy:
+            link = load()
+            if not link.get("auto") or time.time() < self.rest_until or not faction_news(link, watch):
+                return
+            try:
+                try:
+                    send_faction(commander, watch)
+                except LighthouseError:
+                    # The squad may follow another faction by now, or have let you go: ask once.
+                    check(commander)
+                    if load().get("auto") and faction_news(load(), watch):
+                        send_faction(commander, watch)
+                self.problem = None
+            except LighthouseError as e:
+                self.problem, self.rest_until = str(e), time.time() + AUTO_REST
+
+
+# --- your profile -----------------------------------------------------------
+
+def profile(d: dict, *, location: bool = False, carrier_location: bool = False) -> dict:
+    """What goes on your Lighthouse profile. Where you are and where your carrier is
+    are left out unless you ticked them."""
+    ship, carrier, stats = d.get("ship") or {}, d.get("carrier") or {}, d.get("statistics") or {}
+    about = {
+        "ship": ship.get("type_name"), "ship_name": ship.get("name"), "ship_ident": ship.get("ident"),
+        "carrier_name": carrier.get("name"), "carrier_callsign": carrier.get("callsign"),
+        "system": d.get("current_system") if location else None,
+        "carrier_system": carrier.get("system") if carrier_location else None,
+    }
+    career = {k: (stats.get(part) or {}).get(name) for k, (part, name) in CAREER.items()}
+    played = (stats.get("Exploration") or {}).get("Time_Played")
+    career["hours"] = played // 3600 if played else None
+    # The game keeps no total of these, so it is what this computer's journals show.
+    career["first_discoveries"] = sum(claims.first_discovered_by_you(b) for r in d["systems"].values() for b in _bodies(r))
+    return {
+        "format": PROFILE_FORMAT, "version": VERSION, "exported_at": _now(),
+        "about": {k: v for k, v in about.items() if v},
+        "ranks": {k.lower(): v for k, v in (d.get("ranks") or {}).items() if v is not None},
+        "stats": {k: int(v) for k, v in career.items() if v},
+    }
+
+
+# --- combat bonds for a job ---------------------------------------------------
+
+def _counts(job: dict, c: dict) -> tuple[int, str | None]:
+    """How much of a cash-in this job pays for, and why not when that is nothing."""
+    rates, same = job["rates"], lambda name: " ".join((name or "").split()).lower()
+    if job["station"] and same(c["station"]) != same(job["station"]):
+        return 0, "station"
+    if not rates or "any" in rates:
+        return c["amount"], None
+    if c["ship"] is None:
+        return 0, "unknown"
+    n = ("ship" in rates) * c["ship"] + ("foot" in rates) * (c["amount"] - c["ship"])
+    return n, None if n else "kind"
+
+
+def job_bonds(job: dict, ledger) -> dict:
+    """What you have for one job, for this page only: bonds not cashed in yet, the
+    cash-ins that count, and the war as you last saw it. They count from when the job
+    was posted, and before that if they are from the same war."""
+    if not ledger:
+        return {"pending": None, "cash_ins": [], "war": None}
+    mine, same = ledger.for_faction(job["side"]), lambda name: " ".join((name or "").split()).lower()
+    ends = (job["closed_at"] or "9")[:19]
+    since, posted = (job.get("war_from") or job["posted_at"])[:19], job["posted_at"][:19]
+    war = ledger.war(job["system"], job["side"])
+    # One that was over before the job was posted, or last seen long ago, is an older war.
+    if not _war(war) or war["seen_at"][:19] < (posted if war["status"] == "over" else since):
+        war = None
+
+    def counts(c: dict) -> bool:
+        if posted <= c["at"][:19]:
+            return True
+        w = c["war"]
+        return bool(war and w and since <= c["at"][:19] and w["began"] == war["began"] and w["status"] != "over" and w["type"] in ("war", "civilwar")
+                    and same(c["system"]) == same(job["system"]) and same(job["target"]) in ("", same(w["against"])))
+
+    return {
+        "pending": mine["pending"],
+        "cash_ins": [{**c, "used": c["at"] in job["used"], "here": same(c["system"]) == same(job["system"]),
+                      **dict(zip(("counts", "why"), _counts(job, c)))}
+                     for c in mine["cash_ins"] if c["at"][:19] <= ends and counts(c)],
+        "war": _war(war),
+    }
+
+
+def _war(w: dict | None) -> dict | None:
+    return {k: v for k, v in w.items() if k != "began"} if w and w["type"] in WARS and w["seen_at"] else None
+
+
+def bonds(job: dict, ledger, chosen: list[str]) -> dict:
+    """What goes to Lighthouse: the cash-ins you ticked, and the war as you last saw it."""
+    have = job_bonds(job, ledger)
+    picked = [c for c in have["cash_ins"] if c["at"] in chosen and not c["used"] and c["counts"]]
+    if len(picked) > MAX_CASH_INS:
+        raise LighthouseError(f"Send up to {MAX_CASH_INS} cash-ins at a time.")
+    return {
+        "format": BONDS_FORMAT, "version": VERSION, "exported_at": _now(), "faction": job["side"],
+        "cash_ins": [{**{k: c[k] for k in ("at", "amount", "system", "station", "bonds", "on_foot", "ship")}, "war": _war(c["war"])} for c in picked],
+        "war": have["war"],
+    }
+
+
+# --- what you have on one system --------------------------------------------
+
+def record(systems: dict, name: str) -> dict | None:
+    """The system by name, however the person who asked for it typed the capitals."""
+    if name in systems:
+        return systems[name]
+    low = name.lower()
+    return next((r for n, r in systems.items() if n.lower() == low), None)
+
+
+def _bodies(rec: dict) -> list[dict]:
+    """Scanned stars and planets. Belt clusters and rings have records of their own
+    but are neither."""
+    return [b for b in system_export._by_distance(rec) if b.get("star_type") or b.get("planet_class")]
+
+
+def _tidy(text: str | None, *drop: str) -> str | None:
+    """'thin ammonia atmosphere' -> 'Thin ammonia'; the journal's own 'None' -> None."""
+    text = (text or "").strip()
+    for word in drop:
+        text = text.removesuffix(word).strip()
+    return text[:1].upper() + text[1:] if text and text != "None" else None
+
+
+def _type(b: dict) -> str:
+    code = b.get("star_type")
+    if not code:
+        return b["planet_class"]
+    known = stellar.CLASSES_BY_CODE.get(code)
+    label = stellar.spectral_label(code, b.get("subclass"), b.get("luminosity"))
+    return f"{label} ({known['name']})" if known and known["name"] != label and not known["name"].startswith("Class ") else label
+
+
+def _rings(rec: dict, b: dict, hotspots: list[dict]) -> list[dict]:
+    probed = {x["name"] for x in rec["bodies"].values() if x.get("mapped") and x.get("name")}
+    found = {h["body"]: h["hotspots"] for h in hotspots}
+    return [{"name": r["name"], "type": "Metallic" if r.get("class") == "Metalic" else r.get("class"),
+             "probed": r["name"] in probed or r["name"] in found,
+             "hotspots": [{"mineral": system_export.mineral(h["commodity"]), "count": h["count"]} for h in found.get(r["name"], [])]}
+            for r in b.get("rings") or [] if r.get("name") and not r["name"].endswith("Belt")]
+
+
+def _life(b: dict) -> list[dict]:
+    organic, out = b.get("organic") or {}, []
+    for genus in sorted({*organic, *(b.get("genera_present") or [])}):
+        o = organic.get(genus) or {}
+        status = "sampled" if o.get("analyse") else "seen" if o else "probe"
+        out += [{"name": s, "status": status, "value_cr": bio_values.SPECIES_VALUE.get(s)} for s in o.get("species") or [genus]]
+    return out
+
+
+def _parent(rec: dict, b: dict) -> str | None:
+    for p in b.get("parents") or []:
+        for kind, body_id in p.items():
+            if kind != "Null":
+                return (rec["bodies"].get(body_id) or {}).get("name")
+    return None
+
+
+def _body(rec: dict, b: dict, hotspots: list[dict], notes: dict[str, str]) -> dict:
+    mapped = bool(b.get("mapped")) and not b.get("map_lost")
+    out = {
+        "id": b.get("id"), "name": b["name"], "kind": "star" if b.get("star_type") else "planet", "type": _type(b),
+        "parent": _parent(rec, b), "distance_ls": b.get("distance_ls"),
+        "gravity_g": round(b["gravity"] / 9.81, 3) if b.get("gravity") is not None else None,
+        "temperature_k": b.get("temperature"),
+        "pressure_atm": round(b["surface_pressure"] / 101325, 4) if b.get("surface_pressure") is not None else None,
+        "radius_m": b.get("radius"), "mass": b.get("mass_em"), "landable": b.get("landable"),
+        "atmosphere": _tidy(b.get("atmosphere"), "atmosphere"), "volcanism": _tidy(b.get("volcanism"), "volcanism"),
+        "terraform": _tidy(b.get("terraform")), "reserve": _tidy(b.get("reserve_level"), "Resources"),
+        "life_signals": b.get("biological_count") or 0, "geo_signals": b.get("geological_count") or 0,
+        "mining_locations": b.get("mining_location_count") or 0, "value_cr": body_value(b),
+        "mapped": bool(b.get("mapped")), "first_discovered": claims.first_discovered_by_you(b),
+        "first_mapped": mapped and b.get("was_mapped") is False and not b.get("charted_space"),
+        "footfall": bool(b.get("footfall")),
+        "rings": _rings(rec, b, hotspots), "life": _life(b),
+        "materials": [{"name": m["name"].title(), "percent": round(m["percent"], 1), "grade": m.get("grade")}
+                      for m in b.get("materials") or [] if m.get("name") and m.get("percent") is not None],
+        "finds": [f.detail for f in rarity_detectors.detect_body(b) if f.weight > 0],
+    }
+    if notes.get(b["name"]):
+        out["note"] = notes[b["name"]]
+    # Leaving out what isn't known keeps a big system small.
+    return {k: v for k, v in out.items() if v not in (None, [], "")}
+
+
+# The journal's station types in plain words. Any other goes as it is.
+STATIONS = {"Coriolis": "Coriolis starport", "Orbis": "Orbis starport", "Ocellus": "Ocellus starport", "Bernal": "Ocellus starport",
+            "Dodec": "Dodec starport", "AsteroidBase": "Asteroid base", "Outpost": "Outpost", "CraterOutpost": "Surface outpost",
+            "CraterPort": "Surface port", "OnFootSettlement": "Settlement", "SurfaceStation": "Surface station"}
+
+
+def _stations(rec: dict) -> list[dict]:
+    """Stations you docked at, nearest first. When you were there stays out."""
+    out = [{"name": s["name"], "type": STATIONS.get(s["type"], s["type"]), "distance_ls": s.get("distance_ls"),
+            "economy": _tidy(s.get("economy")), "pads": s.get("pads")} for s in (rec.get("stations") or {}).values()]
+    out.sort(key=lambda s: (s["distance_ls"] is None, s["distance_ls"] or 0, s["name"]))
+    return [{k: v for k, v in s.items() if v is not None} for s in out[:MAX_STATIONS]]
+
+
+def _colony(rec: dict) -> dict | None:
+    """The colony finder's own rating and its reasons. None before a planet was scanned."""
+    if not any(b.get("planet_class") for b in rec["bodies"].values()):
+        return None
+    s = colonisation_finder.score_system(rec, colonisation_data.load()["body_economies"])
+    return {"score": s["score"], "reasons": s["breakdown"], "best": s["highlights"], "economies": s["economies"], "warnings": s["flags"]}
+
+
+def survey(name: str, rec: dict, hotspots: list[dict], *, notes: dict[str, str] | None = None,
+           deposits: list[dict] | None = None) -> dict:
+    """One system as Lighthouse gets it. `notes` (body_notes, which are written to be
+    shared) and `deposits` are passed in only when the commander ticked them. Notes on
+    the system itself (notes.py) are private and have no way in here."""
+    here = [h for h in hotspots if h.get("system_address") == rec.get("system_address")]
+    pos = rec.get("star_pos")
+    out = {
+        "format": FORMAT, "version": VERSION, "exported_at": _now(),
+        # Lighthouse compares the name with the one asked for. The address is text
+        # because it is too long for a number in a browser.
+        "system": {"name": name, "address": str(rec["system_address"]) if rec.get("system_address") else None,
+                   "position": list(pos) if pos else None, "from_sol_ly": rec.get("dist_from_sol"),
+                   "region": rec.get("region") if isinstance(rec.get("region"), str) else None,
+                   "body_count": rec.get("body_count") or None, "all_found": bool(rec.get("fully_fss")),
+                   # 0 only when the game said so on arrival, not when you were never told.
+                   "population": rec.get("population") or (0 if rec.get("economy_raw") else None),
+                   "economy": _tidy(rec.get("economy")), "government": _tidy(rec.get("government")),
+                   "allegiance": _tidy((rec.get("allegiance") or "").replace("PilotsFederation", "Pilots Federation")), "security": _tidy(rec.get("security"), "Security"),
+                   "stations": _stations(rec), "colony": _colony(rec)},
+        "bodies": [_body(rec, b, here, notes or {}) for b in _bodies(rec)],
+        "sites": [{"body": p.get("body"), "label": p["label"], "lat": p.get("lat"), "lon": p.get("lon")}
+                  for p in rec.get("surface_pois") or [] if p.get("label")],
+    }
+    if deposits:
+        out["deposits"] = [{"body": d.get("body"), "name": d["name"], "lat": d["lat"], "lon": d["lon"],
+                            "mineral": (d.get("survey") or {}).get("mineral")} for d in deposits]
+    return out
+
+
+def have(rec: dict | None, hotspots: list[dict]) -> dict | None:
+    """How far you got with each thing a squad can ask for, as [done, of]; `of` is None
+    when the journals don't say. None if you have no scans there at all."""
+    doc = survey(rec["name"], rec, hotspots) if rec else None
+    if not doc or not doc["bodies"]:
+        return None
+    planets = [b for b in doc["bodies"] if b["kind"] == "planet"]
+    rings = [r for b in doc["bodies"] for r in b.get("rings", [])]
+    return {
+        "scan": [len(doc["bodies"]), doc["system"]["body_count"]],
+        "map": [sum(b["mapped"] for b in planets), len(planets)],
+        "life": [sum(x["status"] == "sampled" for b in planets for x in b.get("life", [])),
+                 sum(max(b["life_signals"], len(b.get("life", []))) for b in planets)],
+        "rings": [sum(r["probed"] for r in rings), len(rings)],
+    }
