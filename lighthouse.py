@@ -40,7 +40,10 @@ from body_value import body_value
 from config import CFG
 from version import VERSION as HUNTER
 
-STORE = CFG.library_dir / "lighthouse.json"
+_TEST = os.environ.get("RAXXLA_LIGHTHOUSE_URL", "")     # for trying both apps on one computer: _url()
+# A test keeps its link in a file of its own, never in place of the real one.
+STORE = CFG.library_dir / ("lighthouse-test.json" if _TEST and net_gateway.on_this_computer(_TEST) else "lighthouse.json")
+GONE = "This Hunter is not connected any more"      # how Lighthouse's answer to an unknown key starts
 FORMAT, VERSION = "raxxla-hunter/system-survey", 1
 SITE = "https://raxxla.app"
 # What a squad can ask for. The same keys are in Lighthouse's 0008_hunter_orders.sql.
@@ -135,6 +138,8 @@ def _ask(action: str, **more) -> dict:
             too_old = e.code == 426
         except (ValueError, AttributeError, OSError):
             said = None
+        if isinstance(said, str) and said.startswith(GONE):
+            STORE.unlink(missing_ok=True)       # the key is no use now, so the page asks for a new code
         raise LighthouseError(said if isinstance(said, str) else f"Lighthouse could not answer ({e.code}). Try again later.") from None
     except net_gateway.NetworkRefused as e:
         raise LighthouseError(f"Nothing was sent: {e}.") from None

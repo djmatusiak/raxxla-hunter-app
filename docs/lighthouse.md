@@ -110,4 +110,5 @@ anyone in the squad last saw each system, so only news is sent.
 
 ## Trying both apps on one computer
 
-Set `RAXXLA_LIGHTHOUSE_URL` to an address on this computer. Any other address is ignored.
+Set `RAXXLA_LIGHTHOUSE_URL` to an address on this computer. Any other address is ignored. The link then goes in
+`lighthouse-test.json`, so your real one stays as it is.

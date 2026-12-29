@@ -2,6 +2,10 @@
 
 Shown in Hunter when it offers an update, so write each line for the people who use it.
 
+## 0.11.1
+
+- If Lighthouse no longer knows this Hunter, the Lighthouse page asks for a new code instead of only saying "No signal".
+
 ## 0.11.0
 
 - Hunter looks for a new version each time you illuminate.

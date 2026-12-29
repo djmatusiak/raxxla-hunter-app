@@ -90,6 +90,21 @@ class TestLighthouse(unittest.TestCase):
             self.assertEqual(self.post(client, "connect", {"code": " HNT-2345-6789 "})[0], 200)
             self.assertEqual(self.post(client, "check")[0], 200)
 
+    def test_a_key_lighthouse_dropped_asks_for_a_new_code(self):
+        with isolated_app(model()) as (client, _):
+            self.linked(client)
+            with Site(refusal("Lighthouse is busy."), refusal(lighthouse.GONE + ". Connect it again.")):
+                for connected in (True, False):
+                    self.assertEqual(self.post(client, "check")[0], 400)
+                    self.assertIs(client.get("/api/lighthouse").get_json()["connected"], connected)
+
+    def test_a_test_address_never_touches_the_real_link(self):
+        import os, subprocess, sys
+        for url, name in (("http://127.0.0.1:9/api/hunter", "lighthouse-test.json"), ("https://example.com/", "lighthouse.json"), ("", "lighthouse.json")):
+            out = subprocess.run([sys.executable, "-c", "import lighthouse; print(lighthouse.STORE.name)"], capture_output=True, text=True,
+                                 cwd=os.path.dirname(lighthouse.__file__), env={**os.environ, "RAXXLA_LIGHTHOUSE_URL": url})
+            self.assertEqual(out.stdout.strip(), name, out.stderr)
+
     def test_too_old_for_lighthouse(self):
         with isolated_app(model()) as (client, _), mock.patch.object(lighthouse, "too_old", False):
             self.linked(client)
