@@ -42,8 +42,6 @@ laptopversion/
 # scripts/build_catalog.py) but that rebuild is a clean slate — it does NOT
 # restore your checkmarks. Back this file up yourself if you care about them.
 data/catalog.db
-# The clean copy a packaged app ships; made fresh for each release.
-data/catalog_seed.db*
 
 # ---------------------------------------------------------------------------
 # Large / regeneratable

@@ -1,0 +1,78 @@
+# Tests every push. On main it also builds the app and leaves it as a draft release.
+# Nobody is offered a draft: publishing it, by hand, is what releases it.
+name: Test and build
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: ./run_tests.sh
+        shell: bash
+
+  build:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12.10"
+      - run: pip install -r scripts/requirements-build.txt
+      - run: python scripts/build_app.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: release
+          path: |
+            dist/release-*/*
+            dist/notes.md
+          if-no-files-found: error
+
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write     # to make the draft; nothing from the repository runs here
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: release
+      - run: |
+          set -euo pipefail
+          file=$(ls release-*/hunter-version.json)
+          tag="v$(jq -er '.version | select(test("^[0-9.]+$"))' "$file")"
+          draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+          if [ "$draft" = false ]; then
+            echo "$tag is already published. Raise VERSION in version.py to release again."
+            exit 0
+          fi
+          if [ "$draft" = true ]; then gh release delete "$tag" --yes; fi
+          gh release create "$tag" release-*/* --draft --target "$GITHUB_SHA" --title "Raxxla Hunter ${tag#v}" --notes-file notes.md

@@ -1,32 +1,28 @@
 """Build the Windows app and its installer.
 
     python -m venv build/venv
-    build/venv/Scripts/python -m pip install -r requirements.txt pyinstaller pywebview
+    build/venv/Scripts/python -m pip install -r scripts/requirements-build.txt
     build/venv/Scripts/python scripts/build_app.py
 
 Makes two downloads in dist/: raxxla-hunter-<version>.zip, Hunter's code, which is what
 an update is; and RaxxlaHunter-Setup-<version>.exe, the shell with that code in it, for
-new people and for when the shell itself changes (versions.py).
+new people and for when the shell itself changes (versions.py). GitHub makes the ones that
+are released (.github/workflows/release.yml), from the same script.
 
-The shell is built once for each SHELL number and kept in build/shell-<number>, then used
-again for every version after it. Windows judges each new program from scratch, so don't
-delete that folder: a rebuilt shell is a stranger to it.
+The installer needs Inno Setup 6 (winget install JRSoftware.InnoSetup). With --no-installer
+you get only the app folder and the zip.
 
-The installer needs Inno Setup 6 (winget install JRSoftware.InnoSetup). Without it, or
-with --no-installer, you get the app folder and the zip. The catalogue that ships is fetched
-fresh; --keep-catalogue reuses the last one.
+Only Hunter's own files and open source libraries go in. The community's places are fetched
+by the app when it first starts (build_catalog.py): some of them may not be passed on.
 """
 from __future__ import annotations
 
 import compileall
-import contextlib
 import hashlib
 import importlib.metadata
-import json
 import os
 import py_compile
 import shutil
-import sqlite3
 import subprocess
 import sys
 import zipfile
@@ -36,11 +32,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import announce  # noqa: E402  (beside this script)
 from version import VERSION  # noqa: E402
-from versions import SHELL  # noqa: E402
 
 BUILD, DIST = ROOT / "build", ROOT / "dist"
-KEPT = BUILD / f"shell-{SHELL}"
-SEED = BUILD / "catalog_seed.db"
 NAME = "Raxxla Hunter"
 
 # Named one by one, so nothing personal in data/ can ship by being there. Not id64_names.json:
@@ -69,7 +62,7 @@ def standard_library() -> list[str]:
     return out
 
 
-def gather(out: Path, seed: Path) -> None:
+def gather(out: Path) -> None:
     """Hunter's code and data, as the shell runs it."""
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
@@ -79,7 +72,6 @@ def gather(out: Path, seed: Path) -> None:
             shutil.copytree(ROOT / f, out / f, ignore=shutil.ignore_patterns("__pycache__"))
         else:
             shutil.copy(ROOT / f, out / f)
-    shutil.copy(seed, out / "data" / "catalog_seed.db")
 
 
 def pack(folder: Path, out: Path) -> None:
@@ -103,20 +95,6 @@ def licences(out: Path) -> None:
     shutil.copy(Path(sys.base_prefix) / "LICENSE.txt", out / "Python.txt")
     shutil.copy(ROOT / "vendor/regionmap/LICENSE", out / "EliteDangerousRegionMap.txt")
     shutil.copy(ROOT / "vendor/edtslib/LICENSE.txt", out / "EDTS.txt")
-    (out / "GEC scenic sites.txt").write_text(
-        "The scenic_sites table of the catalogue comes from the Galactic Exploration Catalog by CMDR Orvidius and its "
-        "submitters:\nhttps://edastro.com/gec/\n\nLicensed CC BY-NC-SA 3.0: https://creativecommons.org/licenses/by-nc-sa/3.0/\n"
-        "Changed: only some of its fields are kept. This copy is shared under the same licence.\n", encoding="utf-8")
-
-
-def check_seed(path: Path) -> None:
-    """Stop the build if the catalogue holds something we may not pass on."""
-    with contextlib.closing(sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)) as db:
-        tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-        if "green_gas_giants" in tables and db.execute("SELECT 1 FROM green_gas_giants LIMIT 1").fetchone():
-            raise SystemExit("The catalogue has edGGG's list in it. Build again without --keep-catalogue.")
-        if any(db.execute(f"SELECT 1 FROM {t} WHERE visited LIMIT 1").fetchone() for t in ("xeno_sites", "tourist_beacons", "scenic_sites")):
-            raise SystemExit("The catalogue has somebody's visits in it. Build again without --keep-catalogue.")
 
 
 def check_shell(work: Path) -> None:
@@ -132,14 +110,8 @@ def run(*cmd, **kw) -> None:
 
 
 def main() -> int:
-    if "--keep-catalogue" not in sys.argv or not SEED.exists():
-        SEED.parent.mkdir(exist_ok=True)
-        # Its own library and no game folder: nothing of whoever builds this can get in.
-        run(sys.executable, "scripts/build_catalog.py", "--seed", env={**os.environ, "RAXXLA_CATALOG_DB": str(SEED),
-            "RAXXLA_LIBRARY_DIR": str(BUILD / "library"), "RAXXLA_JOURNAL_DIR": str(BUILD / "no-journals")})
-    check_seed(SEED)
     code = BUILD / "hunter"
-    gather(code, SEED)
+    gather(code)
     update = DIST / f"raxxla-hunter-{VERSION}.zip"
     pack(code, update)
     print(f"Update: {update} ({update.stat().st_size / 1e6:.1f} MB)")
@@ -151,22 +123,13 @@ def main() -> int:
     shutil.copytree(code, app / "_internal" / "hunter")
     licences(app / "_internal" / "licences")
     print(f"App: {app} ({sum(f.stat().st_size for f in app.rglob('*') if f.is_file()) / 1e6:.0f} MB)")
-    return installer() or announce.main()
-
-
-def made_from() -> dict:
-    """What the shell is, apart from Python and the libraries' own versions."""
-    return {"libraries": LIBRARIES, **{f: hashlib.sha256((ROOT / f).read_bytes().replace(b"\r\n", b"\n")).hexdigest() for f in sorted(SHELL_FILES)}}
+    if "--no-installer" in sys.argv:
+        return 0
+    installer()
+    return announce.main()
 
 
 def shell() -> Path:
-    """The shell for this SHELL number: the one kept from before, or a new one."""
-    app, note = KEPT / NAME, KEPT / "made_from.json"
-    if note.exists():
-        if json.loads(note.read_text(encoding="utf-8")) != made_from():
-            raise SystemExit("The shell changed. Raise SHELL in versions.py, and NEEDS_SHELL in version.py if the code needs the new one.")
-        print(f"Shell {SHELL}: kept from before")
-        return app
     args = ["--windowed", "--name", NAME, "--icon", ROOT / "static/icons/raxxla-hunter.ico",
             "--specpath", BUILD,
             "--exclude-module", "tkinter", "--version-file", write_version_file()]
@@ -176,30 +139,27 @@ def shell() -> Path:
     text = spec.read_text(encoding="utf-8")
     assert text.count("hiddenimports=[]") == 1
     spec.write_text(text.replace("hiddenimports=[]", f"hiddenimports={LIBRARIES + standard_library()!r}"), encoding="utf-8")
-    run(sys.executable, "-m", "PyInstaller", "--log-level", "ERROR", "--noconfirm", "--distpath", KEPT, "--workpath", BUILD / "work", spec)
+    run(sys.executable, "-m", "PyInstaller", "--log-level", "ERROR", "--noconfirm", "--distpath", BUILD / "shell", "--workpath", BUILD / "work", spec)
     check_shell(BUILD / "work" / NAME)
-    note.write_text(json.dumps(made_from(), indent=1), encoding="utf-8")
-    print(f"Shell {SHELL}: new")
-    return app
+    return BUILD / "shell" / NAME
 
 
-def installer() -> int:
-
-    iscc = shutil.which("ISCC") or Path(os.environ.get("LOCALAPPDATA", "")) / "Programs/Inno Setup 6/ISCC.exe"
-    if "--no-installer" in sys.argv or not Path(iscc).exists():
-        return 0
+def installer() -> None:
+    places = [Path(os.environ.get(v, "")) / d / "Inno Setup 6/ISCC.exe" for v, d in (("LOCALAPPDATA", "Programs"), ("ProgramFiles(x86)", ""))]
+    iscc = shutil.which("ISCC") or next((p for p in places if p.exists()), None)
+    if not iscc:
+        raise SystemExit("The installer needs Inno Setup 6. See the top of this file, or use --no-installer.")
     run(iscc, "/Q", f"/DVersion={VERSION}", "scripts/installer.iss")
     setup = DIST / f"RaxxlaHunter-Setup-{VERSION}.exe"
     print(f"Installer: {setup} ({setup.stat().st_size / 1e6:.0f} MB)\nSHA-256: {hashlib.sha256(setup.read_bytes()).hexdigest()}")
-    return 0
 
 
 def write_version_file() -> Path:
-    nums = (SHELL, 0, 0, 0)
+    nums = tuple([*map(int, VERSION.split(".")), 0, 0, 0][:4])
     out = BUILD / "version_info.txt"
     out.write_text(f"""VSVersionInfo(ffi=FixedFileInfo(filevers={nums}, prodvers={nums}),
   kids=[StringFileInfo([StringTable('040904B0', [StringStruct('FileDescription', '{NAME}'), StringStruct('ProductName', '{NAME}'),
-    StringStruct('FileVersion', 'shell {SHELL}'), StringStruct('ProductVersion', 'shell {SHELL}')])]), VarFileInfo([VarStruct('Translation', [1033, 1200])])])
+    StringStruct('FileVersion', '{VERSION}'), StringStruct('ProductVersion', '{VERSION}')])]), VarFileInfo([VarStruct('Translation', [1033, 1200])])])
 """, encoding="utf-8")
     return out
 

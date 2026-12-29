@@ -15,14 +15,12 @@ two honest ways to run it:
                 start when the file is missing (see app.py's __main__), or
                 on demand from Settings > Canonn/GEC catalog > Rebuild.
 
-A packaged app ships the community part ready made (data/catalog_seed.db), so a
-first start only runs personal(), which reads your own journals.
+A source that fails is named in catalog.db.building, and finish() tries just that
+one again at the next start.
 
 Usage:
     python3 scripts/build_catalog.py            # rebuild (clean slate)
     python3 scripts/build_catalog.py --update    # update (keep existing)
-    RAXXLA_CATALOG_DB=data/catalog_seed.db python3 scripts/build_catalog.py --seed
-                                                # the copy to ship; nothing of yours in it
 """
 
 import sys
@@ -51,8 +49,15 @@ _STEPS = [
 ]
 
 
+class SourcesFailed(RuntimeError):
+    def __init__(self, steps: list[str]):
+        super().__init__(f"these sources failed: {', '.join(steps)}. The rest were "
+                         "imported; use Update in Settings to try again.")
+        self.steps = steps
+
+
 def unfinished() -> bool:
-    """No catalogue yet, or the app was closed halfway through building one."""
+    """No catalogue yet, the app was closed halfway through building one, or a source failed."""
     return not CATALOG_DB.exists() or _flag().exists()
 
 
@@ -86,8 +91,7 @@ def _run_steps(refresh: bool, steps: list[str] | None = None) -> None:
         sys.argv = saved_argv
         _building.release()
     if failed:
-        raise RuntimeError(f"these sources failed: {', '.join(failed)}. The rest were "
-                           "imported; use Update in Settings to try again.")
+        raise SourcesFailed(failed)
 
 
 def _require_network() -> None:
@@ -96,7 +100,7 @@ def _require_network() -> None:
         raise RuntimeError("the network is switched off in your config (network_enabled = false)")
 
 
-def rebuild(steps: list[str] | None = None) -> int:
+def rebuild() -> int:
     _require_network()
     if _building.locked():
         raise RuntimeError("the catalogue is already being built; try again in a minute")
@@ -105,35 +109,38 @@ def rebuild(steps: list[str] | None = None) -> int:
         CATALOG_DB.unlink()
     CATALOG_DB.parent.mkdir(parents=True, exist_ok=True)
     _flag().touch()
-    try:
-        _run_steps(refresh=True, steps=steps)
-    finally:      # left behind only if the app is closed on the way
-        _flag().unlink(missing_ok=True)
+    _import()
     print(f"\ncatalog.db rebuilt at {CATALOG_DB}")
     return 0
 
 
-def personal() -> None:
-    """Tick off what your own journals have seen. Local; no downloads."""
-    _run_steps(refresh=False, steps=["extract_beacons"])
+def _import(steps: list[str] | None = None) -> None:
+    try:
+        _run_steps(refresh=True, steps=steps)
+    except SourcesFailed as e:
+        _flag().write_text("\n".join(e.steps), encoding="utf-8")
+        raise
+    _flag().unlink(missing_ok=True)
 
 
-def seed() -> int:
-    # edGGG has no licence, so its list isn't ours to pass on.
-    return rebuild([s for s in _STEPS if s not in ("extract_beacons", "import_ggg_catalog")])
+def finish() -> None:
+    """At a start: build the catalogue, or fetch what failed last time."""
+    left = _flag().read_text(encoding="utf-8").split() if CATALOG_DB.exists() and _flag().exists() else []
+    left = [s for s in _STEPS if s in left]
+    if not left:
+        rebuild()
+        return
+    _require_network()
+    _import(left)
 
 
 def update() -> int:
     _require_network()
-    _run_steps(refresh=True)
+    _import()
     print(f"\ncatalog.db updated at {CATALOG_DB}")
     return 0
 
 
-# CLI entry point / the function app.py calls when the file is missing.
-main = rebuild
-
-
 if __name__ == "__main__":
     plain_output()
-    raise SystemExit(update() if "--update" in sys.argv else seed() if "--seed" in sys.argv else rebuild())
+    raise SystemExit(update() if "--update" in sys.argv else rebuild())

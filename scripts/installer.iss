@@ -24,11 +24,15 @@ OutputBaseFilename=RaxxlaHunter-Setup-{#Version}
 SetupIconFile=..\static\icons\raxxla-hunter.ico
 UninstallDisplayIcon={app}\{#Name}.exe
 WizardStyle=modern
+InfoBeforeFile=installer_privacy.txt
+VersionInfoVersion={#Version}
+VersionInfoProductTextVersion={#Version}
 Compression=lzma2/max
 SolidCompression=yes
 
 [Tasks]
 Name: desktopicon; Description: "Put an icon on the desktop"
+Name: online; Description: "Let Hunter go online, as the page before says"
 
 [InstallDelete]
 ; Whatever an older version shipped and this one doesn't.
@@ -50,6 +54,38 @@ Filename: "{app}\{#Name}.exe"; Flags: nowait; Check: Updating
 function Updating: Boolean;
 begin
   Result := ExpandConstant('{param:UPDATE|0}') = '1';
+end;
+
+// Unticking "online" writes the off switch in config.toml; ticking it takes out only that line.
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Lines: TArrayOfString;
+  Kept: TStringList;
+  I: Integer;
+  Path, Off: String;
+begin
+  if (CurStep <> ssPostInstall) or Updating then
+    exit;
+  Off := 'network_enabled = false   # chosen in Setup';
+  Path := ExpandConstant('{userappdata}\raxxla-hunter\config.toml');
+  Kept := TStringList.Create;
+  try
+    if LoadStringsFromFile(Path, Lines) then
+      for I := 0 to GetArrayLength(Lines) - 1 do
+        if (Lines[I] <> Off) and (WizardIsTaskSelected('online') or (Pos('network_enabled', Trim(Lines[I])) <> 1)) then
+          Kept.Add(Lines[I]);
+    if not WizardIsTaskSelected('online') then
+      Kept.Insert(0, Off)
+    else if Kept.Count = GetArrayLength(Lines) then
+      exit;
+    ForceDirectories(ExtractFileDir(Path));
+    SetArrayLength(Lines, Kept.Count);
+    for I := 0 to Kept.Count - 1 do
+      Lines[I] := Kept[I];
+    SaveStringsToUTF8FileWithoutBOM(Path, Lines, False);
+  finally
+    Kept.Free;
+  end;
 end;
 
 [UninstallDelete]

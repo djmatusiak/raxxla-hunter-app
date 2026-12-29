@@ -7,8 +7,7 @@ deposits, and downloads that can be fetched again live in the cache folder.
 
 `bring_over()` copies an older install's files across, once, before the app reads
 anything. It copies and never moves or overwrites: the old folders stay exactly as
-they were, as a backup. `seed_catalog()` puts the catalogue that ships with a
-packaged app in place, so the first start doesn't wait for a download.
+they were, as a backup.
 """
 
 from __future__ import annotations
@@ -75,9 +74,3 @@ def bring_over(cfg: config.Config, app_dir: Path = config.APP_DIR) -> int:
         marker.write_text(json.dumps({"from": str(app_dir), "files": copied,
                                       "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}), encoding="utf-8")
     return copied
-
-
-def seed_catalog(cfg: config.Config) -> bool:
-    """Start from the catalogue that ships with a packaged app, if there is one."""
-    seed = cfg.data_dir / "catalog_seed.db"
-    return seed.is_file() and _copy(seed, cfg.catalog_db)

@@ -1,0 +1,14 @@
+Raxxla Hunter runs on your own computer. It has no account, no adverts, and nothing that tracks you.
+
+It reads the journals Elite Dangerous writes while you play. It never changes them, and nobody gets a copy.
+
+It goes online for these things:
+
+- When it opens: it asks raxxla.app for the newest version number. This sends nothing about you.
+- The first time it opens: it downloads the community's lists of places from Canonn, EDAstro and Google Sheets.
+- When you look at a system, a place or a fleet carrier: it may ask EDSM, Spansh or Canonn about it.
+- Only if you link it to Lighthouse, a website for squadrons: what you choose to send there.
+
+On the next page you can switch all of this off.
+
+The whole list: https://github.com/djmatusiak/raxxla-hunter-app/blob/main/PRIVACY.md

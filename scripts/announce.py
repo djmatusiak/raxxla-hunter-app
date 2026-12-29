@@ -20,6 +20,11 @@ import updates  # noqa: E402
 from version import NEEDS_SHELL, VERSION  # noqa: E402
 
 RELEASES = "https://github.com/djmatusiak/raxxla-hunter-app/releases/download"
+FOOTER = """
+**Have Hunter already?** It offers this by itself. **New here?** Download **{setup}** and open it. The other two files are for Hunter's own updates.
+
+The installer isn't signed yet, so Windows may warn you or refuse to open it. If it refuses, please don't switch off any protection for it. [Code signing policy](https://github.com/djmatusiak/raxxla-hunter-app#code-signing-policy) · [Privacy](https://github.com/djmatusiak/raxxla-hunter-app/blob/main/PRIVACY.md)
+"""
 
 
 def notes(version: str, text: str) -> list[str]:
@@ -48,7 +53,7 @@ def main() -> int:
                       indent=2, ensure_ascii=False) + "\n"
     updates.read(text.encode())      # what every Hunter will do with it
     (out / "hunter-version.json").write_bytes(text.encode())
-    (dist / f"notes-{VERSION}.md").write_bytes("".join(f"- {n}\n" for n in new).encode())
+    (dist / "notes.md").write_bytes(("".join(f"- {n}\n" for n in new) + FOOTER.format(setup=setup.name)).encode())
     print(f"Release: {out}")
     return 0
 

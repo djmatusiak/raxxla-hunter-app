@@ -96,13 +96,6 @@ class TestBringOver(Folders):
 
 
 class TestCatalogue(Folders):
-    def test_the_shipped_copy_is_used_once(self):
-        put(self.app / "data/catalog_seed.db", "seed")
-        self.assertTrue(saves.seed_catalog(self.cfg))
-        self.cfg.catalog_db.write_text("mine")
-        self.assertFalse(saves.seed_catalog(self.cfg))
-        self.assertEqual(self.cfg.catalog_db.read_text(), "mine")
-
     def test_a_build_cut_short_is_not_taken_for_finished(self):
         db = self.tmp / "catalog.db"
         with mock.patch.object(build_catalog, "CATALOG_DB", db):
@@ -115,11 +108,22 @@ class TestCatalogue(Folders):
                 build_catalog.rebuild()
             self.assertFalse(build_catalog.unfinished())
 
-    def test_the_copy_to_ship_never_reads_your_journals(self):
-        with mock.patch.object(build_catalog, "CATALOG_DB", self.tmp / "s.db"), mock.patch.object(build_catalog, "_run_steps") as run:
-            build_catalog.seed()
-        self.assertNotIn("extract_beacons", run.call_args.kwargs["steps"])
-        self.assertIn("import_gec_sites", run.call_args.kwargs["steps"])
+    def test_only_what_failed_is_tried_again(self):
+        db, ran = self.tmp / "c.db", []
+
+        def steps(refresh, steps=None):
+            db.touch()
+            ran.append(steps)
+            if len(ran) < 3:
+                raise build_catalog.SourcesFailed(["import_gec_sites"])
+        with mock.patch.object(build_catalog, "CATALOG_DB", db), mock.patch.object(build_catalog, "_run_steps", side_effect=steps), \
+                mock.patch.object(build_catalog, "_require_network"):
+            for _ in range(2):
+                self.assertRaises(RuntimeError, build_catalog.finish)
+                self.assertTrue(build_catalog.unfinished())
+            build_catalog.finish()
+            self.assertFalse(build_catalog.unfinished())
+        self.assertEqual(ran, [None, ["import_gec_sites"], ["import_gec_sites"]])
 
     def test_two_builds_never_run_together(self):
         with build_catalog._building, self.assertRaisesRegex(RuntimeError, "already"):

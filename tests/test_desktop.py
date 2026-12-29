@@ -88,21 +88,6 @@ class TestWhatShips(unittest.TestCase):
         for step in build_catalog._STEPS:
             self.assertIn(f"scripts/{step}.py", build_app.DATA)
 
-    def test_a_catalogue_we_may_not_pass_on_stops_the_build(self):
-        import contextlib, sqlite3, tempfile
-        for extra, ok in (("", True), ("INSERT INTO green_gas_giants VALUES (1)", False), ("INSERT INTO scenic_sites VALUES (1)", False)):
-            with tempfile.TemporaryDirectory() as d:
-                path = Path(d) / "c.db"
-                with contextlib.closing(sqlite3.connect(path)) as db:
-                    for t in ("green_gas_giants", "xeno_sites", "tourist_beacons", "scenic_sites"):
-                        db.execute(f"CREATE TABLE {t} (visited INTEGER)")
-                    db.execute(extra) if extra else None
-                    db.commit()
-                if ok:
-                    build_app.check_seed(path)
-                else:
-                    self.assertRaises(SystemExit, build_app.check_seed, path)
-
     def test_the_shell_holds_none_of_hunter(self):
         import ast
         ours = {p.stem for p in build_app.ROOT.glob("*.py")} - {"versions"}
@@ -124,16 +109,11 @@ class TestWhatShips(unittest.TestCase):
                 for n in names:
                     self.assertIn(n.split(".")[0], have, f.name)
 
-    def test_a_kept_shell_is_used_again_until_it_changes(self):
-        import json, tempfile
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(build_app, "KEPT", Path(d)), mock.patch.object(build_app, "run") as run, \
-                mock.patch("builtins.print"):
-            note = Path(d) / "made_from.json"
-            note.write_text(json.dumps(build_app.made_from()))
-            self.assertEqual(build_app.shell(), Path(d) / build_app.NAME)
-            note.write_text("{}")
-            self.assertRaises(SystemExit, build_app.shell)
-        run.assert_not_called()
+    def test_the_release_is_built_with_the_libraries_it_names(self):
+        have = {line.split("==")[0].lower() for line in (build_app.ROOT / "scripts/requirements-build.txt").read_text().splitlines() if "==" in line}
+        for line in (build_app.ROOT / "requirements.txt").read_text().splitlines():
+            if line and not line.startswith("#"):
+                self.assertIn(line.split(">=")[0].lower(), have)
 
     def test_this_shell_can_run_this_code(self):
         import version

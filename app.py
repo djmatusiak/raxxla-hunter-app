@@ -5261,13 +5261,10 @@ def _finish_catalog():
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent / "scripts"))
         import build_catalog
-        if saves.seed_catalog(CFG):
-            build_catalog.personal()
-        elif build_catalog.unfinished():
-            print(f"\n  Building {CFG.catalog_db} from community sources ...", flush=True)
-            build_catalog.main()
-        else:
+        if not build_catalog.unfinished():
             return
+        print(f"\n  Building {CFG.catalog_db} from community sources ...", flush=True)
+        build_catalog.finish()
     except Exception as e:
         print(f"  Catalog build failed: {e}")
         print("  The app runs without it: POI badges and routes lose Canonn/GEC coverage. "

@@ -295,8 +295,8 @@ Nothing of yours is kept beside the code, so replacing the app never touches it 
 The first start after this change copies an older install's `userdata/`, `cache/`, `spanshRoutes/`, `avatar.png`
 and `data/catalog.db` across. It never moves, deletes or overwrites, and `brought_over.json` records that it is done.
 
-A missing catalogue is built in the background after the page is up. A packaged app ships a ready one,
-`data/catalog_seed.db`; make it with `RAXXLA_CATALOG_DB=data/catalog_seed.db python scripts/build_catalog.py --seed`.
+A missing catalogue is built in the background after the page is up. A source that fails then is tried again at the next start.
+It isn't in the installer: some of it may be passed on only on terms that open source doesn't allow.
 
 ## The Windows app
 
@@ -321,9 +321,6 @@ Windows to judge.
 A new version is on trial until its page has opened once. If it can't start, or twice never gets that far, the version before it
 comes back and this one isn't offered again. Settings lists the versions still here, to switch by hand.
 
-The build keeps the shell in `build/shell-<number>` and puts it in every installer after that, so the program Windows sees stays
-the same one. Keep that folder.
-
 An update can't change the shell. When a library is added, or `versions.py` changes, raise `SHELL` there and `NEEDS_SHELL` in
 [version.py](../version.py): older shells are then offered the whole installer instead. A test fails if a library is added without it.
 
@@ -332,10 +329,10 @@ An update can't change the shell. When a library is added, or `versions.py` chan
 [updates.py](../updates.py) reads `raxxla.app/hunter-version.json` when the app opens and when Check for Updates is pressed.
 Nothing installs until Update and Restart is pressed, and the download has to match the size and SHA-256 in that file.
 
-To release: raise [version.py](../version.py), say what's new in [CHANGES.md](../CHANGES.md), push, and wait for the tests to pass
-on GitHub. Then run `scripts/build_app.py` and publish a GitHub release tagged `v<version>` with the three files from
-`dist/release-<version>`. Publishing offers it to everyone: raxxla.app reads `hunter-version.json` from the newest release. A draft or a
-pre-release isn't offered.
+To release: raise [version.py](../version.py), say what's new in [CHANGES.md](../CHANGES.md), and push. GitHub runs the tests, builds
+the installer and the update, and leaves them as a draft release ([release.yml](../.github/workflows/release.yml)). Publishing that draft offers
+it to everyone: raxxla.app reads `hunter-version.json` from the newest release. A draft isn't offered. Pushing again before it is
+published makes the draft again; once it is published, that version is done.
 
 To try an update out: `python shell.py` with `RAXXLA_UPDATE_URL` set to a version file served from this computer.
 

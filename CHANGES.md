@@ -5,6 +5,8 @@ Shown in Hunter when it offers an update, so write each line for the people who 
 ## 0.11.2
 
 - Switching one online service off in config.toml no longer switches EDSM and Spansh off with it.
+- The installer shows what goes online, and lets you switch it off.
+- The community's places are downloaded when Hunter first opens, and what fails is tried again next time.
 
 ## 0.11.1
 
