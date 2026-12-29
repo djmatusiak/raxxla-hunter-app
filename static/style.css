@@ -509,37 +509,6 @@ main { flex: 1; overflow-y: auto; padding: 1.5rem; min-width: 0; }
   margin-left: -0.5rem;
 }
 
-/* --- upload coverage --- */
-.coverage-controls {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 0.6rem;
-}
-.coverage-controls .inline-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--muted);
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-.coverage-stats {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  margin-bottom: 0.6rem;
-}
-.coverage-row { gap: 0.8rem; }
-.coverage-row .system { min-width: 220px; }
-.coverage-row .coverage-dist {
-  margin-left: auto;
-  font-family: ui-monospace, monospace;
-  font-size: 0.78rem;
-}
-.coverage-row.row-missing { border-left: 2px solid var(--red); padding-left: 0.5rem; }
-
 /* --- system info page --- */
 .system-controls {
   display: flex;
@@ -772,6 +741,8 @@ select, input {
 #gm-legend i.gm-hollow { background: none; border: 2px solid; }
 #gm-missing { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; font-size: 0.78rem; color: var(--muted); }
 #gm-missing span { pointer-events: auto; }
+#gm-missing a, .gm-take { color: var(--orange); }
+.gm-take { font-size: 0.8rem; }
 #gm-missing button { font: inherit; height: 26px; padding: 0 0.7rem; color: var(--orange); background: rgba(10,15,29,0.88); border: 1px solid var(--orange-dim); border-radius: 4px; cursor: pointer; }
 #gm-missing button:disabled { opacity: 0.6; cursor: default; }
 .gm-hint { font-size: 0.72rem; color: var(--muted); }
@@ -1599,7 +1570,10 @@ h3 { color: var(--cyan); font-size: 0.9rem; letter-spacing: 0.1em; text-transfor
 /* --- Commander page (tab id "profile") ---
    One calm screen: headline KPIs, one earnings bar, ranks + three tiles that
    open the folded detail below. One number per block, labels small and quiet. */
-.cmdr-head { display: flex; align-items: baseline; gap: 0.9rem; flex-wrap: wrap; margin: 0 0 1.1rem; }
+.cmdr-pic { width: 60px; height: 60px; font-size: 1.5rem; }
+.cmdr-pic-tools { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.4rem; }
+.cmdr-pic-tools.hidden { display: none; }
+.cmdr-head { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; margin: 0 0 1.1rem; }
 .cmdr-name { margin: 0; font-size: 1.35rem; letter-spacing: 0.02em; color: var(--fg); border: none; padding: 0; }
 .cmdr-asof { margin-left: auto; font-size: 0.78rem; cursor: help; }
 .cmdr-kicker { display: block; color: var(--muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.09em; }
@@ -1656,21 +1630,17 @@ h3 { color: var(--cyan); font-size: 0.9rem; letter-spacing: 0.1em; text-transfor
 }
 .gear-export-copy:hover { border-color: var(--orange); }
 .gear-export-hint { font-size: 0.74rem; }
-.gear-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 0.8rem;
-}
+.gear-export a { color: var(--cyan); }
+/* Columns, not a grid: the cards differ a lot in height, and a grid leaves holes. */
+.gear-list { columns: 19rem; column-gap: 0.8rem; }
 .gear-group {
   background: var(--bg-2);
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 0.5rem 0.7rem;
+  margin-bottom: 0.8rem;
+  break-inside: avoid;
 }
-/* Wraps 2+ .gear-group cards that share one grid column (Hardpoint/Utility/
-   Other stacked together; the vehicle cards on the other side) instead of
-   each claiming its own column. */
-.gear-col { display: flex; flex-direction: column; gap: 0.8rem; }
 .gear-group-head {
   font-size: 0.72rem;
   text-transform: uppercase;
@@ -1678,28 +1648,15 @@ h3 { color: var(--cyan); font-size: 0.9rem; letter-spacing: 0.1em; text-transfor
   color: var(--muted);
   margin-bottom: 0.3rem;
 }
-/* Two stacked lines per module — slot+name on one, badges on their own row
-   below — rather than one flex-wrap row where a long name and its badges
-   fought for the same line and badges ended up overlapping the text. */
-.gear-row {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  padding: 0.4rem 0;
-  border-top: 1px solid var(--border);
-  font-size: 0.82rem;
-}
+.gear-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.6rem; align-items: baseline; padding: 0.35rem 0; border-top: 1px solid var(--bg-3); font-size: 0.84rem; }
 .gear-row:first-of-type { border-top: none; }
 .gear-row.gear-off { opacity: 0.55; }
-.gear-row-main { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
-.gear-slot { flex-shrink: 0; min-width: 6rem; max-width: 100%; font-size: 0.72rem; }
-.gear-item { flex: 1; min-width: 0; color: var(--fg); }
-.gear-badges { display: flex; gap: 0.3rem; flex-wrap: wrap; padding-left: 6.5rem; }
-@media (max-width: 640px) {
-  .gear-row-main { flex-direction: column; gap: 0.1rem; }
-  .gear-slot { width: auto; }
-  .gear-badges { padding-left: 0; }
-}
+.gear-slot { font-size: 0.72rem; }
+.gear-item { color: var(--fg); }
+.gear-n { color: var(--orange); font-weight: 600; }
+.gear-mods { display: block; font-size: 0.76rem; color: var(--muted); }
+.gear-eng { color: #c9a0ff; }
+.gear-exp { color: #ffd479; }
 
 /* --- Ships (fleet) --- */
 .fleet-list { display: flex; flex-direction: column; gap: 2px; }
@@ -3451,6 +3408,11 @@ label.col-count-box input { width: 6.5em; margin-left: 0.3rem; }
 .col-plans-note { font-size: 0.75rem; margin: 0 0 0.5rem; }
 .col-plan-card .rank-bar-track { margin: 4px 0; height: 5px; }
 label.col-import { cursor: pointer; }
+.col-raven { margin-top: 0.5rem; padding: 0.3rem 0.8rem; border-left: 2px solid var(--orange-dim); font-size: 0.85rem; }
+.col-raven ol { margin: 0; padding-left: 1.2rem; }
+.col-raven li { margin: 0.35rem 0; }
+.col-raven a, .col-plans-note a { color: var(--cyan); }
+.col-raven-said { margin: 0.3rem 0; }
 details.col-deleted, details.col-history { margin: 0.6rem 0 1rem; }
 details.col-deleted summary, details.col-history summary { cursor: pointer; color: var(--orange); }
 #col-plans { margin-bottom: 1rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }

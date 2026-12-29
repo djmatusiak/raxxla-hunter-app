@@ -127,6 +127,7 @@ def isolated_app(model: dict | None = None):
     """Yield a Flask test client whose cache dir is a throwaway temp directory
     and whose journal model is a fixture. Never reads or writes real data."""
     import app as app_mod
+    import avatar as avatar_mod
     import body_notes as body_notes_mod
     import canonn_codex as canonn_codex_mod
     import colonisation_architect as col_arch_mod
@@ -153,6 +154,7 @@ def isolated_app(model: dict | None = None):
                    col_plans_mod.LEGACY, col_stock_mod.LEGACY, col_markets_mod.STORE, col_arch_mod.STORE, unrecorded_mod.STORE)
     saved_deposit_dir = deposit_mod.DIR
     saved_link, lighthouse_mod.STORE = lighthouse_mod.STORE, tmp / "library" / "lighthouse.json"
+    saved_avatar, avatar_mod.STORE = avatar_mod.STORE, tmp / "library" / "avatar.png"
     saved_pictures, pictures_mod.DIR = pictures_mod.DIR, tmp / "userdata" / "marked_pictures"
     saved_body_notes, body_notes_mod.STORE = body_notes_mod.STORE, tmp / "userdata" / "body_notes.json"
     deposit_mod.DIR = tmp / "library"
@@ -180,6 +182,7 @@ def isolated_app(model: dict | None = None):
          unrecorded_mod.STORE) = saved_state
         deposit_mod.DIR = saved_deposit_dir
         lighthouse_mod.STORE = saved_link
+        avatar_mod.STORE = saved_avatar
         body_notes_mod.STORE = saved_body_notes
         pictures_mod.DIR = saved_pictures
         app_mod.SCREENSHOTS_DIR = saved_shots_dir

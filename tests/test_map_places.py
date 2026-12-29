@@ -47,6 +47,15 @@ class TestGather(unittest.TestCase):
         self.assertEqual((out["missing"], out["asked"]), (["Beta", "Delta"], 0), "nothing that's over, no made-up positions")
         self.assertNotIn("never-shown", json.dumps(out))
 
+    def test_open_jobs(self):
+        job = {"id": "n", "ref": "J-1", "title": "Haul", "system": "Alpha", "side": "", "target": "", "station": "", "ends_on": None,
+               "joined": False, "work": [{"kind": "haul", "item": "Steel", "rate": 5000}]}
+        board = {"jobs": [job, {**job, "id": "j", "joined": True}], "hidden": 3}
+        out = self.gather({**LINK, "board": board})
+        place = out["places"][0]
+        self.assertEqual(([x["id"] for x in place["open"]], [x["id"] for x in place["jobs"]], out["hidden_jobs"]), (["n"], ["j"], 3), "a job you're on shows once")
+        self.assertEqual(place["open"][0]["work"][0]["rate"], 5000)
+
     def test_without_a_link(self):
         out = self.gather({})
         self.assertEqual((len(out["places"]), out["missing"]), (1, []))

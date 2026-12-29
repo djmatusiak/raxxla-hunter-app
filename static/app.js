@@ -448,18 +448,58 @@ function applySummary(sm) {
   renderIdentityBar(sm);
 }
 
-// Probes /avatar.png once at load — an optional per-install file (see
-// app.py's /avatar.png route) — and swaps in the real image wherever the
-// initial-letter placeholder was, or leaves the placeholder alone if it 404s.
+// The commander's picture (avatar.py), or the first letter of the name without one.
+// `avatarAt` makes the browser fetch it again after a change.
+let avatarAt = null;
+function avatarHtml() { return avatarAt ? `<img src="/avatar.png?${avatarAt}" alt="Your picture" />` : esc(($("#avatar-initial") || {}).textContent || "?"); }
 function initAvatarImage() {
-  const imgs = [$("#avatar-img")].filter(Boolean);
-  if (!imgs.length) return;
-  const probe = new Image();
-  probe.onload = () => {
-    imgs.forEach((img) => { img.src = "/avatar.png"; img.classList.remove("hidden"); });
-    $("#avatar-initial")?.classList.add("hidden");
+  const probe = new Image(), at = Date.now();
+  const show = (on) => {
+    avatarAt = on ? at : null;
+    const img = $("#avatar-img");
+    if (on) img.src = probe.src;
+    img.classList.toggle("hidden", !on);
+    $("#avatar-initial").classList.toggle("hidden", on);
+    const big = $("#cmdr-pic");
+    if (big) big.innerHTML = avatarHtml();
   };
-  probe.src = "/avatar.png";
+  probe.onload = () => show(true);
+  probe.onerror = () => show(false);
+  probe.src = `/avatar.png?${at}`;
+}
+
+// A square from the middle of the picture, small enough to load with every page.
+async function avatarBlob(file) {
+  const bmp = await createImageBitmap(file);
+  const side = Math.min(bmp.width, bmp.height), size = Math.min(320, side), c = document.createElement("canvas");
+  c.width = c.height = size;
+  c.getContext("2d").drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size);
+  return new Promise((done) => c.toBlob(done, "image/png"));
+}
+function wireAvatarPicker() {
+  const box = $("#cmdr-pic-tools"), said = $("#cmdr-pic-said");
+  $("#cmdr-pic").addEventListener("click", () => box.classList.toggle("hidden"));
+  const run = async (work, done) => {
+    said.textContent = "Working…";
+    try {
+      const r = await work(), out = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(out.error || `It did not work (${r.status}).`);
+      said.textContent = done;
+      initAvatarImage();
+    } catch (e) { said.textContent = e.message; }
+  };
+  const send = (path, method, body) => fetch(path, { method, body, headers: { "X-Raxxla-Control": "1" } });
+  $("#cmdr-pic-file").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (f) run(async () => {
+      let blob;
+      try { blob = await avatarBlob(f); } catch { throw new Error("That file is not a picture."); }
+      return send("/api/avatar", "POST", blob);
+    }, "Saved.");
+  });
+  $("#cmdr-pic-lh").addEventListener("click", () => run(() => send("/api/lighthouse/picture", "POST"), "Taken from your Lighthouse profile."));
+  $("#cmdr-pic-off").addEventListener("click", () => run(() => send("/api/avatar", "DELETE"), "Removed."));
 }
 
 // The sidebar footer's avatar opens the Commander page. It used to open a
@@ -1498,9 +1538,19 @@ async function loadProfile() {
   const ship = sm.ship;
   const ex = s.exploration || {}, eb = s.exobiology || {};
   const name = capName(sm.commander);
+  const picOpen = $("#cmdr-pic-tools") && !$("#cmdr-pic-tools").classList.contains("hidden");
   $("#cmdr-head").innerHTML = `
-    <h2 class="cmdr-name">${name ? `CMDR ${esc(name)}` : "Commander"}</h2>
+    <button type="button" id="cmdr-pic" class="avatar-btn cmdr-pic" title="Change your picture" aria-label="Change your picture">${avatarHtml()}</button>
+    <div><h2 class="cmdr-name">${name ? `CMDR ${esc(name)}` : "Commander"}</h2>
+      <div id="cmdr-pic-tools" class="cmdr-pic-tools${picOpen ? "" : " hidden"}">
+        <label class="btn-link">Choose a picture <input type="file" id="cmdr-pic-file" accept="image/png,image/jpeg,image/webp" hidden></label>
+        <button type="button" class="btn-link" id="cmdr-pic-lh">Use my Lighthouse picture</button>
+        <button type="button" class="btn-link" id="cmdr-pic-off">Remove</button>
+        <span id="cmdr-pic-said" class="muted" role="status"></span>
+      </div></div>
     ${s.statistics_at ? `<span class="cmdr-asof muted" title="Lifetime totals come from the Statistics event the game writes each time you load in, so they refresh on your next load. Exploration and exobiology profit are brought live from sales logged since.">totals as of ${esc(tsLocal(s.statistics_at))} ⓘ</span>` : ""}`;
+
+  wireAvatarPicker();
 
   if (!s.has_statistics) {
     $("#cmdr-body").innerHTML = `<p class="muted">No <code>Statistics</code> event in your journals yet — load into the game once and it'll appear.</p>`;
@@ -1595,47 +1645,46 @@ async function loadProfile() {
   wireSystemClicks();
 }
 
-// Loadout's fitted (non-cosmetic) modules, grouped the way the game's own
-// outfitting screen does — with an engineered badge on modified ones.
-// `category`/`slot_label`/`engineered` etc. all come pre-computed from
-// parser.py; this just lays them out. Hardpoint/Utility/Other are stacked
-// into one column (all "external mount" categories, and Other's usually
-// just cosmetics-adjacent leftovers) so Core internal and Optional internal
-// each keep a full column to themselves.
-const GEAR_COLUMN_1 = ["Hardpoint", "Utility", "Other"];
-// Shared by every ship's expandable Gear detail (current or stored) — one
-// consistent module layout regardless of which ship's row it's rendering.
+// Loadout's fitted (non-cosmetic) modules, grouped the way the game's own outfitting
+// screen does (Core last, which evens out the two columns). The same module with the same engineering takes one row, however many slots
+// it fills. `category`/`slot_label` etc. come pre-computed from parser.py.
 // Hangars aren't drawn here: they're stats in the Fleet header (hangarStatsHtml).
+const GEAR_GROUPS = [["Hardpoint", "Hardpoints"], ["Utility", "Utility"], ["Optional internal", "Optional"], ["Core internal", "Core"], ["Other", "Other"]];
+function gearRows(modules) {
+  const rows = new Map();
+  modules.filter((m) => m.slot !== "PlanetaryApproachSuite").forEach((m) => { // every ship has one, and nothing about it can change
+    const key = JSON.stringify([m.item, m.blueprint, m.level, m.experimental, m.on === false]);
+    const row = rows.get(key) || rows.set(key, { ...m, slots: [] }).get(key);
+    row.slots.push((m.slot_label || m.slot || "").replace(/^(Optional internal|Utility) (?=\d)/, "Slot "));
+  });
+  return [...rows.values()];
+}
+// "Slot 1", "Slot 2" and "Large 1" read as "Slot 1, 2 · Large 1".
+function gearSlots(labels) {
+  const by = new Map();
+  labels.forEach((l) => {
+    const m = /^(.*) (\d+)$/.exec(l), [name, n] = m ? [m[1], m[2]] : [l, null];
+    (by.get(name) || by.set(name, []).get(name)).push(n);
+  });
+  return [...by].map(([name, ns]) => `${name}${ns[0] ? ` ${ns.join(", ")}` : ""}`).join(" · ");
+}
 function renderModuleGroups(modules) {
-  const groups = {};
-  modules.forEach((m) => (groups[m.category] || (groups[m.category] = [])).push(m));
-  const section = (cat) => {
-    const rows = groups[cat];
-    if (!rows || !rows.length) return "";
+  const section = ([cat, title]) => {
+    const rows = gearRows(modules.filter((m) => m.category === cat));
+    if (!rows.length) return "";
     return `<div class="gear-group">
-      <div class="gear-group-head">${esc(cat)}</div>
+      <div class="gear-group-head">${esc(title)}</div>
       ${rows.map((m) => {
-        const badges = `${
-          m.engineered ? sc("lore", `${m.blueprint_name || m.blueprint || "engineered"}${m.level ? ` G${m.level}` : ""}`,
-                            m.experimental ? `Experimental effect: ${m.experimental}` : "") : ""
-        }${m.experimental ? sc("notable", m.experimental) : ""}${m.on === false ? sc("warn", "off") : ""}`;
+        const eng = [m.engineered ? `<span class="gear-eng">${esc(m.blueprint_name || m.blueprint || "Engineered")}${m.level ? ` G${esc(m.level)}` : ""}</span>` : "",
+          m.experimental ? `<span class="gear-exp">${esc(m.experimental)}</span>` : ""].filter(Boolean).join(" · ");
         return `<div class="gear-row${m.on === false ? " gear-off" : ""}">
-        <div class="gear-row-main">
-          <span class="gear-slot muted">${esc(m.slot_label || m.slot)}</span>
-          <span class="gear-item">${esc(m.item_name || m.item)}</span>
-        </div>
-        ${badges ? `<div class="gear-badges">${badges}</div>` : ""}
+        <span class="gear-slot muted">${esc(gearSlots(m.slots))}</span>
+        <span class="gear-item">${esc(m.item_name || m.item)}${m.slots.length > 1 ? ` <b class="gear-n">×${m.slots.length}</b>` : ""}${m.on === false ? " " + sc("warn", "off") : ""}${eng ? `<span class="gear-mods">${eng}</span>` : ""}</span>
       </div>`;
       }).join("")}
     </div>`;
   };
-  const col1 = GEAR_COLUMN_1.map(section).join("");
-  const cols = [
-    col1 ? `<div class="gear-col">${col1}</div>` : "",
-    section("Core internal"),
-    section("Optional internal"),
-  ].filter(Boolean).join("");
-  return `<div class="gear-list">${cols}</div>`;
+  return `<div class="gear-list">${GEAR_GROUPS.map(section).join("")}</div>`;
 }
 
 // One header stat per hangar the ship actually has — no hangar, no stat.
@@ -1682,7 +1731,7 @@ function renderExportRow(shipId) {
   return `<div class="gear-export">
     <button type="button" class="gear-export-copy" data-ship-id="${esc(shipId)}">⧉ Copy loadout JSON</button>
     <a href="https://edsy.org/" target="_blank" rel="noopener">EDSY ↗</a>
-    <span class="muted gear-export-hint">paste via their Import Loadout option</span>
+    <span class="muted gear-export-hint">Paste it under Import there</span>
   </div>`;
 }
 
@@ -1809,7 +1858,8 @@ function fleetCardHtml(r, loadouts, showSystem) {
   const name = r.name || r.type_name || "—";
   const sub = [
     r.name ? esc(r.type_name || "") : "",
-    showSystem ? (r.in_transit ? "in transit" : esc(r.system || "—")) : "",
+    // Most ships are where you are, so only the others say where.
+    showSystem && (r.in_transit || r.system !== fleetState.here) ? (r.in_transit ? "in transit" : esc(r.system || "—")) : "",
     lo ? (info.eng ? `<span class="fl-eng">${esc(info.eng)} engineered</span>` : "stock") : `<span class="fl-nofit">no fit recorded</span>`,
   ].filter(Boolean).join(" · ");
   return `<div class="cr-card fl-card${String(r.ship_id) === String(fleetState.sel) ? " cr-sel" : ""}${r.current ? " fl-current" : ""}" data-ship-id="${esc(r.ship_id)}" tabindex="0" role="button">
@@ -1867,7 +1917,7 @@ function renderFleetDetail(r, loadouts, s) {
     stat("Value", r.value != null ? esc(abbrevNum(r.value)) + ` <small>Cr</small>` : null),
     stat("Rebuy", info.rebuy != null ? esc(abbrevNum(info.rebuy)) + ` <small>Cr</small>` : null),
     stat("Jump range", info.jump ? esc(info.jump.toFixed(2)) + ` <small>ly</small>` : null),
-    stat("Cargo", info.cargo != null ? esc(info.cargo) + ` <small>t</small>` : null),
+    stat("Cargo", info.cargo ? esc(info.cargo) + ` <small>t</small>` : null),
     stat("Fuel", info.fuel != null ? esc(info.fuel) + ` <small>t</small>` : null),
     stat("Unladen", info.mass != null ? esc(Math.round(info.mass)) + ` <small>t</small>` : null),
     stat("Hull", info.hull != null ? esc(Math.round(info.hull * 100)) + `<small>%</small>` : null),
@@ -3833,12 +3883,13 @@ function colRenderPlans(rows) {
       <span class="col-actions">
         <button type="button" class="btn-link" data-col-open="${colEsc(r.system)}">Open</button>
         <button type="button" class="btn-link" data-col-export="${colEsc(r.system)}" title="Download this plan as a JSON file">Export</button>
+        ${r.sites ? `<button type="button" class="btn-link" data-col-raven="${colEsc(r.system)}" title="Put this plan into your Raven Colonial system">Raven Colonial</button>` : ""}
         <button type="button" class="btn-link" data-col-delete="${colEsc(r.system)}" title="Delete — it stays in history and can be restored">Delete</button>
       </span>
     </div>
     ${colBar(r.sites ? r.built / r.sites : 0)}
     <div class="bio-stats">
-      ${r.next ? `<span>Next: <b>${colEsc(r.next.facility_name)}</b>${r.next.body ? ` on ${colEsc(r.next.body)}` : ""}</span>` : `<span class="tag good">complete</span>`}
+      ${r.next ? `<span>Next: <b>${colEsc(r.next.facility_name)}</b>${r.next.body ? ` on ${colEsc(r.next.body)}` : ""}</span>` : r.sites ? `<span class="tag good">complete</span>` : `<span class="muted">Nothing planned yet</span>`}
       <span class="muted">${(r.remaining || 0).toLocaleString()} t to haul</span>
       <span class="muted">saved ${esc(tsShort(r.updated_at))} · ${esc(r.history)} earlier version${r.history === 1 ? "" : "s"}${r.snapshots ? ` · ${esc(r.snapshots)} snapshot${r.snapshots === 1 ? "" : "s"}` : ""}</span>
     </div>
@@ -3847,10 +3898,10 @@ function colRenderPlans(rows) {
       <h3>Saved plans</h3>
       <span class="col-actions">
         <a class="btn-link" href="/api/colonisation/plans/export" title="Every plan and its history in one file">Export all</a>
-        <label class="btn-link col-import" title="Load plans from an export file">Import… <input type="file" id="col-import-file" accept=".json,application/json" hidden></label>
+        <label class="btn-link col-import" title="Plans exported from Hunter, or a system downloaded from Raven Colonial">Import… <input type="file" id="col-import-file" accept=".json,application/json" hidden></label>
       </span>
     </div>
-    <p class="muted col-plans-note">Kept in <code>raxxla-hunter/userdata/</code> (git-ignored): every change saves the version it replaces, so generating, reordering, restoring and deleting can all be undone — open a plan and use <b>History</b>. The file is also backed up daily.</p>
+    <p class="muted col-plans-note">Import takes a Hunter export or a system file from <a href="https://ravencolonial.com" target="_blank" rel="noopener">Raven Colonial</a>. Every change can be undone: open a plan and use <b>History</b>.</p>
     ${live.length ? live.map(row).join("") : `<p class="muted">No plans yet — pick a system below, or Plan one from Candidates.</p>`}
     ${gone.length ? `<details class="col-deleted"><summary>Deleted plans (${gone.length})</summary>${gone.map((r) => `<div class="ms-detail-row">
         <span class="system">${colEsc(r.system)}</span> <span class="muted">${esc(r.sites)} sites · deleted ${esc(tsShort(r.deleted_at))}</span>
@@ -3866,6 +3917,7 @@ function colRenderPlans(rows) {
     a.click();
     URL.revokeObjectURL(a.href);
   }));
+  $$("#col-plans [data-col-raven]").forEach((b) => b.addEventListener("click", () => colRavenPanel(b)));
   $$("#col-plans [data-col-delete]").forEach((b) => b.addEventListener("click", async () => {
     if (!confirm(`Delete the plan for ${b.dataset.colDelete}? It's kept in history — Restore it from "Deleted plans".`)) return;
     await api(`/api/colonisation/plan/${encodeURIComponent(b.dataset.colDelete)}`, { method: "DELETE" });
@@ -3884,14 +3936,49 @@ function colRenderPlans(rows) {
     if (!f) return;
     let doc;
     try { doc = JSON.parse(await f.text()); } catch { alert("That file isn't JSON."); return; }
-    const systems = Object.keys(doc.plans || (doc.system ? { [doc.system]: 1 } : {}));
+    const raven = doc && doc.id64 != null && Array.isArray(doc.sites) && doc.name;
+    const systems = raven ? [doc.name] : Object.keys((doc && doc.plans) || (doc && doc.system ? { [doc.system]: 1 } : {}));
     if (!systems.length) { alert("That file has no colonisation plans in it."); return; }
-    if (!confirm(`Import ${systems.length} plan${systems.length === 1 ? "" : "s"} (${systems.join(", ")})? Any plan it replaces is kept in that system's history.`)) return;
+    if (!confirm(`Import ${systems.length} plan${systems.length === 1 ? "" : "s"} (${systems.join(", ")})${raven ? " from Raven Colonial" : ""}? Any plan it replaces is kept in that system's history.`)) return;
     try {
-      const r = await api("/api/colonisation/plans/import", colJson("POST", doc));
+      const res = await fetch("/api/colonisation/plans/import", colJson("POST", doc)), r = await res.json();
+      if (!res.ok) throw new Error(r.error);
+      if (r.unread.length) alert(`Left out, because no facility is chosen for them or they are being demolished: ${r.unread.join(", ")}.`);
       colFillPlanSystems();
       if (r.imported.length === 1) colOpenPlan(r.imported[0]);
     } catch (e) { alert(`Import failed: ${e.message}`); }
+  });
+}
+
+// Raven's file goes in and comes back with the plan in it (colonisation_raven.py).
+function colRavenPanel(btn) {
+  const system = btn.dataset.colRaven, card = btn.closest(".col-plan-card"), open = card.querySelector(".col-raven");
+  if (open) { open.remove(); return; }
+  const box = document.createElement("div");
+  box.className = "col-raven";
+  box.innerHTML = `<ol>
+      <li>Open <a href="https://ravencolonial.com/#sys=${encodeURIComponent(system)}" target="_blank" rel="noopener">${colEsc(system)} on Raven Colonial</a> and press <b>Download</b> on its system card.</li>
+      <li><label class="btn-link">Choose that file <input type="file" accept=".json,application/json" hidden></label> Hunter puts your plan in it and gives it back.</li>
+      <li>Press <b>Restore</b> there, choose the new file, look it over, then <b>Save</b>.</li>
+    </ol><p class="col-raven-said" role="status"></p>`;
+  card.append(box);
+  const said = box.querySelector(".col-raven-said");
+  box.querySelector("input").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      const res = await fetch(`/api/colonisation/plan/${encodeURIComponent(system)}/raven`, { method: "POST", headers: { "Content-Type": "application/json" }, body: await f.text() });
+      const r = await res.json();
+      if (!res.ok) throw new Error(r.error);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([r.text], { type: "application/json" }));
+      a.download = `raven-${system.replace(/[^\w-]+/g, "_")}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      said.innerHTML = `<b>Downloaded ${esc(a.download)}.</b> New: ${r.added} · Changed: ${r.changed} · Taken away: ${r.removed.length ? r.removed.map(colEsc).join(", ") : "none"}${
+        r.stay ? ` · Only on Raven, kept: ${r.stay}` : ""}${r.unplaced.length ? `<br><span class="warn-text">No body on Raven for: ${r.unplaced.map(colEsc).join(", ")}. Place them there.</span>` : ""}`;
+    } catch (err) { said.textContent = err.message; }
   });
 }
 
@@ -12737,97 +12824,6 @@ $("#sweep-here").addEventListener("click", async () => {
   hideCenterSearch();
   loadSweepTiers();
 });
-
-// --- upload coverage audit ---
-const coverageState = { rows: [], running: false };
-
-const COVERAGE_BADGE = {
-  ok: ["good", "on Spansh"],
-  partial: ["warn", "partial"],
-  missing: ["high", "missing"],
-  error: ["", "check failed"],
-};
-
-async function runCoverageAudit() {
-  if (coverageState.running) return;
-  coverageState.running = true;
-  coverageState.rows = [];
-  const btn = $("#coverage-run");
-  const prog = $("#coverage-progress");
-  btn.disabled = true;
-  const limit = 20;
-  let offset = 0;
-  let total = null;
-  try {
-    do {
-      prog.textContent = total != null ? `Checking Spansh… ${offset}/${total}` : "Starting…";
-      // Explicit "Run coverage audit" button — carries network intent.
-      const r = await api(`/api/coverage?offset=${offset}&limit=${limit}&fetch=1`);
-      total = r.total;
-      coverageState.rows.push(...r.systems);
-      renderCoverage();
-      offset += r.count;
-      if (r.done || r.count === 0) break;
-    } while (true);
-    prog.textContent = `Done — audited ${coverageState.rows.length} first-discovery systems.`;
-  } catch (e) {
-    prog.textContent = `Error: ${e.message}`;
-  } finally {
-    coverageState.running = false;
-    btn.disabled = false;
-  }
-}
-
-function renderCoverage() {
-  const rows = coverageState.rows;
-  const gapsOnly = $("#coverage-gaps-only").checked;
-  const counts = { ok: 0, partial: 0, missing: 0, error: 0 };
-  let bodiesMissing = 0;
-  rows.forEach((s) => {
-    counts[s.status] = (counts[s.status] || 0) + 1;
-    if (s.status === "missing") bodiesMissing += s.scanned;
-    else if (s.status === "partial") bodiesMissing += Math.max(0, s.scanned - (s.spansh_bodies || 0));
-  });
-  $("#coverage-summary").innerHTML = rows.length
-    ? `<div class="coverage-stats">
-         <span class="tag good">${esc(counts.ok)} on Spansh</span>
-         <span class="tag warn">${esc(counts.partial)} partial</span>
-         <span class="tag high">${esc(counts.missing)} missing</span>
-         ${counts.error ? `<span class="tag">${esc(counts.error)} check failed</span>` : ""}
-         <span class="muted">· ~${bodiesMissing.toLocaleString()} of your scanned bodies never reached Spansh</span>
-       </div>`
-    : "";
-
-  const shown = rows.filter((s) => !gapsOnly || s.status === "missing" || s.status === "partial");
-  const list = $("#coverage-list");
-  if (!rows.length) {
-    list.innerHTML = "";
-    return;
-  }
-  if (!shown.length) {
-    list.innerHTML = `<p class="muted" style="padding:0.6rem 0.8rem">No gaps in what's been checked — everything you scanned is on Spansh. 🎉</p>`;
-    return;
-  }
-  list.innerHTML = shown
-    .map((s) => {
-      const [cls, label] = COVERAGE_BADGE[s.status] || ["", s.status];
-      const dist = distLabel(s);
-      const detail = s.status === "ok"
-        ? `${esc(s.spansh_bodies)} bodies on Spansh`
-        : `you scanned <strong>${esc(s.scanned)}</strong> · Spansh has ${esc(s.spansh_bodies ?? "?")}`;
-      return `<div class="row coverage-row ${s.status === "missing" ? "row-missing" : ""}">
-        <span class="tag ${esc(cls)}">${esc(label)}</span>
-        <span class="system" data-system="${esc(s.name)}">${esc(s.name)}</span>
-        <span class="sweep-meta">${detail}</span>
-        <span class="muted coverage-dist">${esc(dist)}</span>
-      </div>`;
-    })
-    .join("");
-  wireSystemClicks();
-}
-
-$("#coverage-run").addEventListener("click", runCoverageAudit);
-$("#coverage-gaps-only").addEventListener("change", renderCoverage);
 
 // --- system info page ---
 let sysinfoState = { name: null, journal: null, online: null };

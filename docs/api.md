@@ -19,7 +19,7 @@ All routes served from `http://127.0.0.1:8765`. JSON unless noted.
 | GET | `/api/jumps` | All FSDJump / CarrierJump events |
 | GET | `/api/systems?limit=N` | Top-N ranked candidate systems |
 | GET | `/api/galaxy` | Full visited footprint (journal + recovered cache) with coords + score + `poi_kinds[]` (Canonn/GEC catalog badges) + `region` — powers the map |
-| GET | `/api/map-places` | Systems with something waiting: `{places[] {name, star_pos, region, pushes[], jobs[], missions[], orders[], faction}, missing[], asked, connected, site}`. `missing` has no known position; `asked` counts those EDSM didn't have either. No network |
+| GET | `/api/map-places` | Systems with something waiting: `{places[] {name, star_pos, region, pushes[], jobs[], open[], missions[], orders[], faction}, missing[], asked, hidden_jobs, connected, site}`. `open` are jobs you could take; `hidden_jobs` counts open ones whose system Lighthouse doesn't give out. `missing` has no known position; `asked` counts those EDSM didn't have either. No network |
 | POST | `/api/map-places/find` | Asks EDSM where the `missing` ones are, 50 to a request, and returns the same as above |
 | GET | `/api/system/<name>` | Full per-system record + **`channels`** (three independent scores: `exploration.{value,notes}` · `notable.{score,findings[]}` from rarity_detectors · `anomaly.{score,flags[]}` Raxxla-relevant — never blended). Bodies (per-body `was_discovered`/`was_mapped`/`mapped`/`footfall`/`landable`, physical `atmosphere`/`volcanism`/`gravity`/`temperature`/`surface_pressure`/`mass_em`/`radius`, `rings[]`, `biological_count`/`geological_count`, `geological_signals` (specific type per name, from `CodexEntry` — count only until then), `genera_present` (also carries the biological Brain Tree/Crystalline Shards/Bark Mound/Amphora Plant harvest genera — see `body_features.py`), `materials[]` (`{name, percent, grade}`, exact from the `Scan` event's own `Materials[]`, no DSS/landing needed), `other_signals` (Thargoid/Guardian/Human/hotspot surface signals from `FSSBodySignals`/`SAASignalsFound`), **orbital geometry** (`semi_major`/`orbital_period`/`eccentricity`/`mean_anomaly`/`periapsis`/`parents` — for the orrery), `organic`), scans, **classified+deduped `signals` + `signal_summary`** (each signal: first sighting `timestamp`, latest `last_seen`, `times_seen`; carriers add `my_carrier`, `carrier_of` (the commander linked to it in Contacts), `carrier_tracked` and `my_squadron`), `notables` (`thargoid`/`guardian`/`phenomena` flags + mineral `hotspots[]`), codex, `investigated_uss`, `alien_materials`, `surface_pois` (landed non-human/Guardian/phenomena sites with `body`/`lat`/`lon`/`label`/`kind`/`timestamp`/`last_seen`), barycentres, `first_discovery`, bio totals, **`canonn_sites[]`** (community-catalogued POIs: `{kind, label, body, detail, url, category, region, gec_id, stars, votes, rare}` — `category`/`region`/`gec_id`/`stars`/`votes`/`rare` populated only for `kind: "scenic"` GEC sites) |
 | GET | `/api/system/<name>/globe` | Planets with something to pin ([body_globe.py](../body_globe.py)): `bodies[]`, each with `name`, `type`, `radius_m`, `atmosphere`, `gravity_g`, `temperature_k`, `locations`, `deposits[]` (`uid`, `lat`, `lon`, `outline`, `rigs[]`, `tons`) and `landings[]` (`lat`, `lon`, `near`, `bio[]`, `times`, `first`, `last`). **404** for a system you haven't visited |
@@ -182,12 +182,6 @@ Builds a flyable route over **our own** systems (not external exports). Greedy n
 | GET | `/api/edsm/system/<name>` | EDSM `{info, bodies}` for one system, disk-cached; `?refresh=1` refetches |
 | GET | `/api/spansh/system/<name>` | Spansh cross-reference: system summary, per-body **signals + genuses + scan/mapping values + rings/ring_classes + atmosphere/gravity/temperature**, EDSM discovery join (`my_discoveries`, per-body `mine`/`discovered_by`), body coverage. Disk-cached; `?refresh=1` refetches |
 
-## Coverage audit
-
-| Method | Path | Returns |
-|---|---|---|
-| GET | `/api/coverage?offset=<n>&limit=<1..50>` | One batch of your first-discovery systems vs Spansh holdings: `{total, offset, count, done, systems:[{name, scanned, honk, spansh_bodies, status}]}` where status ∈ `ok`/`partial`/`missing`/`error` |
-
 ## Network audit
 
 | Method | Path | Returns |
@@ -204,7 +198,8 @@ See [lighthouse.md](lighthouse.md). The POSTs need the `X-Raxxla-Control: 1` hea
 | GET | `/api/lighthouse/survey/<order>?notes=1&deposits=1` | Exactly what Send would send (local, no network) |
 | GET | `/api/lighthouse/bonds/<job>?at=<time>&at=…` | Exactly what Send would send for a job, with those cash-ins (local, no network) |
 | GET | `/api/lighthouse/faction` | Exactly what Send would send for your squad's faction (local, no network) |
-| POST | `/api/lighthouse/<connect\|disconnect\|check\|send\|bonds\|faction\|auto>` | One request to raxxla.app each. `connect` takes `{code}`, `send` takes `{order, notes, deposits}`, `bonds` takes `{job, cash_ins[]}`, `auto` takes `{on}` and asks the site nothing itself |
+| POST | `/api/lighthouse/<connect\|disconnect\|picture\|check\|send\|bonds\|faction\|auto>` | One request to raxxla.app each. `connect` takes `{code}`, `send` takes `{order, notes, deposits}`, `bonds` takes `{job, cash_ins[]}`, `auto` takes `{on}` and asks the site nothing itself |
+| POST, DELETE | `/api/avatar` | Your picture: POST its bytes (PNG, JPG or WebP), or DELETE it. `GET /avatar.png` shows it |
 
 ## Mining sessions
 
@@ -427,8 +422,11 @@ is the *cheapest* price seen when buying and the *dearest* when selling.
 - Plans live in `userdata/colonisation_plans.json` (git-ignored; copied once from `cache/`), with every
   replaced version in `userdata/colonisation_plans_history.json` and a daily copy in `userdata/backups/`.
   `GET /api/colonisation/plans` lists them with progress (and deleted ones); `/plans/export` downloads
-  everything; `POST /plans/import` brings an export back (replaced plans go to history first);
+  everything; `POST /plans/import` brings an export back, or a system file from Raven Colonial (`unread` names
+  the sites left out) (replaced plans go to history first);
   `GET /plan/<system>/history`, `POST /plan/<system>/snapshot {label}`, `POST /plan/<system>/restore {id}`.
+  `POST /plan/<system>/raven` takes that system's Raven Colonial file and answers with the plan in it: `{text, added,
+  changed, stay, removed[], unplaced[]}`. It saves nothing.
   A plan carries
   `slots: {body: {orbital, surface}}` — real slot counts — and `slot_totals: {orbital, surface}`,
   the system totals from the game, shared out over bodies without their own counts.

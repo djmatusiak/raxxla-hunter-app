@@ -176,7 +176,7 @@ _SLOT_PREFIX_CATEGORIES = (
     # Newer hulls' dedicated slots; the outfitting screen lists these
     # with the optional internals.
     ("Military", "Optional internal"), ("Cargo", "Optional internal"),
-    ("FighterBay", "Optional internal"), ("PlanetaryApproachSuite", "Optional internal"),
+    ("FighterBay", "Optional internal"), ("Passenger", "Optional internal"), ("PlanetaryApproachSuite", "Optional internal"),
 )
 
 
@@ -199,14 +199,14 @@ def module_slot_category(slot: str | None) -> str:
 # meaning of their own ("Slot04_Size5") — Coriolis/EDSY number them plainly
 # per category instead ("Optional internal 4"), and the module's own name
 # already carries its size, so the "_SizeN" half of the raw key is redundant.
-_NUMBERED_SLOT_RE = re.compile(r"^(TinyHardpoint|SmallHardpoint|MediumHardpoint|LargeHardpoint|HugeHardpoint|Slot|Military|Cargo|FighterBay)(\d+)")
+_NUMBERED_SLOT_RE = re.compile(r"^(TinyHardpoint|SmallHardpoint|MediumHardpoint|LargeHardpoint|HugeHardpoint|Slot|Military|Cargo|FighterBay|Passenger)(\d+)")
 _NUMBERED_SLOT_LABELS = {
     # Hardpoints are numbered per size, so they're labelled by size the way the
     # outfitting screen groups them (L/M/S) — "Hardpoint 1" repeated per size
     # read as duplicates.
     "TinyHardpoint": "Utility", "SmallHardpoint": "Small", "MediumHardpoint": "Medium",
     "LargeHardpoint": "Large", "HugeHardpoint": "Huge", "Slot": "Optional internal",
-    "Military": "Military", "Cargo": "Cargo", "FighterBay": "Vessel bay",
+    "Military": "Military", "Cargo": "Cargo", "FighterBay": "Vessel bay", "Passenger": "Cabin",
 }
 _NAMED_SLOT_LABELS = {"PlanetaryApproachSuite": "Approach suite"}
 

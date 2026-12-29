@@ -32,7 +32,7 @@ offers the update, and everything outside Lighthouse goes on working. The oldest
 | action | sends | gets |
 |---|---|---|
 | `connect` | `code`, `commander`, `label` (this computer's name) | `{key, commander}` |
-| `orders` | `key`, `commander` | `{orders: [{id, for, who, system, needs[], note, sent_at, in_contract}], jobs: [{id, ref, title, system, side, target, posted_at, war_from, closed_at, rate, rates {any} or {ship, foot}, station, used[], progress {mine, approved, all, goal}}], faction: {squad, name, power, seen: {system: when}}, pushes: [{id, system, title, note, ends_on, started_by, pilots, joined, posts}], chat: {all, staff, talks}}` |
+| `orders` | `key`, `commander` | `{orders: [{id, for, who, system, needs[], note, sent_at, in_contract}], jobs: [{id, ref, title, system, side, target, posted_at, war_from, closed_at, rate, rates {any} or {ship, foot}, station, used[], progress {mine, approved, all, goal}}], faction: {squad, name, power, seen: {system: when}}, pushes: [{id, system, title, note, ends_on, started_by, pilots, joined, posts}], chat: {all, staff, talks}, board: {jobs: [{id, ref, title, system, side, target, station, ends_on, joined, work: [{kind, item, rate}]}], hidden}}` |
 | `send` | `key`, `commander`, `order`, `data` | `{sent_at}` |
 | `bonds` | `key`, `commander`, `job`, `data` | `{sent_at}` |
 | `faction` | `key`, `commander`, `data` | `{sent_at}` |
@@ -42,6 +42,9 @@ offers the update, and everything outside Lighthouse goes on working. The oldest
 
 `for` is `squad`. Orders with any other value are left out, so Lighthouse can add kinds without breaking this version.
 `needs` holds any of `scan`, `map`, `life`, `rings`.
+
+`board` is for the galaxy map: jobs the commander is on (`joined`) and open jobs of their own squad or that it is hired for. `hidden` counts
+the other open jobs, whose system only the pilots let in may know.
 
 In `pushes`, only the open ones: `pilots` is how many are in, `posts` how many messages its thread has, and `ends_on` a date or null. The thread
 itself stays on the website. A push another squad shared with yours is in the list too, with that squad's name behind `started_by`.

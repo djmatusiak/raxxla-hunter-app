@@ -464,6 +464,22 @@ class TestLighthouse(unittest.TestCase):
                 self.assertEqual(self.post(client, "join", {"push": "p-1", "in": True}, {})[0], 403)
             self.assertEqual(sent, [])
 
+    def test_the_job_board(self):
+        job = {"id": "b-1", "ref": "J-1", "title": "Haul", "system": "Test System", "side": "", "target": "", "station": "", "ends_on": "2026-12-31",
+               "joined": False, "work": [{"kind": "haul", "item": "Steel", "rate": 5000}]}
+        kept = lambda: lighthouse.load()["board"]
+        with isolated_app(model()) as (client, _):
+            self.linked(client, ORDER)
+            self.assertEqual(kept(), {"jobs": [], "hidden": 0}, "an older Lighthouse has none")
+            odd = {**job, "id": "b-2", "ends_on": 5, "joined": "yes", "work": [{"kind": "haul", "rate": "lots"}, "?"]}
+            with Site({"orders": [], "board": {"jobs": [{**job, "new": 1}, odd, {"id": "b-3"}, "?"], "hidden": 2}}):
+                self.post(client, "check")
+            self.assertEqual(kept(), {"jobs": [job, {**odd, "ends_on": None, "joined": False, "work": []}], "hidden": 2})
+            for wrong in ("?", {"jobs": 4, "hidden": "many"}, {"hidden": -1}):
+                with Site({"orders": [], "board": wrong}):
+                    self.post(client, "check")
+                self.assertEqual(kept(), {"jobs": [], "hidden": 0})
+
     def test_chat_is_only_numbers(self):
         shown = lambda: client.get("/api/lighthouse").get_json()["chat"]
         with isolated_app(model()) as (client, _):

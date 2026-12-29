@@ -1,5 +1,5 @@
 """What's waiting for you out there, system by system, for the Galaxy Map: your squad's
-faction, survey requests and pushes, the jobs you're flying, and your open missions.
+faction, survey requests and pushes, the jobs you're flying or could take, and your open missions.
 
 Lighthouse and the game give a system's name, never where it is. Your journals know the ones
 you've been to. For the rest you can ask EDSM, with one press on the map, and the answer is
@@ -23,20 +23,26 @@ def _known(store: Path) -> dict:
 
 
 def gather(link: dict, missions: list[dict], locate, store: Path) -> dict:
-    """{"places": [...], "missing": [names], "asked": how many of those EDSM didn't have}.
+    """{"places": [...], "missing": [names], "asked": how many of those EDSM didn't have,
+    "hidden_jobs": how many more jobs are open whose system Lighthouse keeps to itself}.
     `locate` gives a position from your journals, or None."""
     places: dict[str, dict] = {}
 
     def at(name: str) -> dict:
-        return places.setdefault(name.casefold(), {"name": name, "pushes": [], "orders": [], "jobs": [], "missions": [], "faction": None})
+        return places.setdefault(name.casefold(), {"name": name, "pushes": [], "orders": [], "jobs": [], "open": [], "missions": [], "faction": None})
 
     for m in missions:
         name = (m.get("go") or {}).get("system")
         if name and not m.get("expired"):
             at(name)["missions"].append({k: m.get(k) for k in ("mission_id", "name", "category", "ready", "expiry", "reward", "faction")}
                                         | {"station": m["go"].get("station") or m["go"].get("settlement")})
+    board = link.get("board") or {}
+    for j in board.get("jobs", []):
+        at(j["system"])["jobs" if j["joined"] else "open"].append({k: j.get(k) for k in ("id", "ref", "title", "side", "target", "station", "work", "ends_on")})
+    # A Lighthouse without a board only tells of the faction jobs you're on.
+    told = {j["id"] for j in board.get("jobs", [])}
     for j in link.get("jobs", []):
-        if not j.get("closed_at"):
+        if not j.get("closed_at") and j["id"] not in told:
             at(j["system"])["jobs"].append({k: j.get(k) for k in ("id", "ref", "title", "side", "target", "station", "rates")})
     for p in link.get("pushes", []):
         at(p["system"])["pushes"].append({k: p.get(k) for k in ("id", "title", "note", "ends_on", "pilots", "joined")})
@@ -54,7 +60,7 @@ def gather(link: dict, missions: list[dict], locate, store: Path) -> dict:
         else:
             missing.append(place["name"])
             asked += low in known
-    return {"places": out, "missing": sorted(missing, key=str.casefold), "asked": asked}
+    return {"places": out, "missing": sorted(missing, key=str.casefold), "asked": asked, "hidden_jobs": board.get("hidden", 0)}
 
 
 def look_up(names: list[str], store: Path, timeout: float) -> None:

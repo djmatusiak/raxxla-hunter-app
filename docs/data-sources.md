@@ -44,14 +44,12 @@ name (case-insensitive) to flag bodies you first-logged (`★ yours`, `my_discov
 ## 3. Spansh (on demand, cached indefinitely)
 
 - **`/api/systems/search`** (POST, ≤500/page) — bulk, spatial. Returns `updated_at` (freshness),
-  `body_count` (honk total), a `bodies` list with per-body **scan/mapping values**. Used by the sweep
-  and coverage audit.
+  `body_count` (honk total), a `bodies` list with per-body **scan/mapping values**. Used by the sweep.
 - **`/api/dump/<id64>`** — full system: per-body **signals** (`$SAA_SignalType_Biological;` etc.) and
   **genuses**. Used by the system modal + System Info.
 
 Spansh ingests **live EDDN only** — no journal backfill, no per-commander upload. So anything explored
-with no live uploader running is **missing from Spansh** even though EDSM has it. This is the gap the
-[Upload Coverage](features.md#upload-coverage) tab audits.
+with no live uploader running is **missing from Spansh** even though EDSM has it.
 
 > **Barycentres:** the Spansh *dump* lists invisible mass-centre points of multi-star systems as
 > "bodies"; the *search* API and the game's honk do not. The code filters `type == "Barycentre"` so

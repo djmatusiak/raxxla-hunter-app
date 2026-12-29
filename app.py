@@ -82,6 +82,7 @@ import combat_scoring
 import combat_sessions
 import combat_contacts
 import crime_scoring
+import avatar
 import colonisation_scoring
 import colonisation_architect
 import colonisation_data
@@ -90,6 +91,7 @@ import colonisation_model
 import colonisation_layout
 import colonisation_markets
 import colonisation_plans
+import colonisation_raven
 import colonisation_stock
 import suit_events
 import trading_scoring
@@ -376,16 +378,29 @@ def index():
 
 
 @app.route("/avatar.png")
-def avatar():
-    """Optional per-install commander portrait, dropped in the library folder —
-    same "just a file that may not be there" treatment as config.toml. A 404
-    here is the frontend's cue to fall back to a plain initial. Read whole
-    (it's a small image) rather than streamed, so there's no lingering
-    file handle for the test client's route sweep to warn about."""
-    path = CFG.library_dir / "avatar.png"
-    if not path.exists():
-        return jsonify({"error": "no avatar.png"}), 404
-    return Response(path.read_bytes(), mimetype="image/png")
+def api_avatar_picture():
+    """The commander's picture (avatar.py). A 404 is the page's cue to show an initial."""
+    found = avatar.load()
+    if not found:
+        return jsonify({"error": "no picture"}), 404
+    return Response(found[0], mimetype=found[1], headers={"Cache-Control": "no-cache"})
+
+
+@app.route("/api/avatar", methods=["POST", "DELETE"])
+def api_avatar():
+    """POST the bytes of a picture to use it, or DELETE to go back to an initial."""
+    if denial := _control_denial():
+        return jsonify({"error": denial}), 403
+    if request.method == "DELETE":
+        avatar.remove()
+        return jsonify({"ok": True})
+    if (request.content_length or 0) > avatar.MAX_BYTES:
+        return jsonify({"error": "That picture is too big."}), 413
+    try:
+        avatar.save(request.get_data())
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"ok": True})
 
 
 def _bump_state():
@@ -912,7 +927,7 @@ def lighthouse_profile():
 @app.route("/api/lighthouse/<action>", methods=["POST"])
 def lighthouse_action(action):
     """connect {code}, disconnect, check, send {order, notes, deposits}, bonds {job, cash_ins},
-    faction, join {push, in}, auto {on}, or profile {location, carrier_location}. Each is one press of a button on the Lighthouse page and at most one request to the site."""
+    faction, join {push, in}, auto {on}, picture (takes yours from your profile there), or profile {location, carrier_location}. Each is one press of a button on the Lighthouse page and at most one request to the site."""
     if denial := _control_denial():
         return jsonify({"error": denial}), 403
     d = data()
@@ -943,6 +958,8 @@ def lighthouse_action(action):
         elif action == "auto":
             lighthouse.set_auto(body.get("on") is True)
             _lighthouse_auto.rest_until = 0.0
+        elif action == "picture":
+            avatar.save(lighthouse.picture(commander))
         elif action == "profile":
             lighthouse.send_profile(commander, lighthouse.profile(
                 d, location=body.get("location") is True, carrier_location=body.get("carrier_location") is True))
@@ -1686,8 +1703,7 @@ def _refresh_cached_edsm_bodies(name: str) -> None:
 
 
 def _refresh_cached_spansh(name: str) -> None:
-    """The search record, plus the full dump only if you already had it (a
-    coverage audit caches searches alone; don't pull a dump for each)."""
+    """The search record, plus the full dump only if you already had it."""
     match = spansh_search_by_name(name, f"spanshsearch__{_safe_cache_key(name)}", force=True)
     sid = match.get("id64") if isinstance(match, dict) else None
     if sid is not None and (CACHE_DIR / f"spanshdump__{sid}.json").exists():
@@ -1949,93 +1965,6 @@ def spansh_system(name: str, force: bool = False, allow_fetch: bool = True) -> d
 def api_spansh_system(name):
     allow, force = _network_intent()
     return jsonify(spansh_system(name, force=force, allow_fetch=allow))
-
-
-def _unique_scanned_count(rec: dict) -> int:
-    """How many distinct bodies you personally detail-scanned (deduped)."""
-    seen = set()
-    for b in rec.get("scanned_bodies", []):
-        k = b.get("body_id")
-        if k is None:
-            k = b.get("body_name")
-        if k is not None:
-            seen.add(k)
-    return len(seen)
-
-
-def _coverage_candidates(d: dict) -> list:
-    """Your first-discovery systems that carry body scans — the ones whose
-    upload to Spansh actually matters. Sorted nearest-Sol first, stable."""
-    cands = []
-    for name, rec in d["systems"].items():
-        if rec.get("first_discovery") is True:
-            scanned = _unique_scanned_count(rec)
-            if scanned > 0:
-                cands.append((name, rec, scanned))
-    cands.sort(key=lambda t: (t[1].get("dist_from_sol") or 9e9, t[0]))
-    return cands
-
-
-@app.route("/api/coverage")
-def api_coverage():
-    """Audit a batch of your first-discoveries against Spansh's holdings.
-
-    One Spansh call per system (cached 24h). Batched via offset/limit so the
-    client can page through with a progress bar rather than one huge request.
-    """
-    try:
-        offset = int(request.args.get("offset", "0"))
-        limit = int(request.args.get("limit", "20"))
-    except ValueError:
-        return jsonify({"error": "offset and limit must be integers"}), 400
-    limit = max(1, min(limit, 50))
-
-    cands = _coverage_candidates(data())
-    total = len(cands)
-    batch = cands[offset:offset + limit]
-
-    # The audit is a Spansh round-trip per system, so it is strictly opt-in.
-    # Without ?fetch=1 it reports only what is already cached and marks the rest
-    # "unchecked" — so a stray call (or a page reload) can never spend 50 calls.
-    allow, force = _network_intent()
-
-    rows = []
-    for name, rec, scanned in batch:
-        key = _safe_cache_key(name)
-        match = spansh_search_by_name(name, f"spanshsearch__{key}",
-                                      force=force, allow_fetch=allow)
-        if match is None and not allow:
-            status, spansh_bodies = "unchecked", None
-        elif isinstance(match, dict) and match.get("error"):
-            status, spansh_bodies = "error", None
-        elif not match or match.get("id64") is None:
-            status, spansh_bodies = "missing", 0
-        else:
-            spansh_bodies = len(match.get("bodies") or [])
-            if spansh_bodies == 0:
-                status = "missing"
-            elif spansh_bodies < scanned:
-                status = "partial"
-            else:
-                status = "ok"
-        rows.append({
-            "name": name,
-            "dist_from_sol": rec.get("dist_from_sol"),
-            "star_pos": rec.get("star_pos"),
-            "scanned": scanned,
-            "honk": rec.get("body_count"),
-            "spansh_bodies": spansh_bodies,
-            "status": status,
-        })
-
-    return jsonify({
-        "total": total,
-        "offset": offset,
-        "limit": limit,
-        "count": len(batch),
-        "done": offset + len(batch) >= total,
-        "systems": rows,
-    })
 
 
 @app.route("/api/biology/where")
@@ -3488,14 +3417,39 @@ def api_colonisation_plans_export():
 
 @app.route("/api/colonisation/plans/import", methods=["POST"])
 def api_colonisation_plans_import():
-    """Bring plans in from an export file (all plans, or one). Any plan it
+    """Bring plans in from an export file (all plans, or one), or a system's file from
+    Raven Colonial. `unread` names what in that had no facility chosen. Any plan it
     replaces is kept in that system's history first."""
     try:
-        done = colonisation_plans.import_plans(request.get_json(force=True) or {},
-                                               set(colonisation_data.by_id()))
+        doc, known, unread = request.get_json(force=True) or {}, set(colonisation_data.by_id()), []
+        if colonisation_raven.is_file(doc):
+            system = _col_system_name(doc["name"])
+            raw, unread = colonisation_raven.read(doc, colonisation_plans.get(system))
+            colonisation_plans.put(system, colonisation_plans.clean(system, raw, known), reason="Raven Colonial import")
+            done = [system]
+        else:
+            done = colonisation_plans.import_plans(doc, known)
     except (ValueError, AttributeError, TypeError) as e:
         return jsonify({"error": str(e) or "not a plan export"}), 400
-    return jsonify({"imported": done})
+    return jsonify({"imported": done, "unread": unread})
+
+
+@app.route("/api/colonisation/plan/<path:system>/raven", methods=["POST"])
+def api_colonisation_plan_raven(system):
+    """Body: the file Raven Colonial's Download gave for this system. Answers with the same
+    file with the plan in it, as text for Raven's Restore, and what changed. Saves nothing."""
+    system = _col_system_name(system)
+    plan = colonisation_plans.get(system)
+    if not plan or not plan.get("sites"):
+        return jsonify({"error": "There is nothing in this plan yet."}), 404
+    try:
+        # From the text itself: a system's id is too big a number for a browser to keep exact.
+        doc = json.loads(request.get_data(as_text=True))
+        names = {k: f["name"] for k, f in colonisation_data.by_id().items()}
+        doc, changes = colonisation_raven.merge(system, plan, doc, names)
+    except ValueError as e:
+        return jsonify({"error": "That file isn't JSON." if isinstance(e, json.JSONDecodeError) else str(e)}), 400
+    return jsonify({**changes, "text": json.dumps(doc, indent=1, ensure_ascii=False)})
 
 
 @app.route("/api/colonisation/plan/<path:system>/history")

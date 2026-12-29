@@ -45,7 +45,7 @@ _provider_locks: dict[str, threading.Lock] = {}
 _locks_lock = threading.Lock()
 
 # When a provider says "too many requests", every call to it is refused locally
-# until this time, so a long loop (coverage audit, sweep) can't keep hammering.
+# until this time, so a long loop (a sweep) can't keep hammering.
 _COOLDOWN_DEFAULT = 60
 _COOLDOWN_MAX = 3600
 _cooldown_until: dict[str, float] = {}

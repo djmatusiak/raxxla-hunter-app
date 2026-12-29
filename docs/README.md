@@ -4,8 +4,7 @@ A local Flask dashboard that mines your Elite Dangerous journals for **Raxxla / 
 candidates and turns exploration into a deterministic search: it scores visited systems against
 in-fiction breadcrumbs, plans shell-by-shell sweeps, tracks saved Spansh routes, flags notable
 bodies (ELW / water / ammonia / terraformable / bio / notable stars), cross-references EDSM &
-Spansh, flags your own first-discoveries, and audits whether your data actually reached the
-community databases. It updates **live as you fly** — the sweep and routes re-cross-reference your
+Spansh, and flags your own first-discoveries. It updates **live as you fly** — the sweep and routes re-cross-reference your
 journals on every jump without any new network call.
 
 Runs entirely on `localhost`, reads journals straight from the Steam/Proton prefix.
@@ -63,7 +62,7 @@ trusted so GNOME/Cinnamon will launch it. The entry runs `raxxla-launcher.sh`, n
 The dashboard updates live as you fly (Server-Sent Events on journal change) — Lighthouse, Collection, Anomalies,
 Candidates, Biology, Spiral Sweep, Routes, Carrier, and System Info all re-render on each new journal event.
 Sweep/Routes/System Info do so **without any new network call** (they re-cross-reference cached +
-local data); only explicit actions (Build sweep, Pull EDSM & Spansh, Run coverage audit) reach out.
+local data); only explicit actions (Build sweep, Pull EDSM & Spansh) reach out.
 
 Drop Spansh plotter or **fleet-carrier** `.json` exports into the library's `routes/` (or use **Import** on the
 tab) and they appear under the **Routes** tab.

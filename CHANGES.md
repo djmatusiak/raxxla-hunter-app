@@ -2,6 +2,15 @@
 
 Shown in Hunter when it offers an update, so write each line for the people who use it.
 
+## 0.13.0
+
+- The Galaxy Map shows your squad's open jobs, with the pay and a link to each. It also says how many other jobs are open.
+- The Galaxy Map opens where you are.
+- Colony plans work with Raven Colonial. Import takes the file you download there, and each plan has a button that puts it into that file for you to restore.
+- Set your picture on the Commander page: click it, then choose a file or use the one from your Lighthouse profile.
+- Fleet is easier to read: the same modules share a line, cabins sit with the optional ones, and the gaps between the lists are gone.
+- The upload coverage audit is gone from Settings.
+
 ## 0.12.0
 
 - A new Galaxy Map that flies like the one in the game: you move along a level plane, and picking a system centers it and zooms in.

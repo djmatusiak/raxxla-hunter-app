@@ -212,7 +212,7 @@ def clean(system: str, raw: dict, known_facilities: set[str]) -> dict:
         if status not in STATUSES:
             raise ValueError(f"site {i}: bad status {status!r}")
         out.append({
-            "uid": str(s.get("uid") or f"s{i}")[:24],
+            "uid": str(s.get("uid") or f"s{i}")[:64],
             "facility": fac,
             "body": (str(s["body"])[:120] if s.get("body") else None),
             "status": status,

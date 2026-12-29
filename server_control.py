@@ -107,7 +107,7 @@ def request_denial(request, host: str) -> str | None:
     tests) send neither and are unaffected.
 
     **Cross-site API reads.** Another page can't *see* an /api/ answer, but the
-    request still runs: an <img> pointed at /api/coverage?refresh=1 would spend
+    request still runs: an <img> pointed at /api/spansh/system/Sol?refresh=1 would spend
     your EDSM/Spansh calls. So /api/ refuses other sites for every method. Plain
     pages stay reachable, so a link or bookmark to the app still works.
     """

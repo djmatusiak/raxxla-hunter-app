@@ -10,7 +10,7 @@ Vanilla-JS frontend + Flask backend, no build step. Runs on `localhost:8765`.
 | [check_deps.py](../check_deps.py) | Pre-flight check run by `run.sh`/`run.bat` **before** `app.py` even starts — `app.py` imports Flask at module scope, so a missing dependency there is a raw traceback instead of a fix. Checks Python 3.11+ and everything in `requirements.txt`; if something's missing and stdin is a real terminal, offers to `pip install` it, otherwise (the desktop-shortcut launcher runs the server minimized, output piped to a log) prints the fix and exits rather than blocking forever on an invisible prompt. Stdlib only — it can't assume the thing it's checking for exists. `raxxla-launcher.sh` runs it **before ever touching Flask**, for the same reason twice over: if Flask itself is what's missing, `standby.py` (also Flask) can't come up to report that — so the launcher renders `static/preflight-error.html` (the missing-package message baked into a copy of the standby page's own styling) and opens that file directly instead of a dead `http://` tab |
 | [net_gateway.py](../net_gateway.py) | The **only** module allowed to call `urllib.request.urlopen` for a live provider — app.py/sweep.py/canonn_codex.py all route through its `fetch`/`fetch_json` instead of opening a socket themselves. Owns per-provider throttling (a floor under whatever pacing a call site already does, not a replacement) and a 200-entry audit log of every attempt, success or failure (`/api/net-audit`). Deliberately **no** in-flight request coalescing — two simultaneous identical requests are a rare accident on a single-commander local server, and de-duplication is a concurrency-bug risk out of proportion to the benefit. Cache-read and allow-fetch/cache-only decisions are unchanged and still live at each call site — this module only owns the wire |
 | [dashboard.py](../dashboard.py) | The collection ledger behind the Collection tab. Cards **expand in place** into their own rows (`/api/dashboard/<key>`) rather than navigating to a tab — several categories (green gas giants, first discoveries) exist nowhere else, so linking to "the nearest plausible tab" showed data the card never promised. A card's headline and its row list are computed from the same denominator and are asserted equal. One card per category: `have / of`, plus the nearest thing you haven't got. **Denominators are classified `complete` / `reported` / `none`.** A community catalogue only records what somebody submitted — years of finds were never uploaded, and that data exists only inside Frontier — so "0 of 65 green gas giants" means 65 were *reported*, not that 65 exist. A percentage is computed only for genuinely finite sets (biology species, lore systems); a reported floor renders "of N reported" with no bar; a category with no denominator at all reports `total=None` rather than inventing one, which is why the codex shows a count and regions and never a fake percentage. "Nearest" prefers true 3D distance from your position and falls back to Sol-distance, reporting which it used |
-| [app.py](../app.py) | Flask backend: routes, SSE watcher, EDSM + Spansh proxies with disk cache, discovery joins, coverage audit |
+| [app.py](../app.py) | Flask backend: routes, SSE watcher, EDSM + Spansh proxies with disk cache, discovery joins |
 | — Carrier tracking | `CarrierLocation` fires for **every** carrier you can see, not just yours — in a squadron, your own and the squadron's report seconds apart. Position is matched on identity (`CarrierID` from `CarrierStats`, which is only emitted for the carrier you own; `CarrierType != SquadronCarrier` for events before the first one), never on recency |
 | — Ring dimensions | `parse_rings` captures `InnerRad`/`OuterRad`/`MassMT` and a derived `width` (metres). It dropped all three for a long time, which is what made EDAstro's **Wide Ring** uncomputable — the journal supplies them on every ringed Scan (648 entries in a real save, none missing) |
 | — Geological signals vs. harvestable organisms | Two different channels, easy to conflate. `geological_count` (FSS/DSS `Signals[]`) is a bare count — no type, unlike biology's `Genuses[]`. The specific type (Fumarole, Gas Vent, Lagrange Cloud) only appears once a `CodexEntry` fires from surface proximity, filed under `SubCategory_Localised == "Geology and anomalies"` and attributed to `geological_signals[body_id]` via the event's own `BodyID` — confirmed live to be the actual body, unlike the green-giant codex fire whose `BodyID` is always 0. Brain Tree / Crystalline Shards / Bark Mound / Amphora Plant are a **separate, biological** thing — Fungal Life genera read off `genera_present`, not this channel; see `harvestable_genus`/`is_g5_genus`. An earlier version of this file gated the G5 flag behind `SubCategory_Localised == "Geology and anomalies"`, which would never have fired for a real Brain Tree (its HUD category is Biology) |
@@ -117,10 +117,9 @@ Journal.*.log ──► parser.parse_all() ──► in-memory model ──► /
   when something did.
   Spiral Sweep, Routes, and System Info **do** live-refresh as you fly — but **without new network
   calls**: Sweep re-runs against its *already-cached* sphere (`cached_only=1`, silently skips on a
-  cache miss), while Routes and System Info are pure-local reads. Only Upload Coverage stays fully
-  manual (it's a fresh Spansh round-trip per system).
+  cache miss), while Routes and System Info are pure-local reads.
 - **External enrichment:** EDSM and Spansh are only hit on an explicit action — **Build sweep**,
-  **Pull online data**, **Survey** (boxel), or **Run coverage audit** — each cached on disk
+  **Pull online data** or **Survey** (boxel) — each cached on disk
   indefinitely. The distinction that matters is *network calls*, not re-rendering: live refresh
   re-cross-references journal data against cache, never the wire. **Opening a system modal does
   not fetch** — it renders whatever is cached and offers a *Pull online data* button. (It used to
@@ -145,7 +144,6 @@ Key client state:
 - `canonState` — Canon Codex category + found/missing filter + cached codex payload
 - `GalaxyMap` / `GalaxyMath` ([galaxy.js](../static/galaxy.js)) — the galaxy map, and its sums, which a test runs on their own
 - `sysinfoState` — selected system's journal + online data (merged by body name)
-- `coverageState` — accumulated audit rows
 - SSE `EventSource` on `/api/events` drives the live dot + auto-refresh, gated on `liveVersion`
 - `store` — thin `localStorage` wrapper (`rh_*` keys) persisting active tab, sweep params/filter/sort,
   selected route/filter across reloads
@@ -212,6 +210,7 @@ planner.py        Route builder: nearest-neighbour tour + min-bottleneck corrido
 boxel.py          Boxel explorer: cube roster + virgin systems + neighbour grid
 canon.py          The Canon Codex: curated "things worth flying to", matched to your data
 sweep.py          Spiral-shell planner + Spansh freshness/coverage index (+ cached_only)
+avatar.py         The commander's picture
 body_globe.py     Pins for the planet view (deposits, rigs, landings)
 lighthouse.py     The squad's list on raxxla.app, and sending a system to it
 faction_watch.py  Every system's factions as you last saw them

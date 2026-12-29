@@ -159,10 +159,10 @@ const GalaxyMap = (() => {
   let backdrop = null, sprites = {}, sky = [];
   const keys = new Set();
   // What's waiting out there (map_places.py), and the systems among them you've never been to.
-  let places = new Map(), unseen = [], info = { places: [], missing: [], asked: 0 }, pins = [], looking = false, said = "";
+  let places = new Map(), unseen = [], info = { places: [], missing: [], asked: 0, hidden_jobs: 0 }, pins = [], looking = false, said = "";
   const PINS = {      // most pressing first: where two pins would touch, the first one stays
     pushes: ["255,92,92", "Squad push", "squad"], jobs: ["255,134,214", "Job", "missions"],
-    missions: ["255,232,120", "Mission", "missions"], orders: ["126,236,150", "Survey request", "squad"] };
+    missions: ["255,232,120", "Mission", "missions"], open: ["112,178,255", "Open job", "missions"], orders: ["126,236,150", "Survey request", "squad"] };
   const VIOLET = "178,134,255", READY = "126,236,150";
   // Which pins a place shows now, given what's switched on. During a replay the map shows the past, so none.
   const wanted = (place) => (upTo != null ? [] : Object.keys(PINS).filter((k) => show[PINS[k][2]] && place[k].length));
@@ -446,6 +446,7 @@ const GalaxyMap = (() => {
   const ICONS = {
     pushes: () => { ctx.moveTo(0, -5); ctx.lineTo(0, 1.5); ctx.moveTo(0, 4.4); ctx.lineTo(0, 5); },
     jobs: () => { ctx.moveTo(-4, -4.5); ctx.lineTo(4, 4.5); ctx.moveTo(4, -4.5); ctx.lineTo(-4, 4.5); ctx.moveTo(-5, 1.5); ctx.lineTo(-1.5, 5); ctx.moveTo(5, 1.5); ctx.lineTo(1.5, 5); },
+    open: () => { ctx.moveTo(-4.8, 0); ctx.lineTo(4.8, 0); ctx.moveTo(0, -4.8); ctx.lineTo(0, 4.8); },
     orders: () => { ctx.arc(-1, -1, 3.4, 0, 6.3); ctx.moveTo(1.6, 1.6); ctx.lineTo(5, 5); },
     ready: () => { ctx.moveTo(-4.5, 0); ctx.lineTo(-1.2, 3.6); ctx.lineTo(4.8, -3.8); },
     fight: () => { ctx.arc(0, 0, 3.4, 0, 6.3); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(x * 2, y * 2); ctx.lineTo(x * 5.5, y * 5.5); } },
@@ -572,28 +573,36 @@ const GalaxyMap = (() => {
       <button type="button" class="btn-link" data-gm="page">Open full page</button>`;
   }
 
+  const WORK = { bond: ["Combat bonds"], bondship: ["Ship bonds"], bondfoot: ["On foot bonds"], bounty: ["Bounties"], fine: ["Fines on you, paid back"],
+    warday: ["War days won", "day"], warwin: ["Winning the war", "win"], ore: ["Mined ore", "ton"], haul: ["Cargo", "ton"], spot: ["Good mining spots", "spot"],
+    system: ["Systems scanned", "system"], map: ["Bodies mapped", "body"], bio: ["Bio samples", "sample"] };
   // What's waiting at a system, one block for each thing.
   function waiting(s) {
     const p = places.get(s.name.toLowerCase()); if (!p) return "";
     const line = (...bits) => bits.filter(Boolean).map((b) => `<div class="gm-sub">${esc(b)}</div>`).join("");
     const block = (k, title, sub, rgb = PINS[k][0], name = PINS[k][1]) => `<div class="gm-job" style="border-color:rgb(${rgb})"><span class="gm-kind" style="color:rgb(${rgb})">${esc(name)}</span><div>${esc(title)}</div>${sub}</div>`;
+    // Pay is a multiple of what you earned, or a price for each.
+    const rate = (w) => { const [name, one] = WORK[w.kind] || [w.kind, ""]; return `${name}${w.item ? `: ${w.item}` : ""}${one ? `, ${crShort(w.rate)} CR a ${one}` : ` × ${w.rate}`}`; };
+    const about = (x) => [x.side && `Fight for ${x.side}`, x.target && `Against ${x.target}`, ...(x.work ? x.work.map(rate) : [pay(x.rates)]), x.station && `Cash in at ${x.station}`, x.ends_on && `Ends ${x.ends_on}`];
     const pay = (r) => Object.entries(r || {}).map(([k, v]) => `${{ any: "Bonds", ship: "Ship bonds", foot: "On foot bonds" }[k] || k} × ${v}`).join(", ");
     const out = [
       ...p.pushes.map((x) => block("pushes", x.title, line(x.note, [`${x.pilots} in`, x.joined && "you're in", x.ends_on && `ends ${x.ends_on}`].filter(Boolean).join(" · ")))),
-      ...p.jobs.map((x) => block("jobs", x.title || x.ref, line(`Fight for ${x.side}`, x.target && `Against ${x.target}`, pay(x.rates), x.station))),
+      ...p.jobs.map((x) => block("jobs", x.title || x.ref, line(...about(x)))),
+      ...p.open.map((x) => block("open", x.title || x.ref, `${line(...about(x))}<a class="gm-take" href="${esc(info.site)}/jobs/${encodeURIComponent(x.id)}" target="_blank" rel="noopener">See job</a>`)),
       ...p.missions.map((x) => block("missions", x.name || "Mission", line(x.ready ? "Done: hand it in here" : misCat(x.category), x.station, [x.reward && `${crShort(x.reward)} CR`, x.expiry && timeLeft(x.expiry)].filter(Boolean).join(" · ")), x.ready ? READY : PINS.missions[0])),
       ...p.orders.map((x) => block("orders", x.needs.map((n) => LH_NEEDS[n] || n).join(", ") || "Anything you have", line(x.note, x.sent_at && "You sent yours"))),
       p.faction && block("faction", p.faction.name, line(`Last seen by your squad ${ctAgo(p.faction.seen_at)}`), VIOLET, "Squad faction"),
     ].filter(Boolean).join("");
-    return `${out}<div class="gm-go">${p.pushes.length || p.jobs.length || p.orders.length || p.faction ? `<button type="button" class="btn-link" data-gm="lighthouse">Lighthouse</button>` : ""}${p.missions.length ? `<button type="button" class="btn-link" data-gm="missions">Missions</button>` : ""}</div>`;
+    return `${out}<div class="gm-go">${p.pushes.length || p.jobs.length || p.open.length || p.orders.length || p.faction ? `<button type="button" class="btn-link" data-gm="lighthouse">Lighthouse</button>` : ""}${p.missions.length ? `<button type="button" class="btn-link" data-gm="missions">Missions</button>` : ""}</div>`;
   }
   function timeLeft(at) { const h = (Date.parse(at) - Date.now()) / 36e5; return h <= 0 ? "expired" : h < 1 ? "under 1 h left" : h < 48 ? `${Math.floor(h)} h left` : `${Math.floor(h / 24)} days left`; }
 
   // Places with work whose position nobody here knows.
   function bar() {
     const n = info.missing.length, box = el("gm-missing"), few = info.missing.slice(0, 12).join(", ") + (n > 12 ? "…" : "");
-    box.classList.toggle("hidden", !n && !said);
-    box.innerHTML = `${n ? `<span title="${esc(few)}">${n} system${n === 1 ? "" : "s"} with no known position</span><button type="button" data-gm="find"${looking ? " disabled" : ""} title="Sends the system names to EDSM, a public star database. Nothing about you or your squad.">${looking ? "Asking EDSM…" : info.asked === n ? "Ask EDSM again" : "Find on EDSM"}</button>` : ""}${said ? `<span role="status">${esc(said)}</span>` : ""}`;
+    const more = show.missions ? info.hidden_jobs : 0;
+    box.classList.toggle("hidden", !n && !said && !more);
+    box.innerHTML = `${n ? `<span title="${esc(few)}">${n} system${n === 1 ? "" : "s"} with no known position</span><button type="button" data-gm="find"${looking ? " disabled" : ""} title="Sends the system names to EDSM, a public star database. Nothing about you or your squad.">${looking ? "Asking EDSM…" : info.asked === n ? "Ask EDSM again" : "Find on EDSM"}</button>` : ""}${said ? `<span role="status">${esc(said)}</span>` : ""}${more ? `<span title="The client shows the system once you are let in"><a href="${esc(info.site)}/jobs" target="_blank" rel="noopener">${more} more open job${more === 1 ? "" : "s"}</a> with a hidden system</span>` : ""}`;
   }
 
   function timeline() {
@@ -751,7 +760,10 @@ const GalaxyMap = (() => {
     paint(); card(); timeline(); resize();
     if (!started && view.w) {
       started = true;
-      cam = M.fit(cam, view, [...systems.map((s) => s.star_pos), SOL, CORE]); want = cam.dist;
+      // Opens where you are, like the map in the game. Everything, when the journals don't say.
+      if (you && you.star_pos) cam = { ...cam, at: you.star_pos.slice(), dist: CLOSE * 5 };
+      else cam = M.fit(cam, view, [...systems.map((s) => s.star_pos), SOL, CORE]);
+      want = cam.dist;
     }
     wake();
   }

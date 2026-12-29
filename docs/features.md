@@ -163,6 +163,8 @@ Who you are on one screen, from the journal's `Statistics` dump and `LoadGame` c
 **no network**. A nav tab under Lighthouse; the sidebar avatar and the **CMDR** name in the header bar
 also open it (it used to be a hidden Profile page behind an avatar pop-out). Top to bottom:
 
+- **Your picture** ([avatar.py](../avatar.py)) — click it to choose a file (cropped to a square), take the
+  one from your Lighthouse profile, or remove it. The one it replaces is kept as `avatar-previous.png`.
 - **Four KPIs** — net worth, liquid credits (wallet + carrier bank), time played (with jumps and ly),
   and the ship you're flying (value, jump range).
 - **Earnings by playstyle** — one bar splitting lifetime profit across exploration, exobiology, combat,
@@ -275,6 +277,8 @@ The ship name in the header bar opens it too.
 - **Ship detail** (right) — name, ident, type, location and when the fit was recorded; value, rebuy,
   jump range, cargo, fuel, unladen mass, hull health and engineered count, all read from that ship's
   last `Loadout`; the EDSY copy-export; then the module grid.
+- **Modules** — grouped as in outfitting. The same module with the same engineering takes one line with a
+  count and its slots ("×4 · Slot 1, 2, 3, 4"). The planetary approach suite isn't listed: every ship has one.
 - **Module names** match the outfitting screen: "Pack-Hound Missile Rack (Medium, Fixed)", "Mk II Cargo
   Rack (8E)", "Lightweight Alloy", blueprints like "Charge Enhanced Power" and "Short-Range Blaster".
   Hardpoints are labelled by size (Large 1, Medium 2…), and the newer hulls' Military/Cargo/approach-suite
@@ -1214,13 +1218,15 @@ Everywhere you've been (journals + recovered `VisitedStarsCache`), flown like th
   `static/regions.json`, made from the region map by [build_region_borders.py](../scripts/build_region_borders.py).
 - **Flights:** your jumps in order, old ones blue and faint, new ones orange. Carrier jumps are dashed. A leg is only drawn
   if the journal shows you flew it, so a gap in your journals stays a gap. The bar at the bottom replays them.
-- **Work** ([map_places.py](../map_places.py)): pins for your open missions, your Lighthouse jobs, squad pushes and survey requests, each with
+- **Work** ([map_places.py](../map_places.py)): pins for your open missions, your Lighthouse jobs, open jobs of your squad, squad pushes and survey requests, each with
   a picture of the kind of work. A green tick means a mission is ready to hand in. Your squad's faction is a violet ring, which
   fades and then breaks up as the news gets older than 2 and 7 days. The card says what's wanted. **Work** flies to all of it at once.
+  Other open jobs are only a number with a link to the job board: a client shows the system once you're let in.
 - **Places you haven't been** come with a name but no position. **Find on EDSM** looks them up, only when you press it, and keeps the answer.
 - **Your ship and carrier** are marked on top. The carrier's hexagon grows round your ship when you're docked, which goes by
   system **name**: zoomed out, a few pixels is a thousand LY.
 - **Colour by** discovery status, first discoveries or candidate score.
+- **It opens where you are**, close in. **Everything** shows the whole galaxy.
 - **Your view is kept** when the journals change or you visit another tab.
 - The spiral arms and dust behind it all are an illustration. Systems, regions and flights are real.
 
@@ -1305,21 +1311,6 @@ until you sell it). Sort by distance / most bodies / unsold-first, or unsold onl
 with *Show all*. The range pills (1000 / 5000 / All LY) filter the map, hotspots and list together.
 The dashboard's *Your first discoveries* card links here.
 
-## Upload Coverage
-Audits whether your **first-discovery data actually reached Spansh**. EDSM backfills from your journal
-history on its own, but Spansh only ingests live EDDN — so systems you explored with no uploader
-running can be missing.
-
-**Run coverage audit** pages through your first-discovery systems (one cached Spansh call each,
-batched with a progress bar), comparing the bodies *you scanned* against what Spansh holds:
-
-- ✅ **on Spansh** — Spansh has at least what you scanned
-- ⚠️ **partial** — Spansh has some but not all
-- ❌ **missing** — Spansh has none
-
-Summary badges + a `~N bodies never reached Spansh` tally, a **Show gaps only** filter, and clickable
-rows. The gap list is effectively a *re-upload worklist* — revisit those systems with EDDiscovery
-running live and re-scan to push the data to EDDN → Spansh.
 
 ## Mining — Ring and Planetary
 The tab opens on a **Ring / Planetary** switch, and remembers the last choice. Ring holds Sessions, Hotspots
@@ -1577,7 +1568,7 @@ beside everything still to deliver. Body slot counts aren't in the journal, so t
 guess from body type and size. The colonisation contact's system map shows the system's totals
 ("Orbital / Surface Construction Sites" — Synuefai HR-T d4-7: 25 / 30 against a 17 / 26 guess);
 entered on the plan, they're shared out over the bodies by size and type, and any body's own
-counts you've set are kept. The generator's site limit then defaults to the system total. **Saved plans** sit at the top of the Planner with each plan's progress, big ports and next milestone, and Open / Export / Delete. Plans live in the app's git-ignored `userdata/` folder (not `cache/`, which is disposable downloads): every change keeps the version it replaces, labelled by what replaced it (generate, suggest order, restore, import, delete), restorable from **History & snapshots**; named snapshots are never pruned; the file is copied to `userdata/backups/` daily; a file that won't parse is set aside rather than read as empty. **Export all** / **Import…** move plans between machines.
+counts you've set are kept. The generator's site limit then defaults to the system total. **Saved plans** sit at the top of the Planner with each plan's progress, big ports and next milestone, and Open / Export / Raven Colonial / Delete. **Raven Colonial** ([colonisation_raven.py](../colonisation_raven.py)): Import takes the file its Download gives. To send a plan there, download the system's file, give it to the plan's Raven Colonial button, and Restore the new file on their page. What is already built there never changes, and nothing is sent by Hunter. Plans live in the app's git-ignored `userdata/` folder (not `cache/`, which is disposable downloads): every change keeps the version it replaces, labelled by what replaced it (generate, suggest order, restore, import, delete), restorable from **History & snapshots**; named snapshots are never pruned; the file is copied to `userdata/backups/` daily; a file that won't parse is set aside rather than read as empty. **Export all** / **Import…** move plans between machines.
 
 **Markets** (estimate): each port's market is modelled as selling the construction commodities its economies produce (economies with ≥20% of its estimated mix; produced-by data from DaftMav v3, with surface-/orbital-only goods). The plan shows each port's goods, how many of the 55 the system makes, what's missing and who'd make it, and how much of the haul still to come could be bought in-system. The generator's **Markets** goal builds for that: port targets on bodies whose economies are new to the system, and each placement priced by the commodities (and tonnage share) it adds to the system's markets — Synuefai HR-T d4-7 goes from 31/55 (5% of the haul) to 55/55 (100%) at the same population.
 

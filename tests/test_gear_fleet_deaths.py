@@ -203,11 +203,12 @@ class TestGear(unittest.TestCase):
         d = _events(loadout(modules=[
             {"Slot": "Military01", "Item": "int_hullreinforcement_size5_class2", "On": True},
             {"Slot": "Cargo01", "Item": "int_largecargorack_size6_class1", "On": True},
+            {"Slot": "Passenger02", "Item": "int_passengercabin_size6_class1", "On": True},
             {"Slot": "PlanetaryApproachSuite", "Item": "int_planetapproachsuite_advanced", "On": True},
             {"Slot": "Hologram", "Item": "smallcombat01_nx_holograma_02", "On": True},
         ]))
         mods = d["ship_modules"]
-        self.assertEqual([m["slot_label"] for m in mods], ["Military 1", "Cargo 1", "Approach suite"])
+        self.assertEqual([m["slot_label"] for m in mods], ["Military 1", "Cargo 1", "Cabin 2", "Approach suite"])
         self.assertTrue(all(m["category"] == "Optional internal" for m in mods))
 
     def test_numbered_slot_labels_are_humanized(self):

@@ -27,7 +27,6 @@ from tests.support import (fake_network, fixture_model, isolated_app,
 NETWORK_ROUTES = [
     "/api/edsm/system/Sol",
     "/api/spansh/system/Sol",
-    "/api/coverage?limit=3",
     "/api/sweep?center=Sol&radius=50",
     "/api/sweep/tiers?center=Sol",
     "/api/sweep/saved",
@@ -144,19 +143,6 @@ class TestUncheckedIsNotNotFound(unittest.TestCase):
             body = json.loads(r.data)
             self.assertTrue(body["unchecked"])
             self.assertFalse(body["found"])
-
-    def test_coverage_marks_rows_unchecked_rather_than_missing(self):
-        """A 'missing' verdict means Spansh lacks it — never say that when we
-        simply didn't look, or the upload audit lies."""
-        systems = {"Deep One": system_record(
-            "Deep One", first_discovery=True,
-            scanned_bodies=[{"body_name": "Deep One A", "body_id": 0}])}
-        with isolated_app(fixture_model(systems)) as (client, _tmp):
-            with no_network():
-                r = client.get("/api/coverage?limit=5")
-            rows = json.loads(r.data)["systems"]
-            self.assertTrue(rows, "fixture should produce a candidate row")
-            self.assertEqual(rows[0]["status"], "unchecked")
 
 
 if __name__ == "__main__":

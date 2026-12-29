@@ -17,11 +17,13 @@ docs/lighthouse.md describes the messages.
 """
 from __future__ import annotations
 
+import base64
 import functools
 import hashlib
 import json
 import os
 import platform
+import re
 import threading
 import time
 import urllib.error
@@ -237,6 +239,28 @@ def _push(raw) -> dict | None:
             "pilots": count("pilots"), "posts": count("posts"), "joined": raw.get("joined") is True}
 
 
+def _open_job(raw) -> dict | None:
+    """One job on the galaxy map: one you're on, or one your squad has that you could take."""
+    if not isinstance(raw, dict):
+        return None
+    text = lambda k: raw[k] if isinstance(raw.get(k), str) else ""
+    if not all(map(text, ("id", "system", "title"))):
+        return None
+    work = raw["work"] if isinstance(raw.get("work"), list) else []
+    return {**{k: text(k) for k in ("id", "ref", "title", "system", "side", "target", "station")}, "ends_on": text("ends_on") or None,
+            "joined": raw.get("joined") is True,
+            "work": [{"kind": w["kind"], "item": w["item"] if isinstance(w.get("item"), str) else "", "rate": w["rate"]}
+                     for w in work if isinstance(w, dict) and isinstance(w.get("kind"), str) and type(w.get("rate")) is int]}
+
+
+def _board(raw) -> dict:
+    """Those jobs, and how many more are open whose system only the pilots let in may know.
+    Empty from a Lighthouse that doesn't say."""
+    raw = raw if isinstance(raw, dict) else {}
+    jobs = raw["jobs"] if isinstance(raw.get("jobs"), list) else []
+    return {"jobs": [j for j in map(_open_job, jobs) if j], "hidden": max(0, raw["hidden"]) if type(raw.get("hidden")) is int else 0}
+
+
 def _chat(raw) -> dict | None:
     """How many messages are unread in your squad's chat, room by room, and in talks with other squads. Never the messages."""
     if not isinstance(raw, dict):
@@ -262,6 +286,7 @@ def check(commander: str) -> None:
     link["jobs"] = [j for j in map(_job, listed("jobs")) if j]
     link["pushes"] = [p for p in map(_push, listed("pushes")) if p]
     link["chat"] = _chat(answer.get("chat"))
+    link["board"] = _board(answer.get("board"))
     for k, now in (("sent", link["orders"]), ("extras", link["orders"]), ("war_sent", link["jobs"])):
         link[k] = {x["id"]: link[k][x["id"]] for x in now if x["id"] in link.get(k, {})}
     was, now = link.get("faction"), _faction(answer.get("faction"))
@@ -329,6 +354,18 @@ def send_bonds(job: dict, commander: str, data: dict) -> None:
 
 
 @_alone
+def picture(commander: str) -> bytes:
+    """The picture on your own Lighthouse profile."""
+    link = _link()
+    found = re.fullmatch(r"data:image/jpeg;base64,([A-Za-z0-9+/]+={0,2})", str(_ask("picture", key=link["key"], commander=commander).get("picture") or "")[:200_000])
+    if not found:
+        raise LighthouseError("There is no picture on your Lighthouse profile yet.")
+    try:
+        return base64.b64decode(found[1], validate=True)
+    except ValueError:
+        raise LighthouseError("Lighthouse sent a picture this version does not understand.") from None
+
+
 def send_profile(commander: str, data: dict) -> None:
     link = _link()
     answer = _ask("profile", key=link["key"], commander=commander, data=data)

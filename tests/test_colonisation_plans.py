@@ -107,7 +107,7 @@ class TestExportImport(unittest.TestCase):
             self.assertEqual(list(doc["plans"]), ["S"])
             client.put("/api/colonisation/plan/S", json={"sites": [{"facility": "orbis"}]})
             r = client.post("/api/colonisation/plans/import", json=doc)
-            self.assertEqual(r.get_json(), {"imported": ["S"]})
+            self.assertEqual(r.get_json(), {"imported": ["S"], "unread": []})
             self.assertEqual(client.get("/api/colonisation/plan/S").get_json()["plan"]["sites"][0]["facility"],
                              "coriolis")
             hist = client.get("/api/colonisation/plan/S/history").get_json()
