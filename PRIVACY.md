@@ -15,6 +15,7 @@ Every site you contact can see your internet address, as with any web page.
 | Hunter opens, you press **Check for Updates** or **Illuminate** | raxxla.app | A request for the newest version number. Nothing about you |
 | You press **Update and Restart** | GitHub | A request for the download |
 | You open a page or press a button that needs community data | EDSM, Spansh, Canonn | The system, place or fleet carrier you are looking at |
+| You press **Find on EDSM** on the Galaxy Map | EDSM | The names of the systems your squad, jobs and missions are about, when your journals don't know where they are. Not whose they are or why |
 | Hunter opens for the first time, or you update the catalogue in Settings | Canonn, EDAstro, Google Sheets | A request for their public lists |
 | You switch on the live carrier watch (it starts off) | EDDN | Nothing. It only listens |
 | You link Hunter to Lighthouse (optional) | raxxla.app | What you choose to send: see below |

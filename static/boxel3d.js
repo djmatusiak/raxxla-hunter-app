@@ -67,8 +67,7 @@
 
   // ---------------------------------------------------------------- 2D view
   // Canvas-2D orbit renderer — NO WebGL, so it works in Brave (whose Shields
-  // block WebGL, the same reason the Galaxy Map is Canvas-2D). Reuses the
-  // galaxyMap projection: yaw/pitch orbit around the cube centre, painter's
+  // block WebGL, the same reason the Galaxy Map is Canvas-2D). yaw/pitch orbit around the cube centre, painter's
   // depth sort, nearest-point picking. Same public interface as the old
   // Three.js view — makeView(mount,onSelect) -> {setData, applyFilters,
   // setSelected, resize, dispose} — so the tab code below is unchanged.
@@ -102,9 +101,8 @@
     }
     const baseScale = () => 0.62 * Math.min(w, h) / S;
 
-    // yaw/pitch orbit about the cube centre — galaxyMap.project with pivot=0.
-    // Canvas Y grows DOWNWARD, so world-up (+Y) must SUBTRACT from centre — the
-    // equivalent of galaxyMap's flip=-1. Returns [screenX, screenY, depth].
+    // yaw/pitch orbit about the cube centre.
+    // Canvas Y grows DOWNWARD, so world-up (+Y) must SUBTRACT from centre. Returns [screenX, screenY, depth].
     function project(p) {
       const cy = Math.cos(yaw), sy = Math.sin(yaw);
       const x1 = p[0] * cy + p[2] * sy, z1 = -p[0] * sy + p[2] * cy, y1 = p[1];

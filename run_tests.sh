@@ -22,7 +22,7 @@ if command -v node >/dev/null 2>&1; then
   echo
   echo "--- frontend (node) ---"
   for f in tests/test_*.js; do node "$f" || status=1; done
-  node --check static/globe.js && node --check static/app.js && node --check static/boxel3d.js && echo "syntax OK"
+  node --check static/globe.js && node --check static/galaxy.js && node --check static/app.js && node --check static/boxel3d.js && echo "syntax OK"
 else
   echo
   echo "--- frontend (node) --- skipped: node not installed"

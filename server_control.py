@@ -73,7 +73,7 @@ def control_denial(request, host: str) -> str | None:
 
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
-# Every script the app runs is a same-origin file (app.js, boxel3d.js, globe.js); nothing
+# Every script the app runs is a same-origin file (app.js, boxel3d.js, globe.js, galaxy.js); nothing
 # inline, no eval. So any markup that slips through an unescaped innerHTML —
 # another commander's name, EDDN-sourced body/station text, a shared plan file —
 # renders as inert text instead of running. Inline *styles* are used all over

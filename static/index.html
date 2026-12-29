@@ -458,20 +458,32 @@
     </section>
 
     <section id="tab-map" class="tab-panel">
-      <div class="section-card">
-        <div class="map-controls">
-          <span class="pill-label">View:</span>
-          <div id="map-view" class="pill-group" role="tablist"></div>
-          <span class="pill-label">Range from Sol:</span>
-          <div id="map-range" class="pill-group" role="tablist"></div>
-          <span class="pill-label">Colour by:</span>
-          <div id="map-color" class="pill-group" role="tablist"></div>
-          <label class="inline-check"><input type="checkbox" id="map-anchors" checked /> Landmarks</label>
-          <button id="map-reset" type="button" class="btn-link">⟳ reset view</button>
-          <span class="map-hint muted">drag / Q E T G rotate · W A S D pan · scroll / Z X zoom · click a system</span>
+      <div id="galaxy-map">
+        <canvas id="galaxy-canvas" tabindex="0" aria-label="Map of the systems you've visited"></canvas>
+        <div class="gm-bar gm-over">
+          <div class="gm-find">
+            <input id="gm-search" type="search" placeholder="Fly to a system or region" aria-label="Fly to a system or region" role="combobox" aria-expanded="false" aria-controls="gm-found" autocomplete="off" spellcheck="false" />
+            <ul id="gm-found" class="hidden" role="listbox"></ul>
+          </div>
+          <div class="gm-group" role="group" aria-label="Fly to">
+            <button type="button" data-gmgo="you">You</button><button type="button" data-gmgo="carrier">Carrier</button><button type="button" data-gmgo="sol">Sol</button><button type="button" data-gmgo="core">Core</button><button type="button" data-gmgo="work" class="hidden" title="Everywhere your squad, your jobs and your missions want you">Work</button><button type="button" data-gmgo="all">Everything</button>
+          </div>
+          <div class="gm-group" role="group" aria-label="Look from">
+            <button type="button" data-gmview="top">Top</button><button type="button" data-gmview="tilted">Tilted</button><button type="button" data-gmview="side">Side</button>
+          </div>
+          <div class="gm-group" role="group" aria-label="Show">
+            <button type="button" data-gmshow="regions" aria-pressed="true">Regions</button><button type="button" data-gmshow="trail" aria-pressed="true">Flights</button><button type="button" data-gmshow="marks" aria-pressed="true">Landmarks</button><button type="button" data-gmshow="missions" aria-pressed="true">Missions</button><button type="button" data-gmshow="squad" aria-pressed="true" class="hidden">Squad</button>
+          </div>
+          <select id="gm-colour" aria-label="Color by"><option value="status">Discovery status</option><option value="first">First discoveries</option><option value="score">Candidate score</option></select>
+        </div>
+        <div id="gm-card" class="gm-over hidden" aria-live="polite"></div>
+        <div class="gm-low gm-over">
+          <div id="gm-missing" class="hidden"></div>
+          <div class="gm-info"><strong id="gm-where"></strong><span id="gm-scale"></span><span id="gm-legend"></span></div>
+          <div id="gm-foot" class="hidden"><button type="button" id="gm-play" aria-label="Replay your travels">▶</button><input id="gm-time" type="range" min="0" max="0" value="0" aria-label="Your travels up to" /><span id="gm-date"></span></div>
+          <div class="gm-hint">Drag: move · Right-drag: turn and tilt · Scroll: zoom · Shift-drag: up and down · Click: fly there · Keys: WASD, R F, Q E, T G, Z X</div>
         </div>
       </div>
-      <div id="galaxy-map"></div>
     </section>
 
     <section id="tab-boxel3d" class="tab-panel">
@@ -1176,5 +1188,6 @@
   <script src="app.js"></script>
   <script src="boxel3d.js"></script>
   <script src="globe.js"></script>
+  <script src="galaxy.js"></script>
 </body>
 </html>

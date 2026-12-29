@@ -697,8 +697,8 @@ same caveat as above applies to every count here: **unvisited ≠ undiscovered**
 ## Boxel 3D
 
 A dedicated tab that renders one procedural cube as a **rotating 3D wireframe** in **Canvas-2D** — a
-hand-rolled orbit renderer (yaw/pitch, depth-sorted painter's draw, nearest-point picking) modelled on
-the Galaxy Map's `galaxyMap` object. **No WebGL, no Three.js, no bundler** — deliberately, because
+hand-rolled orbit renderer (yaw/pitch, depth-sorted painter's draw, nearest-point picking) turning
+around the cube's centre. **No WebGL, no Three.js, no bundler** — deliberately, because
 **Brave's Shields block WebGL** (the same reason the Galaxy Map is Canvas-2D). It's fed by
 `/api/boxel-survey`, which reshapes the same offline `boxel.explore` roster the 2D Boxel mode uses, then
 folds in two extra local layers: **GEC points of interest** (from `catalog.db` scenic sites, coloured per
@@ -1200,27 +1200,29 @@ The **Preview** version is safe to send first: no system or body names, coordina
 up), and ranges for distance, gravity and location counts. Tons mined stay exact. Its fields are an allow-list, so a new field can't leak by accident.
 
 ## Galaxy Map
-A custom **Canvas-2D** renderer (`galaxyMap` in app.js) of your full visited footprint (journals +
-recovered `VisitedStarsCache`) — **no WebGL, no Plotly**, so it works in Brave/any browser and stays
-light on RAM. The projection is ours, so the galactic **plane is correct**: top-down looks straight
-down the thin Y axis onto the X–Z disk with the galactic core toward +Z (Sgr A* marked and glowing).
-- **You are here:** your **ship** (◄ cyan chevron + halo, labelled with your current system) and your
-  **fleet carrier** (⬡ gold hexagon + callsign/name) are drawn on top, with a dashed tether between them so
-  you can see how far apart they are. Both update live as you fly / the carrier jumps. When you're **in the
-  same system as your carrier** the hexagon grows to enclose the ship chevron, so it reads as *docked* — that
-  test is on the system **name**, never on how close the two dots happen to land, because framed on the whole
-  galaxy a few pixels is over a thousand LY. Separately, whenever the two markers do crowd each other the
-  labels stack — carrier above, `◄ YOU` below — and the stub of a tether is dropped, so nothing prints over
-  itself even when you're half a sector out.
-- **Keeps your view:** panning/rotating/zooming survives live journal updates and tab switches — only
-  `⟳ reset view` and the view-preset dropdown reframe.
-- **Controls:** drag to rotate (yaw + pitch), scroll to zoom, shift-drag to pan, click a system to open
-  it, hover for a tooltip. `⟳ reset view`.
-- **View presets:** Top-down / Tilted 3D / Edge-on (the disk).
-- **Range:** 200 / 500 / 1000 / 5000 / All LY.
-- **Colour by:** **discovery status** (gold first-disc · amber uncharted · cyan known · dim unknown),
-  candidate score, first-discovery, or distance.
-- **Landmarks:** Sol, Sgr A*, and the Raxxla search anchors as reference markers.
+Everywhere you've been (journals + recovered `VisitedStarsCache`), flown like the map in the game
+([galaxy.js](../static/galaxy.js)). It's **Canvas-2D, no WebGL**, so it works in Brave.
+- **Moving:** you are always over one point on a flat plane, level with the galaxy. **Drag** slides along it and never
+  changes your height. **Scroll** goes toward it, and the closer you are, the less a drag moves you. **Right-drag** turns and
+  tilts around that point. **Shift-drag** goes up and down. Keys: WASD move, R F up and down, Q E turn, T G tilt, Z X zoom.
+  You can't tilt underneath, where everything would be mirrored.
+- **Picking a system** puts the plane at that system, centres it and zooms in. A card says what you know about it.
+  Click empty space or press Esc to let go.
+- **Fly to:** search for a system you've visited, a landmark or a region, or use You, Carrier, Sol, Core and Everything.
+- **Close in,** a line from each system shows how far it sits above or below the plane, and names appear where they fit.
+- **Regions:** the 42 galactic regions. The ones you've been to are lit, the one you're over is orange. The outlines are in
+  `static/regions.json`, made from the region map by [build_region_borders.py](../scripts/build_region_borders.py).
+- **Flights:** your jumps in order, old ones blue and faint, new ones orange. Carrier jumps are dashed. A leg is only drawn
+  if the journal shows you flew it, so a gap in your journals stays a gap. The bar at the bottom replays them.
+- **Work** ([map_places.py](../map_places.py)): pins for your open missions, your Lighthouse jobs, squad pushes and survey requests, each with
+  a picture of the kind of work. A green tick means a mission is ready to hand in. Your squad's faction is a violet ring, which
+  fades and then breaks up as the news gets older than 2 and 7 days. The card says what's wanted. **Work** flies to all of it at once.
+- **Places you haven't been** come with a name but no position. **Find on EDSM** looks them up, only when you press it, and keeps the answer.
+- **Your ship and carrier** are marked on top. The carrier's hexagon grows round your ship when you're docked, which goes by
+  system **name**: zoomed out, a few pixels is a thousand LY.
+- **Colour by** discovery status, first discoveries or candidate score.
+- **Your view is kept** when the journals change or you visit another tab.
+- The spiral arms and dust behind it all are an illustration. Systems, regions and flights are real.
 
 ## Leftovers
 Systems **somebody else found and walked away from**. Elite pays three separate credits with three

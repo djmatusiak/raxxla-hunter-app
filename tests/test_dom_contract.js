@@ -13,7 +13,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const FILES = ["app.js", "boxel3d.js", "globe.js"].map((f) =>
+const FILES = ["app.js", "boxel3d.js", "globe.js", "galaxy.js"].map((f) =>
   path.join(__dirname, "..", "static", f));
 
 let pass = 0, fail = 0;

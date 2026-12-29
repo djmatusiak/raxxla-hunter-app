@@ -35,6 +35,7 @@ NETWORK_ROUTES = [
     "/api/boxel-survey?system=current",
     "/api/biology/where?species=Stratum%20Tectonicas",
     "/api/colonisation/check?system=Sol",
+    "/api/map-places",
 ]
 
 

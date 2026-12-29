@@ -2,6 +2,13 @@
 
 Shown in Hunter when it offers an update, so write each line for the people who use it.
 
+## 0.12.0
+
+- A new Galaxy Map that flies like the one in the game: you move along a level plane, and picking a system centers it and zooms in.
+- It is the right way round now. It used to be mirrored, as if seen from underneath.
+- The galaxy, its 42 regions and your flights are drawn in, with a replay of your travels and a search to fly anywhere you've been.
+- Your open missions, Lighthouse jobs, squad pushes, survey requests and your squad's faction show on the map. Click one to see what's wanted there.
+
 ## 0.11.2
 
 - Switching one online service off in config.toml no longer switches EDSM and Spansh off with it.

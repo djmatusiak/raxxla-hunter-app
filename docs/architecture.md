@@ -143,7 +143,7 @@ Key client state:
   plus `boxelLayer` (which Y slice the neighbour grid shows)
 - `nonhumanState` / `anomaliesState` — tab mode + cached community-catalogue / naming-anomaly payloads
 - `canonState` — Canon Codex category + found/missing filter + cached codex payload
-- `galaxyMap` — the Canvas galaxy renderer (pivot, yaw/pitch/zoom, points)
+- `GalaxyMap` / `GalaxyMath` ([galaxy.js](../static/galaxy.js)) — the galaxy map, and its sums, which a test runs on their own
 - `sysinfoState` — selected system's journal + online data (merged by body name)
 - `coverageState` — accumulated audit rows
 - SSE `EventSource` on `/api/events` drives the live dot + auto-refresh, gated on `liveVersion`
@@ -194,9 +194,8 @@ normalized model, used across Corridor, Claim-nearby, Spiral Sweep, and the Syst
 (untouched/visited/honked/FSS/mapped) · 1st-disc · COMMUNITY (uncharted/known via `in_dump`) ·
 captured/re-fly · data gaps · value · alien · Canonn POIs. Per-view model builders map each view in.
 
-**Galaxy Map** (`galaxyMap` in app.js) — a custom **Canvas-2D** renderer (no WebGL → runs in Brave,
-no Plotly). Own orthographic orbit projection: pivot at canvas centre (defaults to Sgr A*, follows
-pan), 180° screen roll, distance rings + starfield. Drag/QETG rotate, WASD pan, ZX/scroll zoom.
+**Galaxy Map** ([galaxy.js](../static/galaxy.js)): a perspective view on plain Canvas-2D (no WebGL → runs in Brave). The camera is a
+point on a level plane (`at`), a distance, a turn and a tilt. Everything that moves it goes through `GalaxyMath`.
 
 ## Layout
 

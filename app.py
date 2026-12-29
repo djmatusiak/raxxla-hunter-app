@@ -38,6 +38,7 @@ import signals
 import canonn
 import canonn_codex
 import lighthouse
+import map_places
 import local_superlatives
 import superlative_records
 import regions
@@ -571,8 +572,40 @@ def _build_galaxy():
             "in_dump": rec.get("in_dump"),
             # Community catalogued POIs at this system (Guardian/Thargoid/beacon/…)
             "poi_kinds": canonn.kinds_for(name, rec.get("system_address")),
+            "region": regions.region_for_id64(rec.get("system_address")) or regions.region_for_pos(pos),
         })
     return out
+
+
+def _map_places() -> dict:
+    d = data()
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    link, locate = lighthouse.load(), _mission_locate(d)
+    out = map_places.gather(link, mission_scoring.board(d.get("mission_log", []), now)["active"], locate, CACHE_DIR / "map_places.json")
+    for p in out["places"]:
+        p["region"] = regions.region_for_pos(p["star_pos"])
+    return {**out, "connected": bool(link), "site": lighthouse.SITE}
+
+
+@app.route("/api/map-places")
+def map_places_view():
+    """The systems your squad, your jobs and your missions are about, and which of them
+    nobody here knows the position of. No network."""
+    return jsonify(_map_places())
+
+
+@app.route("/api/map-places/find", methods=["POST"])
+def map_places_find():
+    """Ask EDSM where the missing ones are: one press, one request for every 50."""
+    if denial := _control_denial():
+        return jsonify({"error": denial}), 403
+    try:
+        map_places.look_up(_map_places()["missing"], CACHE_DIR / "map_places.json", EDSM_BATCH_TIMEOUT)
+    except net_gateway.NetworkRefused as e:
+        return jsonify({"error": f"Nothing was sent: {e}."}), 400
+    except (OSError, ValueError):
+        return jsonify({"error": "EDSM could not answer. Try again later."}), 400
+    return jsonify(_map_places())
 
 
 @app.route("/api/system-index")
