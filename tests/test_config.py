@@ -57,6 +57,12 @@ class TestTomlLayer(unittest.TestCase):
         self.assertEqual(cfg.data_dir, Path("/tmp/rh-data"))
         self.assertIn("config.toml", cfg.source)
 
+    def test_switching_one_provider_off_leaves_the_others_on(self):
+        p = write_toml('[providers.updates]\nenabled = false\n')
+        cfg = config_mod.load(env={}, config_file=p)
+        self.assertFalse(cfg.provider("updates").enabled)
+        self.assertTrue(cfg.provider_enabled("edsm") and cfg.provider_enabled("spansh"))
+
     def test_providers_can_be_disabled(self):
         p = write_toml('[providers.edsm]\nenabled = false\n'
                        '[providers.spansh]\nenabled = true\n')

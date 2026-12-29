@@ -4,12 +4,18 @@ A free companion for **Elite Dangerous** that runs on your own computer. It read
 
 It can also link to [Lighthouse of Raxxla](https://raxxla.app), where squadrons run jobs, pushes and surveys.
 
+## Get it
+
+Download the installer from [the newest release](https://github.com/djmatusiak/raxxla-hunter-app/releases/latest) and open it. It needs Windows 10 or 11, and no admin rights. To remove it, use Windows Settings > Apps.
+
+The installer isn't signed yet, so Windows may warn you or refuse to open it. If it refuses, please don't switch off any protection for it.
+
 ## Is it safe?
 
 - **Your journals stay on your computer.** Hunter only reads the game's files, and never changes them.
 - **Lighthouse is optional.** Nothing goes there unless you link Hunter to it.
 - **It looks things up online** at EDSM, Spansh, Canonn and EDAstro. Those lookups can include the names of the systems and stations you look at.
-- **It checks raxxla.app for a new version** when it opens. That check sends nothing about you. You can turn that off, or everything online, in `config.toml`.
+- **It checks raxxla.app for a new version** when it opens. That check sends nothing about you. You can turn that off, or everything online: see [Privacy](PRIVACY.md).
 - **You can read all of the code.** It's right here.
 
 ## Run it from the code
@@ -22,6 +28,14 @@ python app.py
 ```
 
 Then open http://127.0.0.1:8765. It works on Windows and Linux. To build the Windows app, see [The Windows app](docs/architecture.md#the-windows-app).
+
+## Code signing policy
+
+Releases aren't signed yet. Once SignPath Foundation accepts Hunter, this is how it will work:
+
+- Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+- Committer, reviewer and approver: [djmatusiak](https://github.com/djmatusiak). Changes from anyone else are reviewed before they go in, and every release is approved by hand.
+- Privacy: [what Hunter sends, and how to switch it off](PRIVACY.md).
 
 ## Credits and licence
 

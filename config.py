@@ -365,8 +365,9 @@ def _apply_toml(cfg: Config, path: Path) -> Config:
                 key = os.environ.get(key[1:])
             built.append(ProviderConfig(
                 name=name, enabled=bool(body.get("enabled", True)), api_key=key))
-        if built:
-            over["providers"] = tuple(built)
+        if built:       # the ones the file doesn't name stay as they were
+            named = {p.name for p in built}
+            over["providers"] = (*(p for p in cfg.providers if p.name not in named), *built)
 
     over["source"] = str(path)
     return replace(cfg, **over)

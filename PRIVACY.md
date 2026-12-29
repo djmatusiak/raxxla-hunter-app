@@ -1,0 +1,35 @@
+# Privacy
+
+Raxxla Hunter runs on your own computer. It has no account, no adverts, and nothing that tracks or counts you. Nobody gets a copy of your journals.
+
+## What it reads
+
+The journals and status files Elite Dangerous writes while you play. Hunter only reads them, and never changes them.
+
+## What goes online
+
+Every site you contact can see your internet address, as with any web page.
+
+| When | Where | What is sent |
+|---|---|---|
+| Hunter opens, you press **Check for Updates** or **Illuminate** | raxxla.app | A request for the newest version number. Nothing about you |
+| You press **Update and Restart** | GitHub | A request for the download |
+| You open a page or press a button that needs community data | EDSM, Spansh, Canonn | The system, place or fleet carrier you are looking at |
+| You update the catalogue in Settings | Canonn, EDAstro, Google Sheets | A request for their public lists |
+| You switch on the live carrier watch (it starts off) | EDDN | Nothing. It only listens |
+| You link Hunter to Lighthouse (optional) | raxxla.app | What you choose to send: see below |
+
+**Lighthouse** is a separate website for squadrons. Without a link, none of this happens. With one, Hunter sends your commander name, your computer's name, and the things you press Send or Illuminate for: your profile, news of your squad's faction, the systems your squad asked for, and the combat bonds for jobs you joined. Where you are, your notes and your exact deposit locations go only if you tick them. The faction news can go by itself if you switch that on. [The full list](docs/lighthouse.md).
+
+## How to switch it off
+
+Put this in `%APPDATA%\raxxla-hunter\config.toml` and restart Hunter:
+
+- `network_enabled = false` on the first line stops everything above.
+- `[providers.updates]` with `enabled = false` under it stops only the version check. `edsm`, `spansh`, `canonn` and `lighthouse` work the same way, but updating the catalogue is only stopped by the first one.
+
+## Where your things are kept
+
+In `%APPDATA%\raxxla-hunter` and `%LOCALAPPDATA%\raxxla-hunter`, on your computer. Uninstalling Hunter leaves your saves there, so you can come back. Delete both folders to remove everything. To remove what Lighthouse has, use your profile on raxxla.app.
+
+Questions: [open an issue](https://github.com/djmatusiak/raxxla-hunter-app/issues).

@@ -2,6 +2,10 @@
 
 Shown in Hunter when it offers an update, so write each line for the people who use it.
 
+## 0.11.2
+
+- Switching one online service off in config.toml no longer switches EDSM and Spansh off with it.
+
 ## 0.11.1
 
 - If Lighthouse no longer knows this Hunter, the Lighthouse page asks for a new code instead of only saying "No signal".
