@@ -12,14 +12,14 @@ the app says so rather than guessing a distance.
 # Old Worlds Cluster — original 1984 Elite "fixed" systems, several of which
 # are canon in ED. (name, notable lore)
 OLD_WORLDS_CLUSTER = [
-    ("Lave",      "Dark Wheel founding system; cradle of the Pilots Federation"),
+    ("Lave",      "Where the Dark Wheel novella begins"),
     ("Diso",      "Old Worlds Cluster; agricultural"),
     ("Leesti",    "Old Worlds Cluster; industrial"),
     ("Reorte",    "Old Worlds Cluster"),
     ("Zaonce",    "Old Worlds Cluster; banking hub in lore"),
     ("Orrere",    "Old Worlds Cluster"),
     ("Tionisla",  "Old Worlds Cluster; site of the Galactic Cemetery"),
-    ("Riedquat",  "Old Worlds Cluster; close to Sol"),
+    ("Riedquat",  "Old Worlds Cluster"),
     ("Uszaa",     "Old Worlds (novella)"),
     ("Quator",    "Old Worlds (novella)"),
     ("Aronar",    "Old Worlds (novella)"),
@@ -84,7 +84,7 @@ BREADCRUMBS = [
         "id": "old_worlds",
         "name": "Within the Old Worlds Cluster",
         "weight": 40,
-        "source": "1984 Elite tech constraint; Dark Wheel based at Lave",
+        "source": "The 1984 novella is set there",
         "check": "Distance from Sol ≲ 150 LY, near the canon Old Worlds.",
     },
     {
@@ -211,7 +211,7 @@ RAXXLA_ANCHORS = [
      "note": "Thargoid/Guardian nexus — barnacles, structures, and non-human activity."},
     {"key": "old_worlds", "name": "Old Worlds (Lave)", "weight": 12,
      "coords": [75.75, 48.75, 70.75],
-     "note": "Heart of the 1984 Old Worlds Cluster; Dark Wheel founding region."},
+     "note": "Heart of the 1984 game, where the Dark Wheel novella begins."},
     {"key": "witch_head", "name": "Witch Head Nebula", "weight": 12,
      "coords": [372.125, -425.65625, -730.0],
      "note": "Long-standing exploration & lore target near the Witch Head Nebula."},

@@ -83,6 +83,7 @@ import combat_sessions
 import combat_contacts
 import crime_scoring
 import avatar
+import raxxla_story
 import colonisation_scoring
 import colonisation_architect
 import colonisation_data
@@ -4805,6 +4806,11 @@ def _resolve_lore_system(name: str, systems: dict, allow_fetch: bool, force: boo
     # nothing cached yet) — distinct from EDSM actively returning "no such
     # system" (`[]`), which is a confirmed absence, not an unknown.
     return {"star_pos": None, "id64": None, "source": None, "checked": info is not None}
+
+
+@app.route("/api/raxxla-story")
+def raxxla_story_places():
+    return jsonify(raxxla_story.build(data()["systems"]))
 
 
 @app.route("/api/lore")

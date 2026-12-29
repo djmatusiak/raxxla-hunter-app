@@ -511,7 +511,7 @@ function initProfilePopout() {
 }
 
 async function refreshActiveTab() {
-  state.jumps = state.systems = state.biology = state.lore = state.galaxy = state.systemIndex = null;
+  state.jumps = state.biology = state.galaxy = state.systemIndex = null;
   state.biolog = state.nonhuman = state.codex = null;
   // Refresh the summary FIRST so current_system is fresh for "you are here"
   // highlights before Sweep/Routes/System re-render.
@@ -2735,67 +2735,6 @@ function activateCodexTab() {
       wirePillGroup(id, () => loadCodex()));
   }
   loadCodex();
-}
-
-// --- candidates ---
-// Candidate records (/api/systems) are thinner than a journal system record —
-// no community/first-discovery/POI data, just what scoring.rank_systems needs
-// — so only the generic (visited/honked/FSS/codex) part of the shared model
-// applies. The Dark Wheel breadcrumb-specific tags (below) are candidate-only
-// and don't fit systemChips' vocabulary, so they're appended the same way
-// Boxel appends its own unvisited/beyond chips on top of the shared model.
-function candidateChipModel(c) {
-  return {
-    visited: c.visits > 0, honked: c.honked,
-    fssState: c.fully_fss ? "full" : (c.honked ? "partial" : null),
-    codex: c.codex_count || 0,
-  };
-}
-
-const CAND_SORTS = ["score", "distance", "name", "visits"];
-
-async function loadCandidates() {
-  const list = (state.systems = await api("/api/systems?limit=100"));
-  const sortKey = sortPref("candidates", "score");
-  const rows = sortRows(list, sortKey);
-  $("#candidate-count").textContent = `${rows.length} candidates`;
-  $("#candidate-sort-head").innerHTML =
-    sortHeaderHtml(CAND_SORTS.map((k) => ({ key: k, label: SORT_KEYS[k].label })), sortKey);
-  wireSortHeader("#candidate-sort-head", (key) => {
-    setSortPref("candidates", key);
-    loadCandidates();
-  });
-  $("#candidate-list").innerHTML = rows
-    .map((c) => {
-      const extra = [];
-      if (c.neutron_count >= 2) extra.push(sc("gap", "binary neutron"));
-      else if (c.neutron_count) extra.push(sc("warn", "neutron"));
-      if (c.black_hole_count) extra.push(sc("warn", "black hole"));
-      if (c.earthlike_count) extra.push(sc("warn", "ELW"));
-      if (c.ammonia_count) extra.push(sc("info", "ammonia"));
-      if (c.unresolved_uss) extra.push(sc("info", `USS×${c.unresolved_uss}`));
-      if (c.hits.includes("old_worlds")) extra.push(sc("gap", "OLD WORLDS"));
-      // Dark Wheel configuration combos.
-      if (c.hits.includes("bh_elw")) extra.push(sc("gap", "◉ BH+ELW", "Black hole + Earth-like world — 'doorway' + habitable"));
-      if (c.hits.includes("bh_neutron")) extra.push(sc("warn", "◉ BH+NS", "Black hole + neutron star"));
-      if (c.hits.includes("star_wheel")) extra.push(sc("info", "✦ star wheel", "4+ stars — a stellar 'wheel'"));
-      // Galaxy-wide anchor proximity (skip when it just restates Old Worlds membership).
-      if (c.anchor && !(c.anchor.key === "old_worlds" && c.hits.includes("old_worlds"))) {
-        extra.push(sc("lore", `◎ ${c.anchor.name} · ${Math.round(c.anchor.dist).toLocaleString()} LY`, c.anchor.note));
-      }
-      if (c.manually_resolved) extra.push(sc("ok", "✓ resolved", "Manually marked as investigated"));
-
-      return renderSystemRow({
-        name: c.name, lead: distLabel(c), model: candidateChipModel(c),
-        nameExtra: ` ${starBtnHtml(c.name)}`,
-        sub: `visits ${c.visits} · ${c.scanned_bodies}/${c.body_count || "?"} bodies`,
-        chipsHtml: systemChips(candidateChipModel(c), { includeYou: false }) + extra.join(" "),
-        rightHtml: c.score ? "★ " + c.score : "",
-      });
-    })
-    .join("");
-  wireSystemClicks();
-  updateStarButtons();
 }
 
 // --- combat: engagements dashboard (combat_sessions.py) ---
@@ -9471,107 +9410,29 @@ wirePillGroup("#frontier-range", () => loadFrontier());
 wirePillGroup("#frontier-firsts-sort", () => loadFrontier());
 $("#frontier-firsts-unsold").addEventListener("input", () => loadFrontier());
 
-// --- lore ---
-async function loadLore(opts) {
-  const q = opts && opts.fetch ? "?fetch=1" : "";
-  const [lore, resolvedMap] = await Promise.all([
-    api(`/api/lore${q}`),
-    api("/api/resolved").catch(() => ({})),
-  ]);
-  state.lore = lore;
-  const resolvedSet = new Set(Object.keys(resolvedMap || {}));
-
-  // Resolved the same way any other system in the app resolves — journal
-  // first, then EDSM — never a hand-typed distance. Three states, not two:
-  // a real distance, "checked EDSM/journals and there's nothing there"
-  // (several Dark Wheel novella names were never implemented in the game),
-  // and "haven't checked yet" (cache-only by default; the Pull button asks).
-  const allLore = [...(lore.old_worlds || []), ...(lore.other_lore_systems || []), ...(lore.guardian_beacons || [])];
-  const unchecked = allLore.filter((s) => !s.checked).length;
-  $("#lore-resolve-status").textContent = unchecked
-    ? `${unchecked} not yet checked` : "";
-
-  const loreRow = (s) => {
-    const isResolved = resolvedSet.has(s.name);
-    const badge = isResolved ? `<span class="tag good lore-badge">✓ done</span>` : "";
-    const distHtml = s.dist != null
-      ? `${esc(fmt(s.dist, 1))} LY`
-      : s.checked
-        ? `<span class="muted" title="Checked your journals and EDSM — no system by this name exists in the game">no ED system</span>`
-        : `<span class="muted" title="Not checked yet — click Pull EDSM above">?</span>`;
-    return `
-      <div class="lore-item${isResolved ? " resolved" : ""}">
-        <span class="sys" data-system="${esc(s.name)}">${esc(s.name)}</span>${badge}
-        <span class="dist">${distHtml}</span>
-        <span class="note">${s.note || ""}</span>
-      </div>`;
-  };
-
-  $("#breadcrumb-list").innerHTML = lore.breadcrumbs
-    .map(
-      (b) => `
-      <div class="breadcrumb-item">
-        <span class="weight">+${esc(b.weight)}</span><span class="name">${esc(b.name)}</span>
-        <div class="check">${esc(b.check)}</div>
-        <div class="source muted">— ${esc(b.source)}</div>
-      </div>`
-    )
-    .join("");
-
-  const signalRow = (s) => {
-    const nv = s.nearest_visited;
-    const located = s.coords
-      ? `<span class="tag high">located</span>`
-      : `<span class="tag">no fixed point</span>`;
-    const nearest = nv
-      ? `<div class="check">Nearest visited: <span class="sys" data-system="${esc(nv.system)}">${esc(nv.system)}</span> — ${esc(fmt(nv.dist_ly, 1))} LY from source</div>`
-      : "";
-    return `
-      <div class="breadcrumb-item">
-        <span class="name">${esc(s.name)}</span> ${located}
-        <div class="source muted">${esc(s.category)} · ${esc(s.location)}</div>
-        <div class="check">${esc(s.description)}</div>
-        ${nearest}
-        <div class="source muted">— <a href="${esc(s.source)}" target="_blank" rel="noopener">Canonn</a></div>
-      </div>`;
-  };
-  $("#lore-signals-list").innerHTML = (lore.lore_signals || []).map(signalRow).join("");
-
-  $("#anchor-list").innerHTML = (lore.anchors || []).map((a) => {
-    const nv = a.nearest_visited;
-    const nearest = nv
-      ? `<div class="check">Nearest visited: <span class="sys" data-system="${esc(nv.system)}">${esc(nv.system)}</span> — ${esc(fmt(nv.dist_ly, 1))} LY away</div>`
-      : `<div class="check muted">You haven't visited near this yet.</div>`;
-    return `
-      <div class="breadcrumb-item">
-        <span class="weight">◎ +${esc(a.weight)}</span><span class="name">${esc(a.name)}</span>
-        <div class="check">${a.note}</div>
-        ${nearest}
-      </div>`;
-  }).join("");
-
-  $("#old-worlds-list").innerHTML = lore.old_worlds.map(loreRow).join("");
-  $("#other-lore-list").innerHTML = lore.other_lore_systems.map(loreRow).join("");
-  $("#guardian-beacons-list").innerHTML = (lore.guardian_beacons || []).map(loreRow).join("");
-  wireSystemClicks();
+// The story's places (raxxla_story.py), asked for once and again when the journals change.
+async function loadRaxxlaStory() {
+  const [rows, jumps] = await Promise.all([state.raxxlaStory || api("/api/raxxla-story"), state.jumps || api("/api/jumps").catch(() => []),
+    state.summary || api("/api/summary").then((s) => { state.summary = s; }).catch(() => null)]);
+  Object.assign(state, { raxxlaStory: rows, jumps });
+  if (raxxlaState.mode === "story") await RaxxlaStory.open(rows, jumps);
+  else if (raxxlaState.mode === "charts") Charts84.open(rows.old_worlds);
 }
 
-// --- Raxxla: candidates + watchlist + lore, one subject ---
+// --- Raxxla: the story, the 1984 charts, your watchlist and the uncharted names ---
 // They all concern the same search, so they share one tab. Sub-modes reuse the segmented control Anomalies/Non-human/
 // Routes/Canonn Codex already share.
-const raxxlaState = { mode: "candidates", wired: false };
+const raxxlaState = { mode: "story", wired: false };
 
 function setRaxxlaMode(mode) {
-  // Overview was dropped: it summarised the three modes beside it. A saved
-  // "overview" lands on Candidates.
-  if (!$(`#raxxla-modes .nhmode[data-rxmode="${mode}"]`)) mode = "candidates";
+  // A saved mode that is gone (candidates, lore, overview) opens the story.
+  if (!$(`#raxxla-modes .nhmode[data-rxmode="${mode}"]`)) mode = "story";
   raxxlaState.mode = mode;
   store.set("rx_mode", mode);
   $$("#raxxla-modes .nhmode").forEach((b) => b.classList.toggle("on", b.dataset.rxmode === mode));
   $$(".rx-pane").forEach((p) => p.classList.toggle("hidden", p.dataset.rxpane !== mode));
-  if (mode === "candidates") loadCandidates();
+  if (mode === "story" || mode === "charts") loadRaxxlaStory();
   else if (mode === "watchlist") loadWatchlist();
-  else if (mode === "lore") loadLore();
   else if (mode === "names") loadNamingAnomalies();
 }
 
@@ -9580,18 +9441,9 @@ function activateRaxxlaTab() {
     raxxlaState.wired = true;
     $$("#raxxla-modes .nhmode").forEach((b) =>
       b.addEventListener("click", () => setRaxxlaMode(b.dataset.rxmode)));
-    raxxlaState.mode = store.get("rx_mode", "candidates");
+    raxxlaState.mode = store.get("rx_mode", "story");
     renderPillGroup("#naming-filter", NAMING_FILTER_OPTS, "deep");
     wirePillGroup("#naming-filter", () => loadNamingAnomalies());
-    $("#lore-resolve-btn").addEventListener("click", async (e) => {
-      e.target.disabled = true;
-      e.target.textContent = "Pulling…";
-      try { await loadLore({ fetch: true }); }
-      finally {
-        e.target.disabled = false;
-        e.target.textContent = "⤓ Pull EDSM for unresolved lore systems";
-      }
-    });
   }
   setRaxxlaMode(raxxlaState.mode);
 }
@@ -9746,7 +9598,7 @@ async function loadSuperlatives() {
 }
 
 async function refreshRaxxla() {
-  state.systems = null;
+  state.raxxlaStory = null;
   namingState.names = null;
   setRaxxlaMode(raxxlaState.mode);
 }
@@ -10688,7 +10540,7 @@ async function loadWatchlist() {
   $("#watchlist-count").textContent = names.length ? `${names.length} systems` : "";
   if (!names.length) {
     state._watchlistOrder = [];
-    $("#watchlist-body").innerHTML = `<p class="muted" style="padding:0.6rem">No systems starred yet. Click the ☆ next to any system name — in Candidates, the Frontier list, the modal, anywhere — to add it here.</p>`;
+    $("#watchlist-body").innerHTML = `<p class="muted" style="padding:0.6rem">No systems starred yet. Click the ☆ next to any system name to add it here.</p>`;
     return;
   }
   if (!state.galaxy) { try { state.galaxy = await api("/api/galaxy"); } catch {} }
@@ -16184,7 +16036,6 @@ function wireResolveButtons() {
       });
       invalidateCachedTabs();
       showSystem(name);  // reopen with fresh state
-      if (state.lore !== null) loadLore();  // refresh lore tab badges if it's been visited
     });
   });
   $$('[data-resolve-clear]').forEach((btn) => {
@@ -16194,13 +16045,12 @@ function wireResolveButtons() {
       await fetch(`/api/system/${encodeURIComponent(name)}/resolve`, { method: "DELETE" });
       invalidateCachedTabs();
       showSystem(name);
-      if (state.lore !== null) loadLore();
     });
   });
 }
 
 function invalidateCachedTabs() {
-  state.summary = state.jumps = state.systems = state.biology = state.galaxy = state.systemIndex = null;
+  state.summary = state.jumps = state.raxxlaStory = state.biology = state.galaxy = state.systemIndex = null;
 }
 
 $("#modal-close").addEventListener("click", () => $("#system-modal").classList.add("hidden"));

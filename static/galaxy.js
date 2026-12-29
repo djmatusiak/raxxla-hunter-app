@@ -141,13 +141,60 @@ const GalaxyMath = (() => {
   return { LEVEL, MIN, MAX, clamp, axes, focal, lens, slide, turn, fit, clip, outline, inside, legs, galaxy };
 })();
 
+// The painted galaxy and the glows, shared by the map and the Raxxla story.
+const GalaxyArt = (() => {
+  const DUST = ["96,140,255", "150,110,255", "255,96,150", "255,186,110"], CORE = [25.2, -20.9, 25899.0], sprites = {};
+  let backdrop = null;
+  // A soft round glow, or a bright dot in one, drawn once per colour and stamped after that.
+  function sprite(rgb, dot) {
+    const key = rgb + dot;
+    if (sprites[key]) return sprites[key];
+    const c = sprites[key] = document.createElement("canvas"), n = c.width = c.height = 64, g = c.getContext("2d");
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    if (dot) { grad.addColorStop(0, "rgba(255,255,255,1)"); grad.addColorStop(0.16, `rgba(${rgb},1)`); grad.addColorStop(0.32, `rgba(${rgb},0.9)`); grad.addColorStop(0.42, `rgba(${rgb},0.25)`); }
+    else { grad.addColorStop(0, `rgba(${rgb},1)`); grad.addColorStop(0.45, `rgba(${rgb},0.35)`); }
+    grad.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = grad; g.fillRect(0, 0, n, n);
+    return c;
+  }
+  const sky = () => Array.from({ length: 260 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() < 0.85 ? 1 : 2, a: 0.05 + Math.random() * 0.25 }));
+  function stars(ctx, view, sky) {
+    ctx.fillStyle = "#cdd8ee";
+    sky.forEach((s) => { ctx.globalAlpha = s.a; ctx.fillRect(s.x * view.w, s.y * view.h, s.r, s.r); });
+    ctx.globalAlpha = 1;
+  }
+  // The arms and the core. They fade away as you come in among the systems.
+  function galaxy(ctx, l, view, dist) {
+    const haze = GalaxyMath.clamp((dist - 2500) / 13500, 0, 1);
+    if (haze <= 0) return;
+    backdrop = backdrop || GalaxyMath.galaxy(CORE[0], CORE[2]);
+    ctx.globalCompositeOperation = "lighter";
+    for (const d of backdrop.dust) {
+      const p = l.project(d.p); if (!p) continue;
+      const r = d.size * p[3];
+      if (p[0] < -r || p[0] > view.w + r || p[1] < -r || p[1] > view.h + r) continue;
+      ctx.globalAlpha = d.a * haze; ctx.drawImage(sprite(DUST[d.tint], false), p[0] - r, p[1] - r, r * 2, r * 2);
+    }
+    const c = l.project(CORE);
+    if (c) for (const [size, a] of [[9500, 0.2], [2600, 0.38]]) { const r = size * c[3]; ctx.globalAlpha = a * haze; ctx.drawImage(sprite("255,206,150", false), c[0] - r, c[1] - r * 0.8, r * 2, r * 1.6); }
+    let tint = -1;
+    for (const s of backdrop.stars) {
+      const p = l.project(s.p); if (!p || p[0] < 0 || p[0] > view.w || p[1] < 0 || p[1] > view.h) continue;
+      if (s.tint !== tint) { tint = s.tint; ctx.fillStyle = ["#c8dcff", "#aac4ff", "#ffecce", "#ffd6aa"][tint]; }
+      ctx.globalAlpha = s.a * haze;
+      ctx.fillRect(p[0], p[1], 1.1, 1.1);
+    }
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+  }
+  return { CORE, sprite, sky, stars, galaxy };
+})();
+
 const GalaxyMap = (() => {
-  const M = GalaxyMath, el = (id) => document.getElementById(id);
-  const SOL = [0, 0, 0], CORE = [25.2, -20.9, 25899.0];
+  const M = GalaxyMath, { sprite, CORE } = GalaxyArt, el = (id) => document.getElementById(id);
+  const SOL = [0, 0, 0];
   const VIEWS = { top: 0, tilted: 0.82, side: M.LEVEL - 0.03 };
   const CLOSE = 60;                 // how near picking a system takes you, in LY
   const MONO = "ui-monospace, monospace";
-  const DUST = ["96,140,255", "150,110,255", "255,96,150", "255,186,110"];
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   let cv, ctx, view = { w: 0, h: 0, dpr: 1 };
@@ -156,7 +203,7 @@ const GalaxyMap = (() => {
   let flights = [], firstSeen = new Map(), lastSeen = new Map(), upTo = null, playing = false;
   let you = null, carrier = null, colour = "status", show = { regions: true, trail: true, marks: true, squad: true, missions: true };
   let hover = null, picked = null, drag = null, fly = null, raf = 0, before = 0, hits = [], option = -1;
-  let backdrop = null, sprites = {}, sky = [];
+  let sky = [];
   const keys = new Set();
   // What's waiting out there (map_places.py), and the systems among them you've never been to.
   let places = new Map(), unseen = [], info = { places: [], missing: [], asked: 0, hidden_jobs: 0 }, pins = [], looking = false, said = "";
@@ -275,18 +322,6 @@ const GalaxyMap = (() => {
   }
 
   // --- drawing ---
-  // A soft round glow, or a bright dot in one, drawn once per colour and stamped after that.
-  function sprite(rgb, dot) {
-    const key = rgb + dot;
-    if (sprites[key]) return sprites[key];
-    const c = sprites[key] = document.createElement("canvas"), n = c.width = c.height = 64, g = c.getContext("2d");
-    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    if (dot) { grad.addColorStop(0, "rgba(255,255,255,1)"); grad.addColorStop(0.16, `rgba(${rgb},1)`); grad.addColorStop(0.32, `rgba(${rgb},0.9)`); grad.addColorStop(0.42, `rgba(${rgb},0.25)`); }
-    else { grad.addColorStop(0, `rgba(${rgb},1)`); grad.addColorStop(0.45, `rgba(${rgb},0.35)`); }
-    grad.addColorStop(1, `rgba(${rgb},0)`);
-    g.fillStyle = grad; g.fillRect(0, 0, n, n);
-    return c;
-  }
   function colourOf(s) {
     if (colour === "first") return s.first_discovery ? "255,196,84" : "84,104,160";
     if (colour === "score") { const t = (s.score || 0) / 60; return t < 0.3 ? "70,118,170" : t < 0.5 ? "77,208,225" : t < 0.75 ? "255,140,26" : "255,70,70"; }
@@ -305,32 +340,6 @@ const GalaxyMap = (() => {
   const fade = (from, to) => M.clamp((cam.dist - from) / (to - from), 0, 1);   // 0 closer than from, 1 past to
 
   function path(points) { points.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); }
-
-  function drawGalaxy(l) {
-    const haze = fade(2500, 16000);
-    sky.forEach((s) => { ctx.globalAlpha = s.a; ctx.fillStyle = "#cdd8ee"; ctx.fillRect(s.x * view.w, s.y * view.h, s.r, s.r); });
-    if (haze > 0) {
-      backdrop = backdrop || M.galaxy(CORE[0], CORE[2]);
-      ctx.globalCompositeOperation = "lighter";
-      for (const d of backdrop.dust) {
-        const p = l.project(d.p); if (!p) continue;
-        const r = d.size * p[3];
-        if (p[0] < -r || p[0] > view.w + r || p[1] < -r || p[1] > view.h + r) continue;
-        ctx.globalAlpha = d.a * haze; ctx.drawImage(sprite(DUST[d.tint], false), p[0] - r, p[1] - r, r * 2, r * 2);
-      }
-      const c = l.project(CORE);
-      if (c) for (const [size, a] of [[9500, 0.2], [2600, 0.38]]) { const r = size * c[3]; ctx.globalAlpha = a * haze; ctx.drawImage(sprite("255,206,150", false), c[0] - r, c[1] - r * 0.8, r * 2, r * 1.6); }
-      let tint = -1;
-      for (const s of backdrop.stars) {
-        const p = l.project(s.p); if (!p || p[0] < 0 || p[0] > view.w || p[1] < 0 || p[1] > view.h) continue;
-        if (s.tint !== tint) { tint = s.tint; ctx.fillStyle = ["#c8dcff", "#aac4ff", "#ffecce", "#ffd6aa"][tint]; }
-        ctx.globalAlpha = s.a * haze;
-        ctx.fillRect(p[0], p[1], 1.1, 1.1);
-      }
-      ctx.globalCompositeOperation = "source-over";
-    }
-    ctx.globalAlpha = 1;
-  }
 
   function drawRegions(l) {
     const a = fade(600, 5000);
@@ -549,7 +558,7 @@ const GalaxyMap = (() => {
     const bg = ctx.createRadialGradient(view.w / 2, view.h / 2, 0, view.w / 2, view.h / 2, Math.max(view.w, view.h) * 0.7);
     bg.addColorStop(0, "#0a1020"); bg.addColorStop(1, "#04060c");
     ctx.fillStyle = bg; ctx.fillRect(0, 0, view.w, view.h);
-    drawGalaxy(l); drawRegions(l);
+    GalaxyArt.stars(ctx, view, sky); GalaxyArt.galaxy(ctx, l, view, cam.dist); drawRegions(l);
     const gap = drawPlane(l);
     drawTrail(l); drawSystems(l); drawPins(l); drawMarks(l);
     if (!started) { el("gm-where").textContent = "Reading your journals…"; return; }
@@ -673,7 +682,7 @@ const GalaxyMap = (() => {
 
   function wire() {
     cv = el("galaxy-canvas"); ctx = cv.getContext("2d");
-    for (let i = 0; i < 260; i++) sky.push({ x: Math.random(), y: Math.random(), r: Math.random() < 0.85 ? 1 : 2, a: 0.05 + Math.random() * 0.25 });
+    sky = GalaxyArt.sky();
     colour = LEGEND[store.get("map_colour")] ? store.get("map_colour") : "status";
     for (const k of Object.keys(show)) show[k] = store.get("map_" + k, "1") === "1";
 

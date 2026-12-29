@@ -1795,36 +1795,22 @@ price, best vs usual, total demand or name; filter by good or system; narrow to 
 stale (>7 day) markets.
 
 ## Raxxla
-The hunt in one tab. Candidate Systems, Watchlist and Lore & Breadcrumbs were three tabs on one
-subject, so they merged into sub-modes here:
+- **The story** ([story.js](../static/story.js)): a film played over the galaxy, in chapters. Each chapter is a
+  list of scenes (how long, what's said, what the camera looks at), and every frame is worked out from the
+  time alone, so it can be paused, dragged and replayed. Two chapters so far: **1984** (the novella and the
+  first star chart) and **The Dark Wheel** (the in-game Codex). The text is in our own words and each chapter
+  says what it's told from. With reduced motion on, the camera cuts instead of flying.
+- **Places**: each chapter ends on what it points to, how many you've checked and the nearest one left.
+  `/api/raxxla-story` ([raxxla_story.py](../raxxla_story.py)) answers from your journals, with no network: the
+  29 worlds of the first 1984 chart that still exist near Lave, the systems the Codex names, and every eighth
+  moon of a gas giant you've scanned (the Codex puts the Dark Wheel's lost station at one, and not which).
+- **1984 charts** ([elite84.js](../static/elite84.js)): the eight galaxies of the 1984 game, grown from its three
+  starting numbers. Click a world to read it, jump there within 7 LY, and see whether it's still there today.
+- **Watchlist**: systems you've starred (☆ beside any system name anywhere), nearest first.
+- **Uncharted leads**: names someone placed by hand.
 
-- **Candidates** — visited systems ranked by Dark Wheel breadcrumb fit
-- **Watchlist** — systems you've starred (☆ beside any system name anywhere), nearest-first
-- **Lore & breadcrumbs** — the reference cards: breadcrumb table, search anchors, lore signals,
-  Old Worlds cluster
-
-Candidate scores rank what you have **already touched**, not the galaxy. A high score is a reason
-to look again, not evidence.
-
-The tab opens on **Candidates**. An **Overview** mode used to come first: three cards summarising the
-other modes (top 8 candidates, 8 starred, 8 unvisited lore systems), each with an "open →" link. It
-repeated what the modes beside it already show, so it was dropped; a saved Overview choice opens
-Candidates, and its caveat about scores moved into the Candidates intro.
-
-Every system you've touched, ranked by **Dark Wheel breadcrumb fit** (see
-[data-sources.md](data-sources.md#candidate-scoring) for the weight table). Higher score = stronger
-Raxxla candidate. Click any row for the full system modal.
-
-**Search anchors** (`◎` chips): beyond Sol-proximity, scoring rewards nearness to galaxy-wide Raxxla
-anchors — the Galactic-Core **Siren Song** source, **Pleiades**, **Witch Head**, **Old Worlds/Lave**,
-**Shinrarta**, and **HIP 22460** — tapered by distance band (≤50 LY full, ≤150 LY 60%, ≤500 LY 30%).
-This keeps candidate ranking meaningful thousands of LY from the bubble. Anchor coordinates are the
-game's canonical galactic XYZ, baked into [lore.py](../lore.py) so scoring stays 100% offline; the
-**Lore & Breadcrumbs** tab lists each anchor with the nearest system you've actually visited.
-
-**Dark Wheel configuration combos:** scoring also rewards lore-shaped geometries that are worth more
-together than apart — **BH+ELW** (a "doorway between dimensions" *and* a habitable world in one system,
-+15), **BH+NS** (+10), and a **stellar "wheel"** of 4+ stars (+6). Shown as their own chips on the row.
+Candidate scores and the lore lists used to be here. The score still colors the Galaxy Map
+(see [data-sources.md](data-sources.md#candidate-scoring)), and `/api/lore` still gives the map its landmarks.
 
 Click the **☆** beside any system name — in Candidates, the Frontier list, the system modal, anywhere —
 to add it to your **Watchlist** (the star fills ★; the tab shows a live count). The tab lists your
@@ -1832,14 +1818,6 @@ starred systems **ordered nearest-first from where you are right now**, so it re
 each with distance-from-Sol, distance-from-you, and score. **⧉ Copy all (scout order)** puts the whole
 list on your clipboard (paste into a plotter or the in-game route); **clear all** empties it. Stored in
 the browser (`localStorage`) — no account, no network.
-
-Reference cards: the Old Worlds Cluster (14 canon 1984-Elite systems), other lore-significant systems
-(Sol, Sirius, Shinrarta, Achenar, Pleiades, Witch Head…), the weighted breadcrumb table with each
-rule's in-fiction source, and a **Lore signals & mysteries** catalogue (`LORE_SIGNALS`, sourced from
-Canonn's Background Lore Index). Signals with a triangulated galactic XYZ (e.g. the **Landscape Signal
-/ Siren Song**, ≈ `14.97 / −25.04 / 25894.96` near Sgr A*) are cross-referenced against your visited
-footprint — the API returns the nearest visited system + distance. Unlocated signals ride along as a
-reference checklist until the community pins a `coords` on them.
 
 ---
 

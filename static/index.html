@@ -944,66 +944,54 @@
 
     <section id="tab-raxxla" class="tab-panel">
       <div class="route-modes" role="tablist" id="raxxla-modes">
-        <button class="nhmode on" data-rxmode="candidates" role="tab" type="button">Candidates</button>
+        <button class="nhmode on" data-rxmode="story" role="tab" type="button">The story</button>
+        <button class="nhmode" data-rxmode="charts" role="tab" type="button">1984 charts</button>
         <button class="nhmode" data-rxmode="watchlist" role="tab" type="button">Watchlist</button>
-        <button class="nhmode" data-rxmode="lore" role="tab" type="button">Lore &amp; breadcrumbs</button>
         <button class="nhmode" data-rxmode="names" role="tab" type="button">Uncharted leads</button>
       </div>
 
-      <div class="rx-pane" data-rxpane="candidates">
-      <p class="muted">Visited systems ranked by Dark Wheel breadcrumb fit. Higher score = stronger Raxxla candidate among the systems you've already touched. Scores weight in-fiction breadcrumbs and proximity to search anchors, so they rank what you've <em>already touched</em>, not the galaxy: a high score is a reason to look again, not evidence that Raxxla exists.</p>
-      <div class="list-controls"><span id="candidate-count" class="muted"></span></div>
-      <div id="candidate-sort-head" class="sort-head"></div>
-      <div id="candidate-list" class="scroll-area"></div>
+      <div class="rx-pane" data-rxpane="story">
+        <div id="raxxla-story" tabindex="0" role="region" aria-label="The Raxxla story">
+          <canvas id="rs-canvas" aria-hidden="true"></canvas>
+          <div id="rs-cover"><div class="rs-title">RAXXLA</div><p>The oldest story in the galaxy, on the real map.</p><button type="button" data-rs="play">▶ Play</button></div>
+          <div id="rs-end" class="hidden">
+            <div class="rs-top"><span id="rs-from" class="muted"></span><button type="button" data-rs="again">Play again</button><button type="button" id="rs-next" data-rs="next"></button></div>
+            <div id="rs-end-body"></div>
+          </div>
+          <div class="rs-low">
+            <p id="rs-say" aria-live="polite"></p>
+            <div class="rs-bar">
+              <button type="button" data-rs="back" aria-label="Back">⏮</button><button type="button" id="rs-play" data-rs="play" aria-label="Play">▶</button><button type="button" data-rs="on" aria-label="Skip">⏭</button>
+              <input id="rs-time" type="range" min="0" max="1" value="0" step="10" aria-label="Place in the chapter" />
+              <span id="rs-chapters" class="gm-group" role="group" aria-label="Chapters"></span>
+              <button type="button" data-rs="places">Places</button><button type="button" data-rs="full" aria-label="Full screen">⛶</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rx-pane hidden" data-rxpane="charts">
+        <div class="filter-row">
+          <select id="e84-galaxy" aria-label="Galaxy"><option value="1">Galaxy 1</option><option value="2">Galaxy 2</option><option value="3">Galaxy 3</option><option value="4">Galaxy 4</option><option value="5">Galaxy 5</option><option value="6">Galaxy 6</option><option value="7">Galaxy 7</option><option value="8">Galaxy 8</option></select>
+          <input id="e84-find" type="search" placeholder="Find a world" aria-label="Find a world" autocomplete="off" spellcheck="false" />
+          <span id="e84-at" class="muted"></span>
+          <span class="e84-key"><i></i>Still there today</span>
+        </div>
+        <div class="e84">
+          <div><h3>Galactic chart</h3><canvas id="e84-big" tabindex="0" aria-label="The whole galaxy. Arrow keys pick a world, Enter jumps."></canvas>
+            <h3>Short range chart</h3><canvas id="e84-near" tabindex="0" aria-label="Worlds near you. Arrow keys pick a world, Enter jumps."></canvas></div>
+          <div id="e84-data" aria-live="polite"></div>
+        </div>
       </div>
 
       <div class="rx-pane hidden" data-rxpane="watchlist">
-      <p class="muted">Systems you've starred to scout. Click the ☆ next to any system name (in Candidates, the map, the modal — anywhere) to add it here. Ordered nearest-first from where you are now, so it reads as a scout route. Persists in your browser.</p>
+      <p class="muted">Systems you've starred to scout. Click the ☆ next to any system name to add it here. Nearest first.</p>
       <div class="filter-row">
         <button id="watchlist-copy">⧉ Copy all (scout order)</button>
         <button id="watchlist-clear" class="btn-link">clear all</button>
         <span id="watchlist-count" class="muted"></span>
       </div>
       <div id="watchlist-body" class="scroll-area"></div>
-      </div>
-
-      <div class="rx-pane hidden" data-rxpane="lore">
-      <div class="filter-row">
-        <button id="lore-resolve-btn" type="button" class="btn-link">⤓ Pull EDSM for unresolved lore systems</button>
-        <span id="lore-resolve-status" class="muted"></span>
-      </div>
-      <div class="lore-grid">
-        <div class="card">
-          <h2>Dark Wheel breadcrumbs</h2>
-          <p class="muted">In-fiction clues a Raxxla candidate should plausibly match.</p>
-          <div id="breadcrumb-list"></div>
-        </div>
-        <div class="card">
-          <h2>Search anchors</h2>
-          <p class="muted">Galaxy-wide fixed points that boost a candidate's score by proximity — so ranking works far from Sol, not just near it. Each shows the nearest system you've visited.</p>
-          <div id="anchor-list"></div>
-        </div>
-        <div class="card lore-signals-card">
-          <h2>Lore signals &amp; mysteries</h2>
-          <p class="muted">Known Elite signals &amp; spectral mysteries (Canonn lore index). Located ones are cross-referenced against your visited systems; the rest ride along as a checklist.</p>
-          <div id="lore-signals-list"></div>
-        </div>
-        <div class="card">
-          <h2>Old Worlds Cluster</h2>
-          <p class="muted">1984 Elite "fixed" systems — canon Dark Wheel territory within ~150 LY of Sol.</p>
-          <div id="old-worlds-list"></div>
-        </div>
-        <div class="card">
-          <h2>Other lore systems</h2>
-          <p class="muted">Nearby lore-significant references for context.</p>
-          <div id="other-lore-list"></div>
-        </div>
-        <div class="card">
-          <h2>Guardian Beacons</h2>
-          <p class="muted">Space-based structures — not surface ruins. Within 1000 Ls, three Guardian Energy Pylons appear; shoot all three within the time limit, scan the data point for an Ancient Key, then use it at the Guardian Structure it points to for a Vessel Blueprint. Clustered in Synuefe / NGC 2451A / IC 2391 — a small, partial sample (<a href="https://canonn.science/codex/guardian-beacons/" target="_blank" rel="noopener">Canonn</a>).</p>
-          <div id="guardian-beacons-list"></div>
-        </div>
-      </div>
       </div>
 
       <div class="rx-pane hidden" data-rxpane="names">
@@ -1177,5 +1165,7 @@
   <script src="boxel3d.js"></script>
   <script src="globe.js"></script>
   <script src="galaxy.js"></script>
+  <script src="elite84.js"></script>
+  <script src="story.js"></script>
 </body>
 </html>

@@ -143,6 +143,8 @@ Key client state:
 - `nonhumanState` / `anomaliesState` — tab mode + cached community-catalogue / naming-anomaly payloads
 - `canonState` — Canon Codex category + found/missing filter + cached codex payload
 - `GalaxyMap` / `GalaxyMath` ([galaxy.js](../static/galaxy.js)) — the galaxy map, and its sums, which a test runs on their own
+- `GalaxyArt` (same file) — the painted galaxy, shared with `RaxxlaStory` / `StoryMath` ([story.js](../static/story.js))
+- `Elite84` / `Charts84` ([elite84.js](../static/elite84.js)) — the 1984 galaxies and their charts
 - `sysinfoState` — selected system's journal + online data (merged by body name)
 - SSE `EventSource` on `/api/events` drives the live dot + auto-refresh, gated on `liveVersion`
 - `store` — thin `localStorage` wrapper (`rh_*` keys) persisting active tab, sweep params/filter/sort,
