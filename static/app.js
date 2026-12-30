@@ -1528,6 +1528,72 @@ function cmdrTile(id, kicker, big, lines, action, goto) {
   </button>`;
 }
 
+// --- Powerplay, on the Commander page (powerplay.py) ---
+// Your standing, then the last 12 weeks as bars. Picking a week lists where
+// that week's merits arrived. Weeks turn over on Thursday at 07:00 UTC.
+let ppWeek = null;      // the start of the week picked; null shows the newest with merits
+const PP_STATES = { Unoccupied: "Held by nobody" };
+const ppNum = (n) => (n || 0).toLocaleString();
+const ppDay = (iso) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+
+function ppWeekName(p, i) {
+  return i === 0 ? "This week" : i === 1 ? "Last week" : `Week of ${ppDay(p.weeks[i].start)}`;
+}
+
+function ppPlacesHtml(p, i) {
+  const week = p.weeks[i];
+  if (!week.places.length) return `<p class="muted">No merits logged that week.</p>`;
+  return `<ul class="pp-places">${week.places.map((pl) => {
+    const h = pl.held;
+    const held = !h ? "" : h.power ? `${esc(h.state)} · ${h.power === p.power ? "your power" : esc(h.power)}` : esc(PP_STATES[h.state] || h.state);
+    const name = pl.system ? `<span class="system" data-system="${esc(pl.system)}">${esc(pl.system)}</span>`
+      : `<span title="The total had gone up the next time you logged in. The journal doesn't say why.">Arrived while the game was closed</span>`;
+    return `<li><span class="pp-place">${name}</span><span class="pp-held muted"${h ? ` title="As you last saw it, ${esc(tsLocal(h.seen_at))}"` : ""}>${held}</span>
+      <span class="pp-meter"><span style="width:${(pl.merits / week.places[0].merits * 100).toFixed(1)}%"></span></span>
+      <span class="pp-merits">${ppNum(pl.merits)}</span></li>`;
+  }).join("")}</ul>`;
+}
+
+function powerplayHtml(p, picked) {
+  if (!p) return "";
+  const at = p.weeks.findIndex((w) => w.start === picked);
+  const i = at >= 0 ? at : Math.max(0, p.weeks.findIndex((w) => w.merits > 0));
+  const most = Math.max(1, ...p.weeks.map((w) => w.merits));
+  const n = p.next;
+  const into = n ? p.merits - n.from : 0, size = n ? n.to - n.from : 1;
+  const days = p.pledged_at ? Math.floor((Date.now() - new Date(p.pledged_at)) / 864e5) : null;
+  const fact = (label, value, sub = "") => `<div class="pp-fact"><span class="cmdr-kicker">${label}</span><span class="pp-val">${value}</span>${sub ? `<span class="cmdr-sub muted">${sub}</span>` : ""}</div>`;
+  const bars = p.weeks.map((w, k) => `<button type="button" class="pp-week${k === i ? " on" : ""}" data-week="${esc(w.start)}" aria-pressed="${k === i}"
+      title="${esc(ppWeekName(p, k))}: ${ppNum(w.merits)} merits" aria-label="${esc(ppWeekName(p, k))}, ${ppNum(w.merits)} merits">
+      <span class="pp-col"><span style="height:${w.merits ? Math.max(4, w.merits / most * 100).toFixed(1) : 0}%"></span></span>
+      <span class="pp-day">${esc(ppDay(w.start))}</span></button>`).reverse().join("");
+  return `<div class="section-card pp-card" id="cmdr-powerplay">
+    <div class="cmdr-earn-head"><span class="cmdr-kicker">Powerplay</span></div>
+    <div class="pp-facts">
+      ${fact("Power", p.power ? esc(p.power) : "Not pledged", days != null ? `${ppNum(days)} days pledged` : "")}
+      ${p.power && p.rank ? fact("Rank", ppNum(p.rank), n ? `${ppNum(n.to - p.merits)} merits to rank ${ppNum(n.rank)}` : "") : ""}
+      ${p.power && p.merits != null ? fact("Merits", ppNum(p.merits), "in total") : ""}
+      ${fact("This week", ppNum(p.weeks[0].merits), `last week ${ppNum(p.weeks[1].merits)}`)}
+    </div>
+    ${n ? `<div class="rank-bar-track" title="${ppNum(into)} of ${ppNum(size)} merits into rank ${ppNum(p.rank)}"><div class="rank-bar-fill" style="width:${(into / size * 100).toFixed(1)}%"></div></div>` : ""}
+    <div class="pp-weeks" role="group" aria-label="Merits by week">${bars}</div>
+    <h3 class="pp-title">${esc(ppWeekName(p, i))} <span class="muted">${ppNum(p.weeks[i].merits)} merits</span>
+      <span class="muted pp-note" title="The game doesn't log where merits were earned. This is the system you were in when they arrived. The week starts on Thursday at 07:00 UTC.">where they arrived ⓘ</span></h3>
+    ${ppPlacesHtml(p, i)}
+  </div>`;
+}
+
+function wirePowerplay(p) {
+  $$("#cmdr-powerplay .pp-week").forEach((b) => b.addEventListener("click", () => {
+    ppWeek = b.dataset.week;
+    $("#cmdr-powerplay").outerHTML = powerplayHtml(p, ppWeek);
+    wirePowerplay(p);
+    wireSystemClicks($("#cmdr-powerplay"));
+    const again = $("#cmdr-powerplay .pp-week.on");
+    if (again) again.focus();
+  }));
+}
+
 async function loadProfile() {
   let s, sm;
   try { [s, sm] = await Promise.all([api("/api/stats"), api("/api/summary")]); }
@@ -1630,10 +1696,12 @@ async function loadProfile() {
     <div class="cmdr-kpis">${kpis}</div>
     <div class="section-card cmdr-earn">${cmdrEarningsHtml(cmdrEarnings(s))}</div>
     <div class="section-card cmdr-ranks"><span class="cmdr-kicker">Ranks</span>${renderRankBars(s.ranks || {}, s.rank_progress || {})}</div>
+    ${powerplayHtml(s.powerplay, ppWeek)}
     <div class="cmdr-tiles">${tiles}</div>
     ${fold("cmdr-deaths", "Death log", `${deaths.length}`, renderDeathLogSection(deaths))}
     ${fold("cmdr-lifetime", "Lifetime statistics", "from the game's Statistics", lifetime)}`;
 
+  wirePowerplay(s.powerplay);
   $$("#cmdr-body .cmdr-leg").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.goto)));
   $$("#cmdr-body .cmdr-tile").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.goto) { switchTab(b.dataset.goto); return; }

@@ -172,6 +172,10 @@ also open it (it used to be a hidden Profile page behind an avatar pop-out). Top
 - **Ranks** — all eight ladders as compact bars with Elite tiers highlighted. The tier and Frontier's %
   show on the line; the full reading (way to the top rank, estimated credits to next tier where the
   thresholds are known) is the tooltip.
+- **Powerplay** ([powerplay.py](../powerplay.py)) — your power, rank, total merits, this week's merits and the
+  distance to the next rank, then the last 12 weeks as bars. Pick a week to list the systems its merits
+  arrived in and who held each when you last saw it. The journal never says where merits were earned, so
+  the place is where you were when they arrived. Weeks start on Thursday at 07:00 UTC. Hidden if you never pledged.
 - **Fleet / Deaths / Lifetime tiles** — ship count and total value, death count with the latest one,
   systems visited and firsts. **Fleet** opens the Fleet tab; the other two open their folded section
   below: the **Death log** and the full **Exploration / Exobiology** counters. Open sections stay open

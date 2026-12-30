@@ -36,6 +36,7 @@ Vanilla-JS frontend + Flask backend, no build step. Runs on `localhost:8765`.
 | [body_globe.py](../body_globe.py) | What to pin on each planet for System Info's planet view: saved deposits, their rigs and your landings (`landings` in the model). [globe.js](../static/globe.js) draws it on a plain canvas, no WebGL |
 | [lighthouse.py](../lighthouse.py) | The link to raxxla.app: keeps the key, fetches the squad's list, and builds and sends one system at a time when asked ([lighthouse.md](lighthouse.md)) |
 | [faction_watch.py](../faction_watch.py) | The latest look at every faction in each system: influence, states, conflicts, control and powers. For the squad's faction on Lighthouse |
+| [powerplay.py](../powerplay.py) | Your power, rank and every merit gain with the system it arrived in, plus who held each system when you last saw it. Gains are counted from the running total, because the game sometimes logs one twice |
 | [bond_ledger.py](../bond_ledger.py) | Combat bonds held, every cash-in with where and how it was earned, and each system's wars from `Conflicts`. Fed event by event in the parser; an empty `Status` means the war is over |
 | [system_export.py](../system_export.py) | One system's mining as a ranked list and a file to hand over, and the rows of Mining's Systems list. Pure: `places()` ranks, `build()` makes the full or preview document (the preview is an allow-list), `package()` zips it. The page draws the picture from that same document |
 | [body_notes.py](../body_notes.py) | Hand-written notes on a body, meant to be shared through the resource export. `userdata/body_notes.json`; a damaged file raises instead of reading as empty |
@@ -216,6 +217,7 @@ avatar.py         The commander's picture
 body_globe.py     Pins for the planet view (deposits, rigs, landings)
 lighthouse.py     The squad's list on raxxla.app, and sending a system to it
 faction_watch.py  Every system's factions as you last saw them
+powerplay.py      Your power, rank, and each week's merits
 bond_ledger.py    Combat bonds held, cash-ins, and the wars they were for
 system_export.py  Ranked mining export for one system, and the Mining systems list
 body_notes.py     Shareable notes on a body, for the resource export

@@ -50,6 +50,7 @@ import server_control
 import updates
 import versions
 import planner
+import powerplay
 import naming
 import boxel
 import boxel_survey
@@ -1181,7 +1182,8 @@ def stats():
     Cached per parse (see `derived`): the header reads it on every page load,
     and the non-human count alone re-scans the signals of every system.
     """
-    return jsonify(derived("stats", _build_stats))
+    # Powerplay is worked out here, not cached: its week turns over whether you play or not.
+    return jsonify({**derived("stats", _build_stats), "powerplay": powerplay.summary(data().get("powerplay"))})
 
 
 def _build_stats():
