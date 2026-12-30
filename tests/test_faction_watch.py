@@ -51,6 +51,15 @@ class TestWatch(unittest.TestCase):
         self.w.feed({"event": "FSDJump", "StarSystem": "Empty", "timestamp": "2026-12-10T10:00:00Z"})
         self.assertEqual([s["factions"][0]["influence"] for s in self.w.latest.values()], [0.4])
 
+    def test_a_visit_counts_where_nobody_lives(self):
+        self.assertIsNone(self.w.visit("Alpha"))
+        self.w.feed(jump("Alpha", "2026-12-10T10:00:00Z", Powers=["A Power"], PowerplayState="Exploited", ControllingPower="A Power"))
+        s = self.w.visit(" ALPHA ")
+        self.assertEqual((s["factions"], s["conflicts"], s["power"], s["seen_at"]), ([], [], "A Power", "2026-12-10T10:00:00Z"))
+        self.assertEqual(self.w.news("Blue", {"Alpha": "2026-12-01T00:00:00Z"}, ""), [], "not news of a faction")
+        self.w.feed(jump("Alpha", "2026-12-12T10:00:00Z", ("Blue", 0.5)))        # settled since
+        self.assertEqual(self.w.visit("Alpha")["factions"][0]["name"], "Blue")
+
     def test_news(self):
         for n, day in (("Old", 1), ("Alpha", 10), ("Beta", 11)):
             self.w.feed(jump(n, f"2026-12-{day:02}T10:00:00Z", ("Blue  Side", 0.4)))

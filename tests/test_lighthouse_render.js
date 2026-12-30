@@ -37,7 +37,7 @@ const busy = draw(page(), st({ busy: true, doing: "check" }));
 check("checking looks like checking", busy.includes("Checking…") && busy.includes('aria-busy="true"') && !draw(page(), st()).includes("Checking…"));
 check("nothing else can be pressed meanwhile", !/<button(?![^>]* disabled)[^>]*>/.test(busy));
 const told = (at) => draw(page(), st({ msg: "Told you.", at }));
-check("the answer sits in the block it belongs to", told("o1").indexOf("Told you.") > told("o1").indexOf("Systems Wanted") && told("link").indexOf("Told you.") < told("link").indexOf("My Jobs"));
+check("the answer sits in the block it belongs to", told("o1").indexOf("Told you.") > told("o1").indexOf("Squad Systems") && told("link").indexOf("Told you.") < told("link").indexOf("My Jobs"));
 const was = { orders: [{ id: "a" }], jobs: [], faction: null };
 check("says what a check brought", lhNews(was, was) === "Checked. Nothing new."
   && lhNews(was, { orders: [{ id: "b" }, { id: "c" }], jobs: [{ id: "j" }], faction: { name: "Us" } }) === "New: 2 systems, 1 job. Gone: 1 system. Squad faction: Us.");
@@ -57,6 +57,12 @@ check("contacts: wanted first, escaped, and when you last saw them", book.indexO
 check("contacts: watching starts off, and sends only after a review", !/id="lh-spot" checked/.test(book) && /id="lh-spot" checked/.test(draw(spotted({ on: true }), st())) && book.includes('data-lh-open="sightings"') && !book.includes('data-lh="sightings"'));
 const seenDoc = { sightings: [{ name: bad, system: bad, seen_at: "then", how: "scan", ship: bad, squadron: bad, legal: bad, bounty: 1234 }] };
 check("contacts: the review lists it all, escaped", draw(spotted(), st({ open: "sightings", doc: seenDoc })).includes('data-lh="sightings"') && /1.?234 CR/.test(draw(spotted(), st({ open: "sightings", doc: seenDoc }))) && !draw(spotted(), st({ open: "sightings", doc: seenDoc })).includes("<img src=x"));
+const flown = (v, p) => page({ visits: { news: [{ system: bad, seen_at: "then" }], on: false, problem: null, ...v }, place: { on: false, problem: null, ...p } });
+const keep = draw(flown(), st());
+check("squad systems: both switches start off, and visits go only after a review", !/id="lh-(keep|place)" checked/.test(keep) && keep.includes('id="lh-keep"') && keep.includes('id="lh-place"') && keep.includes('data-lh-open="visits"') && !keep.includes('data-lh="visits"'));
+check("squad systems: on, and what went wrong", /id="lh-keep" checked/.test(draw(flown({ on: true, problem: bad }), st())) && /id="lh-place" checked/.test(draw(flown({}, { on: true, problem: bad }), st())) && !draw(flown({ problem: bad }, { problem: bad }), st()).includes("<img src=x"));
+check("squad systems: the review lists the visits, escaped", draw(flown(), st({ open: "visits", doc: { systems: [{ system: bad, seen_at: "then" }] } })).includes('data-lh="visits"') && !draw(flown(), st({ open: "visits", doc: { systems: [{ system: bad, seen_at: "then" }] } })).includes("<img src=x"));
+check("illuminate sends visits", lhPlan({ ...flown(), orders: [] }).some((s) => s.action === "visits" && s.done === "1 system"));
 check("contacts: nothing on a Lighthouse without a list", !html.includes("lh-spot"));
 const planned = (over) => lhPlan({ ...spotted(over).valueOf(), orders: [], profile: null }).map((s) => s.action);
 check("contacts: Illuminate sends sightings only while watching", planned({}).length === 0 && planned({ on: true }).join() === "sightings");

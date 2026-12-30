@@ -821,10 +821,12 @@ def api_system_globe(name):
 _lighthouse_auto = lighthouse.Auto()
 _lighthouse_spotter = lighthouse.Spotter()
 _lighthouse_asking = lighthouse.Asking()
+_lighthouse_placer = lighthouse.Placer()
+_lighthouse_keeper = lighthouse.Keeper()
 
 
 def _lighthouse_auto_loop():
-    """Does nothing unless you switched on sending for your squad's faction or its contacts, or asked to join a
+    """Does nothing unless you switched on sending for your squad's faction, systems or contacts, or for your own distances, or asked to join a
     squad and wait for its answer. It waits for a parse someone else asked for, and never starts one."""
     while True:
         time.sleep(10)
@@ -833,17 +835,48 @@ def _lighthouse_auto_loop():
             if d and lighthouse.asking() and not _lighthouse_blocked(d):
                 _lighthouse_asking.turn((d.get("login") or {}).get("squadron"))
             link = lighthouse.load() if d else {}
-            if not (link.get("auto") or link.get("spot")) or _lighthouse_blocked(d):
+            if not (link.get("auto") or link.get("spot") or link.get("place") or link.get("keep")) or _lighthouse_blocked(d):
                 continue
             commander = CFG.commander or d.get("commander")
             _lighthouse_auto.turn(commander, d.get("faction_watch"))
             _lighthouse_spotter.turn(commander, _contact_book(d))
+            _lighthouse_placer.turn(commander, _whereabouts(d))
+            _lighthouse_keeper.turn(commander, (d.get("login") or {}).get("squadron"), d,
+                                    lambda link: [o for o in _lighthouse_orders(d, link) if o["have"] and (o["newer"] or not o["sent_at"])],
+                                    lambda o: _lighthouse_send(d, o, commander, o["extras"]))
         except Exception as e:
             print(f"  [lighthouse] {type(e).__name__}: {e}", flush=True)
 
 
 def _start_lighthouse_auto():
     threading.Thread(target=_lighthouse_auto_loop, daemon=True, name="lighthouse-auto").start()
+
+
+def _lighthouse_orders(d, link) -> list[dict]:
+    """The systems your squad keeps, beside what you have on each."""
+    orders = []
+    for o in link.get("orders", []):
+        rec = lighthouse.record(d["systems"], o["system"])
+        seen = (rec or {}).get("last_seen")
+        have, was = lighthouse.have(rec, d.get("mining_hotspots", [])), link.get("sent", {}).get(o["id"])
+        # Sent by a version that kept no fingerprint: having been back is all there is to go by.
+        newer = (was != lighthouse.print_of(_lighthouse_survey(d, o, False, False)) if have and was
+                 else bool(seen and o["sent_at"] and seen[:19] > o["sent_at"][:19]))
+        orders.append({**o, "extras": link.get("extras", {}).get(o["id"], {}), "have": have, "last_seen": seen, "newer": bool(o["sent_at"]) and newer})
+    return orders
+
+
+def _lighthouse_send(d, order, commander, ticked: dict) -> None:
+    extras = {k: ticked.get(k) is True for k in ("notes", "deposits")}
+    lighthouse.send(order, commander, _lighthouse_survey(d, order, **extras), extras, _lighthouse_survey(d, order, False, False))
+
+
+def _whereabouts(d) -> dict | None:
+    """The system you are in and where in the galaxy that is."""
+    name = d.get("current_system")
+    rec = d["systems"].get(name) if name else None
+    pos = (rec or {}).get("star_pos") or (list(id64.decode_coords(int(rec["system_address"]))) if rec and rec.get("system_address") else None)
+    return {"system": name, "position": list(pos)} if pos else None
 
 
 def _lighthouse_faction(d, link) -> dict | None:
@@ -889,20 +922,14 @@ def lighthouse_state():
     what you have on each. Reads nothing from the network, and never shows the key."""
     d = data()
     link = lighthouse.load()
-    orders = []
-    for o in link.get("orders", []):
-        rec = lighthouse.record(d["systems"], o["system"])
-        seen = (rec or {}).get("last_seen")
-        have, was = lighthouse.have(rec, d.get("mining_hotspots", [])), link.get("sent", {}).get(o["id"])
-        # Sent by a version that kept no fingerprint: having been back is all there is to go by.
-        newer = (was != lighthouse.print_of(_lighthouse_survey(d, o, False, False)) if have and was
-                 else bool(seen and o["sent_at"] and seen[:19] > o["sent_at"][:19]))
-        orders.append({**o, "extras": link.get("extras", {}).get(o["id"], {}), "have": have, "last_seen": seen, "newer": bool(o["sent_at"]) and newer})
     now = derived("lighthouse_profile", lambda: lighthouse.profile(d, location=True, carrier_location=True))
     ask = lighthouse.asking() if not link else {}
     return jsonify({"connected": bool(link), "commander": CFG.commander or d.get("commander"), "squadron": (d.get("login") or {}).get("squadron"),
                     "ask": {k: ask.get(k) for k in ("squad", "commander", "squadron", "status", "asked_at")} if ask else None,
-                    "blocked": _lighthouse_blocked(d), "checked_at": link.get("checked_at"), "orders": orders,
+                    "blocked": _lighthouse_blocked(d), "checked_at": link.get("checked_at"), "orders": _lighthouse_orders(d, link),
+                    "visits": {"news": [{"system": s["system"], "seen_at": s["seen_at"]} for s in lighthouse.visits(link, d)], "sent_at": link.get("visits_at"),
+                               "on": bool(link.get("keep")), "problem": _lighthouse_keeper.problem if link.get("keep") else None},
+                    "place": {"on": bool(link.get("place")), "problem": _lighthouse_placer.problem if link.get("place") else None},
                     "profile_at": link.get("profile_at"),
                     "profile": {"now": now, "changed": lighthouse.profile_changes(link.get("profile"), now),
                                 "shown": lighthouse.profile_shown(link.get("profile"))}, "faction": _lighthouse_faction(d, link), "contacts": _lighthouse_contacts(d, link),
@@ -916,10 +943,14 @@ def _lighthouse_survey(d, order, notes: bool, deposits: bool) -> dict:
     if not lighthouse.have(rec, d.get("mining_hotspots", [])):
         raise lighthouse.LighthouseError("You have no scans there yet.")
     name = rec["name"]
-    return lighthouse.survey(
+    here = (d.get("landings") or {}).get(name, [])
+    saved = [x for x in deposit_store.all_deposits() if x["system"] == name] if deposits or here else []
+    doc = lighthouse.survey(
         name, rec, d.get("mining_hotspots", []),
         notes=body_notes.for_system(name) if notes else None,
-        deposits=[x for x in deposit_store.all_deposits() if x["system"] == name] if deposits else None)
+        deposits=saved if deposits else None)
+    # A landing beside a deposit you keep to yourself would give it away, so it stays out too.
+    return {**doc, "pins": body_globe.pins(rec, here, [] if deposits else [x for x in saved if x.get("verdict") != "dud"])[:lighthouse.MAX_PINS]}
 
 
 @app.route("/api/lighthouse/survey/<order_id>")
@@ -984,11 +1015,20 @@ def lighthouse_profile():
                                       carrier_location=request.args.get("carrier_location") == "1"))
 
 
+@app.route("/api/lighthouse/visits")
+def lighthouse_visits():
+    """What Send would tell your squad about the systems it watches."""
+    try:
+        return jsonify(lighthouse.visits_doc(lighthouse.load(), data()))
+    except lighthouse.LighthouseError as e:
+        return jsonify({"error": str(e)}), 400
+
+
 @app.route("/api/lighthouse/<action>", methods=["POST"])
 def lighthouse_action(action):
     """connect {code}, squad {code} (which squad that is), ask {code} (to join it), asked (has it answered), welcome (where to
     make your login), take_back, disconnect, check, send {order, notes, deposits}, bonds {job, cash_ins},
-    faction, join {push, in}, merits {push}, work {push}, auto {on}, sightings, spot {on}, picture (takes yours from your profile there), or profile {location, carrier_location}. Each is one press of a button on the Lighthouse page and at most one request to the site."""
+    faction, join {push, in}, merits {push}, work {push}, visits, keep {on}, place {on}, auto {on}, sightings, spot {on}, picture (takes yours from your profile there), or profile {location, carrier_location}. Each is one press of a button on the Lighthouse page and at most one request to the site."""
     if denial := _control_denial():
         return jsonify({"error": denial}), 403
     d = data()
@@ -1021,8 +1061,7 @@ def lighthouse_action(action):
             lighthouse.check(commander, squadron_now)
         elif action == "send":
             order = lighthouse.find(str(body.get("order") or ""))
-            extras = {k: body.get(k) is True for k in ("notes", "deposits")}
-            lighthouse.send(order, commander, _lighthouse_survey(d, order, **extras), extras)
+            _lighthouse_send(d, order, commander, body)
         elif action == "bonds":
             job = lighthouse.find_job(str(body.get("job") or ""))
             chosen = body.get("cash_ins") if isinstance(body.get("cash_ins"), list) else []
@@ -1037,6 +1076,14 @@ def lighthouse_action(action):
             lighthouse.send_work(push, commander, lighthouse.work(push, d))
         elif action == "faction":
             lighthouse.send_faction(commander, d.get("faction_watch"))
+        elif action == "visits":
+            lighthouse.send_visits(commander, d)
+        elif action == "keep":
+            lighthouse.set_keep(body.get("on") is True)
+            _lighthouse_keeper.again()
+        elif action == "place":
+            lighthouse.set_place(body.get("on") is True, commander, _whereabouts(d))
+            _lighthouse_placer.problem = None
         elif action == "auto":
             lighthouse.set_auto(body.get("on") is True)
             _lighthouse_auto.rest_until = 0.0

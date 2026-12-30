@@ -1,7 +1,7 @@
 """faction_watch.py — what the game last showed you about the factions in each system.
 
 Fed one journal event at a time by parser.py. Used by lighthouse.py to keep a squad's
-faction page up to date.
+faction page and the systems it watches up to date.
 
 FSDJump, Location and CarrierJump carry every faction in the system you are in: its
 influence, and its active, coming ("pending") and recovering states. They also carry
@@ -40,18 +40,20 @@ def _power_play(ev: dict) -> dict:
 class Watch:
     def __init__(self) -> None:
         self.latest: dict[str, dict] = {}       # system key -> the event, as trimmed below
+        self.empty: dict[str, dict] = {}        # the same where no faction is: nobody lives there
         self.squadron_faction: str | None = None
 
     def __repr__(self) -> str:      # its contents, so two reads of a journal can be compared
         return f"Watch({vars(self)})"
 
     def feed(self, ev: dict) -> None:
-        if ev.get("event") not in _SEES or not ev.get("Factions") or not ev.get("StarSystem"):
+        if ev.get("event") not in _SEES or not ev.get("StarSystem"):
             return
-        old = self.latest.get(key(ev["StarSystem"]))
+        kept = self.latest if ev.get("Factions") else self.empty
+        old = kept.get(key(ev["StarSystem"]))
         if old and (ev.get("timestamp") or "") < old["seen_at"]:
             return
-        factions = [f for f in ev["Factions"] if f.get("Name")][:20]
+        factions = [f for f in ev.get("Factions") or [] if f.get("Name")][:20]
         self.squadron_faction = next((f["Name"] for f in factions if f.get("SquadronFaction")), self.squadron_faction)
         conflicts = []
         for c in ev.get("Conflicts") or []:
@@ -60,7 +62,7 @@ class Watch:
                 conflicts.append({
                     "type": c["WarType"], "status": c["Status"] if c.get("Status") in ("pending", "active") else "over",
                     "sides": [{"name": s["Name"], "won": min(s.get("WonDays") or 0, 9), "stake": s.get("Stake") or None} for s in sides]})
-        self.latest[key(ev["StarSystem"])] = {
+        kept[key(ev["StarSystem"])] = {
             "system": ev["StarSystem"], "seen_at": ev.get("timestamp") or "",
             "control": (ev.get("SystemFaction") or {}).get("Name"),
             **_power_play(ev),
@@ -73,6 +75,10 @@ class Watch:
             } for f in factions],
             "conflicts": conflicts[:10],
         }
+
+    def visit(self, system: str) -> dict | None:
+        """Your last visit there, whether or not anyone lives in it."""
+        return max((s for s in (self.latest.get(key(system)), self.empty.get(key(system))) if s), key=lambda s: s["seen_at"], default=None)
 
     def news(self, faction: str, seen: dict[str, str], since: str) -> list[dict]:
         """Systems where you saw the faction after anyone in the squad did (`seen`: system ->

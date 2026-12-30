@@ -6,7 +6,7 @@ and your combat bond claims for jobs you are flying on. Code: [lighthouse.py](..
 
 ## What it does and doesn't do
 
-- Nothing happens by itself, except news of your squad's faction and sightings of its contacts, each if you switch that on (below), and looking for the answer after you ask to join a squad. One button press is at most one
+- Nothing happens by itself, except news of your squad's faction, updates of its systems, sightings of its contacts and your own place for distances, each if you switch that on (below), and looking for the answer after you ask to join a squad. One button press is at most one
   request, except Connect, which also checks for orders, and **Illuminate**, which checks and then sends each thing that is new.
 - **Joining a squad** needs no account. You enter the squad's code (from a raxxla.app/join link), see which squad it is and what goes, and press **Ask to Join**:
   your commander name and squadron as the game's journals have them, and this computer's name. Its leader or a co-leader accepts you or not. While Hunter is open
@@ -18,6 +18,12 @@ and your combat bond claims for jobs you are flying on. Code: [lighthouse.py](..
 - For your squad's faction, only systems where that faction is, or just was: influence, states, wars, who is in control, the powers and how hard they fight for it,
   and when you were there. You press Send or **Illuminate**, or tick **Send automatically**. That starts off, goes off when you change squad,
   and leaves the site alone for 15 minutes after a try that failed.
+- **Squad systems** stay up to date. Your visit to a system on the list (the last 60 days, and only if nobody in the squad was there later) says who controls it, influence,
+  states, wars, the powers, and when you were there. You press Send or **Illuminate**, or tick **Keep them updated as I fly**: then Hunter sends visits, and your scans
+  whenever you know more than you sent, at most once a minute and once in 10 minutes for each system, and asks for the list every 30 minutes. That starts off,
+  goes off when you change squad, and leaves the site alone for 15 minutes after a try that failed. A system you delivered on a survey contract never sends its scans by itself.
+- **Show distances from me** tells Lighthouse which system you are in as you fly, at most once a minute. Only you can see it there. That starts off, and switching it off,
+  or disconnecting your last Hunter, deletes it.
 - **Contacts** is your squad's list of commanders: squad, ally, track or wanted. For tracked and wanted ones a report says when and in which system
   you came across them, how (a ship you targeted, a message of theirs in system chat, a fight, or a place you logged by hand on the Contacts page), and from a scan their ship, squadron tag, legal status and
   bounty. It looks back 30 days for a new name. Moments less than an hour apart in one system are one encounter. You press Send, or tick **Watch for them and
@@ -52,10 +58,12 @@ offers the update, and everything outside Lighthouse goes on working. The oldest
 | `asked` | `key` | `{status}`: `asked`, `in`, `declined`, `connected` or `gone` |
 | `welcome` | `key` | `{token}`, for `raxxla.app/welcome#<token>` |
 | `take_back` | `key` | `{}` |
-| `orders` | `key`, `commander`, `squadron` if you are in one | `{orders: [{id, for, who, system, needs[], note, sent_at, in_contract}], jobs: [{id, ref, title, system, side, target, posted_at, war_from, closed_at, rate, rates {any} or {ship, foot}, station, used[], progress {mine, approved, all, goal}}], faction: {squad, name, power, seen: {system: when}}, pushes: [{id, system, title, note, ends_on, started_by, pilots, joined, posts, merits, work}], chat: {all, staff, talks}, board: {jobs: [{id, ref, title, system, side, target, station, ends_on, joined, work: [{kind, item, rate}]}], hidden}}` |
+| `orders` | `key`, `commander`, `squadron` if you are in one | `{orders: [{id, for, who, system, needs[], note, sent_at, seen_at, in_contract}], jobs: [{id, ref, title, system, side, target, posted_at, war_from, closed_at, rate, rates {any} or {ship, foot}, station, used[], progress {mine, approved, all, goal}}], faction: {squad, name, power, seen: {system: when}}, pushes: [{id, system, title, note, ends_on, started_by, pilots, joined, posts, merits, work}], chat: {all, staff, talks}, board: {jobs: [{id, ref, title, system, side, target, station, ends_on, joined, work: [{kind, item, rate}]}], hidden}}` |
 | `send` | `key`, `commander`, `order`, `data` | `{sent_at}` |
 | `bonds` | `key`, `commander`, `job`, `data` | `{sent_at}` |
 | `faction` | `key`, `commander`, `data` | `{sent_at}` |
+| `visits` | `key`, `commander`, `data` | `{sent_at}` |
+| `place` | `key`, `commander`, `data`: `{system, position}`, or null to delete it | `{sent_at}` |
 | `contacts` | `key`, `commander`, and `data` if there is something to report | `{contacts: {squad, list: [{name, mark, reason, sent}]}}`, and `sent_at` |
 | `join` | `key`, `commander`, `push`, `in` (true or false) | `{joined, merits, work}` |
 | `merits` | `key`, `commander`, `push`, `data` | `{sent_at, merits}` |
@@ -110,6 +118,8 @@ wanted or null.
   `probe`), `materials[] {name, percent, grade}`, `finds[]`, and `note` when ticked
 - `sites[]`: places you landed near, `{body, label, lat, lon}`
 - `deposits[]`, when ticked: `{body, name, lat, lon, mineral}`
+- `pins[]`, up to 2000: `{body, kind, name, lat, lon, ship}`: settlements, biology and geology with coordinates, and where you landed (`landing`, with `ship` true),
+  without when. A landing within 3 km of a saved deposit stays out unless the deposits are ticked. See [body_globe.py](../body_globe.py). Lighthouse shows pins to the squad only.
 
 Renaming a field or changing its meaning needs a new `version`, and Lighthouse has to accept it first.
 
@@ -152,6 +162,12 @@ anyone in the squad last saw each system, so only news is sent.
 - `system`, `seen_at` (the game's time, up to 90 days ago), `control`, `power`, `power_state`, `powers[]`
 - `factions[]`, up to 20: `name`, `influence` (0 to 1), `government`, `allegiance`, and the states `active[]`, `pending[]`, `recovering[]`
 - `conflicts[]`: `type` (`war`, `civilwar`, `election`), `status` (`pending`, `active`, `over`), and two `sides[]` with `name`, `won`, `stake`
+
+## The visits document
+
+`format` is `raxxla-hunter/visits`, `version` 1, with up to 100 `systems[]` as in the faction document. `factions[]` is empty where nobody lives, and `position`
+`[x, y, z]` is added when known. Only systems from `orders` are in it, and Lighthouse drops any other. `seen_at` in an order is when anyone in the squad was last there,
+or null; a Lighthouse without that key takes no visits.
 
 ## Trying both apps on one computer
 

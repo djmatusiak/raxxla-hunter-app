@@ -61,11 +61,16 @@ BONDS_FORMAT = "raxxla-hunter/bonds"
 FACTION_FORMAT = "raxxla-hunter/faction"
 MERITS_FORMAT = "raxxla-hunter/merits"
 WORK_FORMAT = "raxxla-hunter/work"
+VISITS_FORMAT = "raxxla-hunter/visits"
 SIGHTINGS_FORMAT = "raxxla-hunter/sightings"
 MAX_SIGHTINGS = 100     # in one message. The same limit is in Lighthouse's 0034_squad_contacts.sql.
 MARKS = ("squad", "ally", "track", "wanted")
 WATCH_EVERY = 5 * 60    # seconds between looks at the contact list, while you play
 WATCH_REST = 60         # and at the least between two reports
+KEEP_REST = 60          # seconds between two updates of the systems your squad keeps
+KEEP_SAME = 10 * 60     # and between two surveys of one system, so a scan session is a few messages
+KEEP_LOOK = 30 * 60     # and between two looks at that list
+PLACE_REST = 60         # seconds between two times you say where you are
 MERITS_SEEN_DAYS = 14   # who held a system longer ago than this says little about now
 FACTION_DAYS = 60       # an older visit says nothing about today
 MAX_SYSTEMS = 100       # in one message. The same limit is in Lighthouse's 0013_squad_faction.sql.
@@ -75,6 +80,7 @@ FINISH_EVERY = 10       # and while you are making your login on the website
 FINISH_FOR = 15 * 60
 WARS = ("war", "civilwar", "election")
 MAX_STATIONS = 100      # of one system
+MAX_PINS = 2000         # of one system. The same limit is in Lighthouse's 0037_watched_systems.sql.
 MAX_CASH_INS = 200      # in one claim. The same limit is in Lighthouse's 0011_hunter_bonds.sql.
 # Our name for each career total on your profile: where the journal's Statistics event
 # keeps it. The same names are in Lighthouse's 0009_profiles.sql. No credits among them.
@@ -322,7 +328,9 @@ def _order(raw) -> dict | None:
     needs = raw.get("needs") if isinstance(raw.get("needs"), list) else []
     return {"id": text("id"), "who": text("who"), "system": text("system"), "note": text("note"),
             "needs": [n for n in NEEDS if n in needs], "sent_at": text("sent_at") or None,
-            "in_contract": raw.get("in_contract") is True}
+            "in_contract": raw.get("in_contract") is True,
+            # When anyone in the squad was last there. A Lighthouse that doesn't watch systems has no such key.
+            "watched": "seen_at" in raw, "seen_at": text("seen_at") or None}
 
 
 def _rates(raw: dict) -> dict:
@@ -438,7 +446,8 @@ def _contacts(raw) -> dict | None:
 def _keep_contacts(link: dict, raw) -> None:
     was, now = link.get("contacts"), _contacts(raw)
     # You said yes to one squad. Another one has to ask again.
-    link["spot"] = bool(link.get("spot") and was and now and was["squad"] == now["squad"])
+    same = bool(was and now and was["squad"] == now["squad"])
+    link["spot"], link["keep"] = bool(link.get("spot") and same), bool(link.get("keep") and same)
     link["contacts"] = now
 
 
@@ -460,6 +469,7 @@ def check(commander: str, squadron: str | None = None) -> None:
     # You said yes to one squad. Another one has to ask again.
     link["auto"] = bool(link.get("auto") and was and now and was["squad"] == now["squad"])
     link["faction"] = now
+    link.pop("place_sent", None)        # you may have removed it on the website
     link["checked_at"] = _now()
     _save(link)
 
@@ -472,13 +482,14 @@ def find(order_id: str) -> dict:
 
 
 @_alone
-def send(order: dict, commander: str, data: dict, extras: dict | None = None) -> None:
+def send(order: dict, commander: str, data: dict, extras: dict | None = None, plain: dict | None = None) -> None:
+    """`plain` is the same survey without anything you ticked, to tell later whether you know more."""
     link = _link()
     answer = _ask("send", key=link["key"], commander=commander, order=order["id"], data=data)
     for o in link["orders"]:
         if o["id"] == order["id"]:
             o["sent_at"] = answer.get("sent_at") if isinstance(answer.get("sent_at"), str) else _now()
-    link["sent"] = {**link.get("sent", {}), order["id"]: print_of(data)}
+    link["sent"] = {**link.get("sent", {}), order["id"]: print_of(plain or data)}
     link["extras"] = {**link.get("extras", {}), order["id"]: extras or {}}
     _save(link)
 
@@ -706,6 +717,137 @@ def set_auto(on: bool) -> None:
         raise LighthouseError("Your squad has not set a faction yet.")
     link["auto"] = on
     _save(link)
+
+
+# --- visits to the systems your squad watches -------------------------------
+
+def visits(link: dict, d: dict) -> list[dict]:
+    """Systems on your squad's list where your visit is later than anyone's it knows of, latest first."""
+    watch, since = d.get("faction_watch"), time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() - FACTION_DAYS * 86400))
+    out = []
+    for o in link.get("orders", []):
+        seen = watch.visit(o["system"]) if watch and o.get("watched") else None
+        if seen and seen["seen_at"][:19] > max((o.get("seen_at") or "")[:19], since):
+            pos = (record(d["systems"], o["system"]) or {}).get("star_pos")
+            out.append({**seen, **({"position": list(pos)} if pos else {})})
+    return sorted(out, key=lambda s: s["seen_at"], reverse=True)
+
+
+def visits_doc(link: dict, d: dict) -> dict:
+    """What goes to your squad's pages for those systems. Never a system that isn't on its list."""
+    return {"format": VISITS_FORMAT, "version": VERSION, "exported_at": _now(), "systems": visits(link, d)[:MAX_SYSTEMS]}
+
+
+@_alone
+def send_visits(commander: str, d: dict) -> None:
+    link = _link()
+    doc = visits_doc(link, d)
+    if not doc["systems"]:
+        raise LighthouseError("Your squad already has your latest visits.")
+    _ask("visits", key=link["key"], commander=commander, data=doc)
+    at = {faction_watch.key(s["system"]): s["seen_at"] for s in doc["systems"]}
+    for o in link["orders"]:
+        o["seen_at"] = at.get(faction_watch.key(o["system"]), o.get("seen_at"))
+    link["visits_at"] = _now()
+    _save(link)
+
+
+@_alone
+def set_keep(on: bool) -> None:
+    link = _link()
+    if on and not link.get("contacts"):     # it comes with every squad, so without it you have none
+        raise LighthouseError("You are not in a squad yet, or press Check for orders first.")
+    link["keep"] = on
+    _save(link)
+
+
+class Keeper:
+    """Keeps the systems on your squad's list up to date as you fly, if you switched that on:
+    your visits, and your scans whenever you know more than you sent."""
+
+    def __init__(self) -> None:
+        self.problem: str | None = None
+        self.again()
+
+    def again(self) -> None:
+        self.rest_until = 0.0
+        self.sent_at: dict[str, float] = {}     # order id -> when its survey last went
+
+    def turn(self, commander: str, squadron: str | None, d: dict, ready, send_one) -> None:
+        """`ready(link)` gives the orders with something new, `send_one(order)` sends one."""
+        now = time.time()
+        if now < self.rest_until or not load().get("keep"):
+            return
+        self.rest_until = now + KEEP_REST
+        try:
+            try:
+                if _age(load().get("checked_at")) > KEEP_LOOK:
+                    check(commander, squadron)
+                self._send(commander, d, ready, send_one, now)
+            except LighthouseError:
+                # The list may have changed, or you may be in another squad: ask once.
+                check(commander, squadron)
+                if load().get("keep"):
+                    self._send(commander, d, ready, send_one, now)
+            self.problem = None
+        except LighthouseError as e:
+            self.problem, self.rest_until = str(e), now + AUTO_REST
+
+    def _send(self, commander, d, ready, send_one, now) -> None:
+        if not load().get("keep"):
+            return
+        if visits(load(), d):
+            send_visits(commander, d)
+        for order in ready(load()):
+            # One that is part of a survey contract stays your own decision.
+            if not order["in_contract"] and now - self.sent_at.get(order["id"], 0) >= KEEP_SAME:
+                self.sent_at[order["id"]] = now      # first, so one that is refused doesn't hold up the others
+                send_one(order)
+
+
+def _age(at: str | None) -> float:
+    """Seconds since a time of ours, or forever."""
+    try:
+        return time.time() - datetime.fromisoformat((at or "").replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return float("inf")
+
+
+# --- where you are, for your own distances ----------------------------------
+
+def _say_place(link: dict, commander: str, here: dict | None) -> None:
+    _ask("place", key=link["key"], commander=commander, data=here)
+    link["place_sent"] = here["system"] if here else None
+    _save(link)
+
+
+@_alone
+def set_place(on: bool, commander: str, here: dict | None) -> None:
+    """Whether Lighthouse may know where you are. Only you see it there. Off takes it away at once."""
+    link = _link()
+    if on and not here:
+        raise LighthouseError("Hunter doesn't know where you are yet. Start the game once, then try again.")
+    link["place"] = on
+    _say_place(link, commander, here if on else None)
+
+
+class Placer:
+    """Keeps that place up to date as you fly, if you switched it on."""
+
+    def __init__(self) -> None:
+        self.rest_until = 0.0
+        self.problem: str | None = None
+
+    def turn(self, commander: str, here: dict | None) -> None:
+        with _busy:
+            link, now = load(), time.time()
+            if not link.get("place") or not here or now < self.rest_until or link.get("place_sent") == here["system"]:
+                return
+            try:
+                _say_place(link, commander, here)
+                self.problem, self.rest_until = None, now + PLACE_REST
+            except LighthouseError as e:
+                self.problem, self.rest_until = str(e), now + AUTO_REST
 
 
 class Auto:

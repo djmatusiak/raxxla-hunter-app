@@ -2116,8 +2116,8 @@ where you ticked them the last time. A system you delivered on a survey contract
 To choose piece by piece instead: **Check for orders** asks the site once, says **Checking…** while it does, and then what is new. Each block
 says whether it is up to date, and shows what would go before anything goes.
 
-- **Squad Faction:** how many of its systems you have newer numbers for. **Send automatically** sends them as you fly. That is the
-  only thing that can go by itself besides sightings of your squad's contacts, and both start off. The leader sets the faction under Squad Settings on the site.
+- **Squad Faction:** how many of its systems you have newer numbers for. **Send automatically** sends them as you fly. The
+  faction, the squad's systems, sightings of its contacts and your place for distances can go by themselves, and each starts off. The leader sets the faction under Squad Settings on the site.
 - **My Profile:** ship, carrier name, ranks and career, and where you are only if you tick it. Hunter keeps a copy of what you
   sent, so it can say what has changed since: *Changed: ship, career numbers.*
 - **My Jobs:** for each job, the war as you last saw it, what you added to it, what is ready to send and what you still hold. What you cashed in earlier in
@@ -2125,7 +2125,7 @@ says whether it is up to date, and shows what would go before anything goes.
   on-foot bonds differently, take only one of them, or name the station to cash in at. The card says so, and a cash-in that does
   not count says why. When one cash-in has both kinds, Hunter splits it by what the kills were worth, which is an estimate.
   **Send my bonds** sends the cash-ins you tick. They count on the job at once, with no screenshot. The client approves the pay.
-- **Systems Wanted:** one row per system, with what you have of each thing asked for. **New data** means your scans there have
+- **Squad Systems:** kept up to date as you fly if you switch that on, otherwise by **Illuminate**; **Show distances from me** lets you sort them by distance on the website. One row per system, with what you have of each thing asked for. **New data** means your scans there have
   changed since you sent them, not just that you have been back.
 
 See [lighthouse.md](lighthouse.md).

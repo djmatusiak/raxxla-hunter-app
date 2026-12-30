@@ -2,6 +2,13 @@
 
 Shown in Hunter when it offers an update, so write each line for the people who use it.
 
+## 0.16.0
+
+- Your squad's systems on Lighthouse now stay up to date. Switch on **Keep them updated as I fly** on the Lighthouse page, and whenever you have been in one of them Hunter sends how it stands and any new scans. It starts off, because it also says when you were there. Without it, **Illuminate** sends the same.
+- Lighthouse now shows the planets in 3D for your squad, with the settlements, biology, geology and landing spots that members found. For that, a system you send now includes where you landed there, but not when. Everything sent before goes once more to add them. A landing beside a saved deposit stays out, unless you tick the deposits.
+- Switch on **Show distances from me** to sort your squad's systems by how far away they are. Lighthouse then knows which system you are in, and only you can see it.
+- A system your squad leader ignores is no longer asked for or updated.
+
 ## 0.15.0
 
 - Join a squad without signing up first. Got a join link in game? Open the **Lighthouse** page, enter the squad's code under **Join a Squadron** and press **Ask to Join**. Hunter reads your commander name and squadron from the game's own journal files, so there is no code to send in game.

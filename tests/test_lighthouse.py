@@ -469,6 +469,136 @@ class TestLighthouse(unittest.TestCase):
     def told(self, *sent):
         return {**self.LIST, "list": [{**self.LIST["list"][0], "sent": sent[0] if sent else None}, *self.LIST["list"][1:3]]}
 
+    NOBODY = {"squad": "Test Wing", "list": []}
+
+    def watched(self, *visits):
+        """A model whose journals hold these visits, and what the squad asks for."""
+        m = model()
+        watch = m["faction_watch"] = faction_watch.Watch()
+        for system, days, factions in visits:
+            watch.feed({"event": "FSDJump", "StarSystem": system, "timestamp": self.ago(days), "Factions": [{"Name": n, "Influence": 0.5} for n in factions]})
+        m["systems"]["Some Place"]["star_pos"] = [1.0, 2.0, 3.0]
+        m["current_system"] = "Some Place"
+        return m
+
+    @staticmethod
+    def ago(days):
+        return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - days * 86400))
+
+    def test_visits_to_the_squads_systems(self):
+        with isolated_app(self.watched(("Some Place", 2, ["Blue"]), ("Secret Spot", 1, ["Blue"]))) as (client, _):
+            state = lambda: client.get("/api/lighthouse").get_json()
+            self.linked(client, ORDER)
+            self.assertEqual(state()["visits"]["news"], [], "a Lighthouse that watches nothing is told nothing")
+            for seen, n in ((self.ago(1), 0), (self.ago(3), 1), (None, 1)):
+                with Site({"orders": [{**ORDER, "seen_at": seen}]}):
+                    self.post(client, "check")
+                self.assertEqual(len(state()["visits"]["news"]), n, seen)
+            with Site({"sent_at": "now"}) as site:
+                self.assertEqual(self.post(client, "visits")[0], 200)
+            sent = site.asked[0]
+            self.assertEqual((sent["action"], sent["data"]["format"], [s["system"] for s in sent["data"]["systems"]]), ("visits", "raxxla-hunter/visits", ["Some Place"]))
+            self.assertEqual(sent["data"]["systems"][0]["position"], [1.0, 2.0, 3.0])
+            self.assertNotIn("Secret", json.dumps(sent))
+            self.assertEqual(state()["visits"]["news"], [])
+            self.assertEqual(self.post(client, "visits")[0], 400)
+
+    def test_old_visits_stay_here(self):
+        with isolated_app(self.watched(("Some Place", 70, ["Blue"]))) as (client, _):
+            self.linked(client, {**ORDER, "seen_at": None})
+            self.assertEqual(client.get("/api/lighthouse").get_json()["visits"]["news"], [])
+
+    def test_keeping_the_squads_systems_updated(self):
+        import app
+        keeper = lighthouse.Keeper()
+        d = self.watched(("Some Place", 1, []))
+        order = {**ORDER, "seen_at": None}
+        listed = {"orders": [order], "contacts": self.NOBODY}
+
+        def turn():
+            keeper.rest_until = 0
+            keeper.turn("TESTCMDR", None, d, lambda link: [o for o in app._lighthouse_orders(d, link) if o["have"] and (o["newer"] or not o["sent_at"])],
+                        lambda o: app._lighthouse_send(d, o, "TESTCMDR", o["extras"]))
+        with isolated_app(d) as (client, _):
+            self.linked(client, order)
+            self.assertEqual(self.post(client, "keep", {"on": True})[0], 400, "not in a squad")
+            with Site(listed):
+                self.post(client, "check")
+            with Site() as site:
+                turn()
+            self.assertEqual(site.asked, [], "off to begin with")
+            self.post(client, "keep", {"on": True})
+            with Site({"sent_at": "t"}, {"sent_at": "2026-12-30T00:00:00Z"}) as site:
+                turn()
+                turn()
+            self.assertEqual([a["action"] for a in site.asked], ["visits", "send"], "each once")
+            self.assertNotIn("Secret", json.dumps(site.asked))
+            # You learn more: it waits its 10 minutes, then goes.
+            d["systems"]["Some Place"]["bodies"][1]["mapped"] = False
+            with Site({"sent_at": "2026-12-30T00:20:00Z"}) as site:
+                turn()
+                self.assertEqual(site.asked, [])
+                keeper.sent_at["o-1"] -= lighthouse.KEEP_SAME
+                turn()
+            self.assertEqual([a["action"] for a in site.asked], ["send"])
+            # Ignored since: refused, so it asks for the list and finds nothing to do.
+            d["systems"]["Some Place"]["bodies"][1]["mapped"] = True
+            keeper.sent_at.clear()
+            with Site(refusal("Nobody is asking for that system now."), {"orders": [], "contacts": self.NOBODY}) as site:
+                turn()
+            self.assertEqual(([a["action"] for a in site.asked], keeper.problem), (["send", "orders"], None))
+            # Another squad has to be told yes again.
+            with Site({"orders": [], "contacts": {"squad": "Other Wing", "list": []}}):
+                self.post(client, "check")
+            self.assertFalse(client.get("/api/lighthouse").get_json()["visits"]["on"])
+
+    def test_a_contract_system_never_goes_by_itself(self):
+        keeper, d = lighthouse.Keeper(), self.watched()
+        with isolated_app(d) as (client, _):
+            with Site({"key": KEY}, {"orders": [{**ORDER, "in_contract": True}], "contacts": self.NOBODY}):
+                self.post(client, "connect", {"code": "x"})
+                self.post(client, "check")
+            self.post(client, "keep", {"on": True})
+            keeper.turn("TESTCMDR", None, d, lambda link: link["orders"], lambda o: self.fail("sent"))
+
+    def test_where_you_are(self):
+        d, placer = self.watched(), lighthouse.Placer()
+        with isolated_app(d) as (client, _):
+            self.linked(client)
+            here = {"system": "Some Place", "position": [1.0, 2.0, 3.0]}
+            with Site() as site:
+                placer.turn("TESTCMDR", here)
+            self.assertEqual(site.asked, [], "off to begin with")
+            with Site({}) as site:
+                self.post(client, "place", {"on": True})
+                placer.turn("TESTCMDR", here)
+            self.assertEqual([(a["action"], a["data"]) for a in site.asked], [("place", here)], "once for each system")
+            with Site({}) as site:
+                placer.turn("TESTCMDR", {**here, "system": "Next"})
+                placer.turn("TESTCMDR", {**here, "system": "Third"})
+            self.assertEqual([a["data"]["system"] for a in site.asked], ["Next"], "not more than once a minute")
+            with Site({}) as site:
+                self.post(client, "place", {"on": False})
+            self.assertEqual((site.asked[0]["action"], site.asked[0]["data"]), ("place", None))
+            self.assertFalse(client.get("/api/lighthouse").get_json()["place"]["on"])
+
+    def test_landings_go_without_when_and_not_beside_a_deposit_kept_back(self):
+        m = self.watched()
+        m["systems"]["Some Place"]["bodies"][1]["radius"] = 1_000_000.0
+        spot = lambda lat, at: {"body_id": 1, "lat": lat, "lon": 5.0, "at": at, "raw": None, "label": None, "bio": []}
+        m["landings"] = {"Some Place": [spot(10.0, "2026-12-05T01:02:03Z"), spot(40.0, "2026-12-06T01:02:03Z")]}
+        saved = [{"uid": "u", "system": "Some Place", "body": "Some Place 1", "name": "Ridge", "lat": 10.01, "lon": 5.0, "verdict": "good", "survey": None}]
+        with isolated_app(m) as (client, _), mock.patch("deposit_store.all_deposits", return_value=saved):
+            self.linked(client, ORDER)
+            pins = lambda ticked: client.get(f"/api/lighthouse/survey/o-1?deposits={ticked}").get_json()["pins"]
+            self.assertEqual([p["lat"] for p in pins(0)], [40.0])
+            self.assertEqual(sorted(p["lat"] for p in pins(1)), [10.0, 40.0])
+            self.assertNotIn("2026-12-0", json.dumps(pins(1)))
+            # Ticking the deposits is not news.
+            with Site({"sent_at": "2026-12-30T00:00:00Z"}):
+                self.post(client, "send", {"order": "o-1", "deposits": True})
+            self.assertFalse(client.get("/api/lighthouse").get_json()["orders"][0]["newer"])
+
     def test_the_squads_contacts(self):
         with isolated_app(self.met()) as (client, _):
             self.linked(client)
