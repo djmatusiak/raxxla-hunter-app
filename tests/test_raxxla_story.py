@@ -53,6 +53,9 @@ class TestRoute(unittest.TestCase):
         self.assertEqual(len(out["old_worlds"]), 29)
         self.assertEqual([p["name"] for p in out["codex"]], ["Tau Ceti", "Shinrarta Dezhra"])
         self.assertEqual(out["moons"], [])
+        self.assertEqual([p["name"] for p in out["toast"]], ["27 Gamma Cassiopeiae", "Sol", "Stuemeae JM-W c1-5825"])
+        self.assertEqual([p["name"] for p in out["clues"]], ["Alpheratz", "Artemis", "Delphi", "Pareco"])
+        self.assertTrue(all(p["why"] and not p["been"] for p in out["toast"] + out["clues"]))
 
 
 if __name__ == "__main__":

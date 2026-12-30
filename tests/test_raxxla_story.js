@@ -48,6 +48,18 @@ for (const v of [view, { w: 360, h: 640 }, { w: 1900, h: 500 }]) {
   const l = M.lens(S.camera({ scenes: [{ ms: 1000, at: [0, 0, 0], span: [108, 56] }] }, 0, v), v), a = l.project([-54, 0, 28]), b = l.project([54, 0, -28]);
   check(`a shot fits ${v.w} by ${v.h}`, a[0] >= 0 && a[1] >= 0 && b[0] <= v.w && b[1] <= v.h, [a, b]);
 }
+// Constellations: a W from Sol, not mirrored, and something else from the side.
+const stars = [...read("static/story.js").match(/Cassiopeia: (\[\[.*\]\]\]),/)[1].replace("GAMMA", "[-455.3125, -17.9375, -306.4375]").matchAll(/\[(-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\]/g)].map((m) => m.slice(1).map(Number));
+const w = S.figure(stars, 0, view), xs = w.map((p) => p[0]);
+check("Cassiopeia has five stars", stars.length === 5);
+check("they run right to left, as in the sky", xs.every((x, i) => !i || x < xs[i - 1]), xs);
+check("they zigzag like a W", [1, 2, 3].every((i) => Math.sign(w[i][1] - w[i - 1][1]) !== Math.sign(w[i + 1][1] - w[i][1])), w);
+for (let turn = 0; turn <= 1.15; turn += 0.05) check("the figure stays in the window", S.figure(stars, turn, view).every((p) => p[0] >= 0 && p[0] <= view.w && p[1] >= 0 && p[1] <= view.h * 0.7), turn);
+const side = S.figure(stars, 1.15, view).map((p) => p[0]);
+check("from the side it's no longer a W", !side.every((x, i) => !i || x < side[i - 1]), side);
+// The places on the end cards are where the film shows them.
+const film = read("static/story.js"), py = read("raxxla_story.py");
+for (const n of ["GAMMA", "SIREN", "ALPHERATZ", "DELPHI", "PARECO", "ARTEMIS"]) { const at = film.match(new RegExp(`\\b${n} = (\\[[^\\]]+\\])`))[1]; check(`${n} is the same in both files`, py.includes(at), at); }
 check("cut goes straight there", S.camera(chapter, 5001, view, true).at[0] === 500);
 
 console.log(`${pass} passed, ${fail} failed`);

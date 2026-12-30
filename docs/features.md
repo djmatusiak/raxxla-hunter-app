@@ -1797,12 +1797,14 @@ stale (>7 day) markets.
 ## Raxxla
 - **The story** ([story.js](../static/story.js)): a film played over the galaxy, in chapters. Each chapter is a
   list of scenes (how long, what's said, what the camera looks at), and every frame is worked out from the
-  time alone, so it can be paused, dragged and replayed. Two chapters so far: **1984** (the novella and the
-  first star chart) and **The Dark Wheel** (the in-game Codex). The text is in our own words and each chapter
-  says what it's told from. With reduced motion on, the camera cuts instead of flying.
+  time alone, so it can be paused, dragged and replayed. Four chapters: **1984** (the novella and the first star
+  chart), **The Dark Wheel** (the in-game Codex), **The toast** (the Dark Wheel's toast, line by line) and
+  **Where to look** (where pilots have followed the clues). The text is in our own words, each chapter says what
+  it's told from, and the last two label every scene as from the Codex or as pilots' theory. With reduced motion on, the camera cuts instead of flying.
 - **Places**: each chapter ends on what it points to, how many you've checked and the nearest one left.
   `/api/raxxla-story` ([raxxla_story.py](../raxxla_story.py)) answers from your journals, with no network: the
-  29 worlds of the first 1984 chart that still exist near Lave, the systems the Codex names, and every eighth
+  29 worlds of the first 1984 chart that still exist near Lave, the systems the Codex names, the systems the toast
+  and the other clues have been read as (each with the reason), and every eighth
   moon of a gas giant you've scanned (the Codex puts the Dark Wheel's lost station at one, and not which).
 - **1984 charts** ([elite84.js](../static/elite84.js)): the eight galaxies of the 1984 game, grown from its three
   starting numbers. Click a world to read it, jump there within 7 LY, and see whether it's still there today.

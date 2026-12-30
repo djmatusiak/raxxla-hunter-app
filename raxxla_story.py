@@ -37,6 +37,21 @@ CODEX_PLACES = {
     "Shinrarta Dezhra": [55.71875, 17.59375, 27.15625],
 }
 
+# Where pilots have read the Dark Wheel's toast, and why. Theories, not the game's word.
+TOAST_PLACES = {
+    "27 Gamma Cassiopeiae": ([-455.3125, -17.9375, -306.4375], "The jewel on the mother's brow"),
+    "Sol": ([0, 0, 0], "Persephone, the lost daughter, far out in the dark"),
+    "Stuemeae JM-W c1-5825": ([14.4375, -24.84375, 25895.25], "The siren: where the Landscape Signal comes from"),
+}
+
+# Where the other clues have been followed to.
+CLUE_PLACES = {
+    "Alpheratz": ([-75.46875, -52.40625, -31.21875], "The mare's navel; omphalos is Greek for navel"),
+    "Artemis": ([14.28125, -63.1875, -24.875], "Michael Brookes set his Elite novel here"),
+    "Delphi": ([-63.59375, -147.40625, -319.09375], "The Greeks kept the omphalos stone at Delphi"),
+    "Pareco": ([-77.3125, 12.3125, 21.40625], "Six stations whose names seem to follow the toast"),
+}
+
 _EIGHTH = re.compile(r" \d+ h$")
 
 
@@ -68,4 +83,6 @@ def eighth_moons(systems: dict) -> list:
 def build(systems: dict) -> dict:
     return {"old_worlds": [place(n, p, systems) for n, p in FROM_1984.items()],
             "codex": [place(n, p, systems) for n, p in CODEX_PLACES.items()],
+            "toast": [{**place(n, p, systems), "why": why} for n, (p, why) in TOAST_PLACES.items()],
+            "clues": [{**place(n, p, systems), "why": why} for n, (p, why) in CLUE_PLACES.items()],
             "moons": eighth_moons(systems)}

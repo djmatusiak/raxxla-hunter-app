@@ -10,7 +10,7 @@ Shown in Hunter when it offers an update, so write each line for the people who 
 - Set your picture on the Commander page: click it, then choose a file or use the one from your Lighthouse profile.
 - Fleet is easier to read: the same modules share a line, cabins sit with the optional ones, and the gaps between the lists are gone.
 - The upload coverage audit is gone from Settings.
-- The Raxxla page tells the story now, as a film played over the galaxy with your own flights in it. Two chapters so far: the 1984 legend and the Dark Wheel. Each ends on the places it points to, how many you have checked and the nearest one left.
+- The Raxxla page tells the story now, as a film played over the galaxy with your own flights in it. Four chapters: the 1984 legend, the Dark Wheel, the Dark Wheel's toast line by line, and where the clues point. Each ends on the places it points to, how many you have checked and the nearest one left.
 - The star charts of the 1984 game are on the Raxxla page, all eight galaxies. Fly them, and see which worlds are still there today.
 - The candidate scores and the lore lists are gone from the Raxxla page. Your watchlist and the uncharted leads stay.
 

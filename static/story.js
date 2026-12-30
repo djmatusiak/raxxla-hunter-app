@@ -35,7 +35,16 @@ const StoryMath = (() => {
     return { at: from.at.map((v, k) => v + (to.at[k] - v) * lead), dist: Math.exp(Math.log(from.dist) + Math.log(to.dist / from.dist) * t) * (1 + hop * Math.sin(Math.PI * t) * 0.5),
       yaw: was + (now - was) * t, tilt: from.tilt + (to.tilt - from.tilt) * t };
   }
-  return { LAVE, MOVE, ease, onChart, length, scene, shot, camera };
+  // Stars as seen from Sol: near and far ones flattened into one figure. Turning
+  // flies round them, and the figure falls apart. Always fitted to the window.
+  function figure(stars, turn, view) {
+    const mid = [0, 1, 2].map((k) => stars.reduce((a, s) => a + s[k], 0) / stars.length), far = Math.hypot(...mid), way = Math.atan2(mid[0], mid[2]) + turn, up = Math.asin(mid[1] / far), back = far * (1 + 1.6 * Math.abs(turn));
+    const f = [Math.cos(up) * Math.sin(way), Math.sin(up), Math.cos(up) * Math.cos(way)], r = [Math.cos(way), 0, -Math.sin(way)], u = [f[1] * r[2] - f[2] * r[1], f[2] * r[0] - f[0] * r[2], f[0] * r[1] - f[1] * r[0]];
+    const flat = stars.map((s) => { const d = s.map((v, k) => v - mid[k] + f[k] * back), on = (a) => d[0] * a[0] + d[1] * a[1] + d[2] * a[2]; return [on(r) / on(f), on(u) / on(f)]; });
+    const [lx, hx, ly, hy] = [0, 1].flatMap((k) => [Math.min(...flat.map((p) => p[k])), Math.max(...flat.map((p) => p[k]))]), size = Math.min(view.w * 0.62 / (hx - lx), view.h * 0.46 / (hy - ly));
+    return flat.map(([x, y]) => [view.w / 2 + (x - (lx + hx) / 2) * size, view.h * 0.39 - (y - (ly + hy) / 2) * size]);
+  }
+  return { LAVE, MOVE, ease, onChart, length, scene, shot, camera, figure };
 })();
 
 const RaxxlaStory = (() => {
@@ -43,7 +52,16 @@ const RaxxlaStory = (() => {
   const FONT = "ui-monospace, monospace", INK = "255,217,160", HOT = "255,140,26", CYAN = "77,208,225";
   const CHART = S.onChart({ x: 128, y: 128 }), WIDE = [108, 56], GALAXY = { at: [0, 0, 17000], span: [84000, 62000], tilt: 0.75 };
   const TAU = [-0.375, -11.40625, -3.5], SHIN = [55.71875, 17.59375, 27.15625], TIONISLA = [82.25, 48.75, 68.15625];
-  let cv, ctx, view = { w: 0, h: 0, dpr: 1 }, info = { old_worlds: [], codex: [], moons: [] }, flights = [], sky = [], worlds = [];
+  const GAMMA = [-455.3125, -17.9375, -306.4375], ALPHERATZ = [-75.46875, -52.40625, -31.21875], DELPHI = [-63.59375, -147.40625, -319.09375], PARECO = [-77.3125, 12.3125, 21.40625], ARTEMIS = [14.28125, -63.1875, -24.875], SIREN = [14.4375, -24.84375, 25895.25];
+  const FIGURES = {
+    Cassiopeia: [["Caph", [-48.3125, -2.9375, -25.59375]], ["Schedar", [-192.875, -24.03125, -119.6875]], ["27 Gamma Cassiopeiae", GAMMA], ["Ruchbah", [-78.78125, -3.5625, -60.5625]], ["Segin", [-314.5, 14.21875, -265.53125]]],
+    Andromeda: [["Alpheratz", ALPHERATZ], ["Delta Andromedae", [-77.34375, -55.4375, -45.65625]], ["Mirach", [-139.4375, -89, -107.84375]], ["Almach", [-228, -110.65625, -248.5]]],
+  };
+  const PLEIADES = { Alcyone: [-82.9375, -156.78125, -362.09375], Asterope: [-80.15625, -144.09375, -333.375], Atlas: [-76.71875, -147.34375, -344.4375], Celaeno: [-81.09375, -148.3125, -337.09375], Electra: [-86.0625, -159.9375, -361.65625],
+    Maia: [-81.78125, -149.4375, -343.375], Merope: [-78.59375, -149.625, -340.53125], Pleione: [-77, -146.78125, -344.125], Taygeta: [-88.5, -159.6875, -366.28125] };
+  // Pareco's stations, and the part of the toast one pilot matched each to.
+  const STATIONS = [["Crown Orbital", "the brow"], ["Asire Dock", "the whisper"], ["Webb Station", "the deep void"], ["Neville Ring", "the parents"], ["Phillips Market", "the lovers"], ["Garden Ring", "the wanderers"]];
+  let cv, ctx, view = { w: 0, h: 0, dpr: 1 }, info = { old_worlds: [], codex: [], moons: [], toast: [], clues: [] }, flights = [], sky = [], worlds = [];
   let chapters = [], c = 0, time = 0, playing = false, ended = false, covered = true, raf = 0, before = 0, told = "";
 
   // --- what it says ---
@@ -55,9 +73,10 @@ const RaxxlaStory = (() => {
     return { at: [(x[0] + x[1]) / 2, 0, (z[0] + z[1]) / 2], span: [Math.max(300, (x[1] - x[0]) * 1.3), Math.max(300, (z[1] - z[0]) * 1.3)], tilt: 0.7 };
   }
   function write() {
-    const n = info.moons.length;
+    const n = info.moons.length, flown = new Set(flights.map((f) => f.system)).size;
+    const been = ["Been there", "Not yet", (r) => r.been], codex = "From the Codex", theory = "Pilots' theory", mapped = ["Mapped", "Not mapped", (r) => r.mapped];
     chapters = [
-      { name: "1984", from: "The Dark Wheel, the novella that came with Elite in 1984, and the game's own star chart.", scenes: [
+      { name: "1984", ends: [["The old worlds", info.old_worlds, ...been]], from: "The Dark Wheel, the novella that came with Elite in 1984, and the game's own star chart.", scenes: [
         { ms: 10000, at: CHART, span: WIDE, chart: 1, plot: 1, say: "1984. A game called Elite packs eight galaxies into a home computer, 256 worlds in each. They all grow from three numbers." },
         { ms: 8500, at: S.LAVE, span: [30, 20], chart: 1, mark: ["Lave"], say: "In the box is a short book, The Dark Wheel by Robert Holdstock. Jason Ryder, a trader, leaves Lave with his son Alex." },
         { ms: 7500, at: [74.2, 48.75, 69.5], span: [15, 10], chart: 1, mark: ["Lave", "Leesti"], way: ["Lave", "Leesti"], ship: 1, say: "On the run to Leesti, a pirate in a Cobra tears their ship apart." },
@@ -67,7 +86,7 @@ const RaxxlaStory = (() => {
         { ms: 9500, at: [79, 50, 69], span: [52, 40], tilt: 0.95, yaw: 0.35, drift: 0.02, chart: 1, melt: 1, say: "Thirty years later the galaxy is built again, at full size. The old worlds are in it." },
         { ms: 9500, at: [75, 48.75, 70.6], span: [18, 9], tilt: 1.3, yaw: 0.6, drift: 0.035, chart: 1, real: 1, mark: ["Lave", "Diso", "Leesti", "Zaonce", "Reorte", "Tionisla", "Riedquat", "Uszaa", "Orrere", "Orerve"], say: "Ten of them hardly moved: within 2 LY of their place on the old chart, and still on one flat sheet." },
         { ms: 9000, ...GALAXY, drift: 0.02, flights: 1, say: "Around them there are now 400 billion systems. One of them may be Raxxla." } ] },
-      { name: "The Dark Wheel", from: "The Codex in Elite Dangerous, in our words.", scenes: [
+      { name: "The Dark Wheel", ends: [["In the Codex", info.codex, ...been], ["Eighth moons you've scanned", info.moons, ...mapped, "None scanned yet. Look for a gas giant with a moon whose name ends in h."]], from: "The Codex in Elite Dangerous, in our words.", scenes: [
         { ms: 7500, ...GALAXY, yaw: -0.3, drift: 0.02, flights: 1, say: "In Elite Dangerous the story is a legend, and the Codex keeps what's left of it." },
         { ms: 9000, at: TAU, span: [44, 30], tilt: 0.9, drift: 0.03, spot: "Tau Ceti", say: "Tau Ceti, 2296. The journal of Art Tornqvist, a ship's mechanic, holds the oldest mention of Raxxla anyone has found." },
         { ms: 8500, at: TAU, span: [16, 11], tilt: 0.7, yaw: 0.3, drift: 0.03, spot: "Tau Ceti", say: "Cora came home drunk with a map to pirate treasure. And after that, why not go and find Raxxla too?" },
@@ -76,6 +95,26 @@ const RaxxlaStory = (() => {
         { ms: 9000, at: [20, 0, 20], span: [420, 300], tilt: 0.8, yaw: 0.6, station: 2, say: "It circled the eighth moon of a gas giant. Which one, the Codex doesn't say. Nobody has ever found it." },
         { ms: 9500, at: SHIN, span: [40, 28], tilt: 0.9, drift: 0.03, spot: "Shinrarta Dezhra", say: "3300. A group calling itself the Dark Wheel appears at Shinrarta Dezhra, and only Elite pilots get in. The real ones? The Codex can't tell." },
         { ms: 9500, ...moonShot(), drift: 0.03, flights: 1, moons: 1, say: n ? `You have scanned ${say(n)} eighth moon${n === 1 ? "" : "s"} of gas giants. A dark station would be easy to fly past.` : "Every gas giant with eight moons is a place to look." } ] },
+      { name: "The toast", ends: [["Where the toast has been read", info.toast, ...been]], from: "The toast is in the Codex, told here in our words. What it means is pilots' guesswork, not the game's.", scenes: [
+        { ms: 8000, ...GALAXY, yaw: 0.3, drift: 0.02, flights: 1, tag: codex, say: "The Codex keeps one more thing: a toast, said to be the Dark Wheel's own. Four lines. Many pilots read it as a map." },
+        { ms: 11000, at: GAMMA, span: [900, 700], tilt: 0.8, sky: ["Cassiopeia"], tag: theory, say: "First, a jewel on the brow of the mother of galaxies. Cassiopeia, maybe: the mother of Andromeda, who has a galaxy named after her." },
+        { ms: 11000, at: GAMMA, span: [900, 700], tilt: 0.8, sky: ["Cassiopeia"], turn: 1.15, star: "27 Gamma Cassiopeiae", tag: theory, say: "The jewel would be the star in the middle of the W. But there's only a W from Earth. Fly round it, and it falls apart." },
+        { ms: 9000, at: GAMMA, span: [60, 42], tilt: 0.9, trio: 1, tag: "What's really there", say: "Pilots have been to look. A blue star, a black hole and a neutron star. No planets, no moons, no Raxxla." },
+        { ms: 9500, at: GAMMA, span: [60, 42], tilt: 0.9, witch: 1, tag: theory, say: "Second, a whisper in witchspace, and a siren in the deepest void. You hear witchspace on every jump. Some think the whisper is the clue." },
+        { ms: 10500, ...GALAXY, siren: 1, tag: theory, say: "And there is a siren. The Landscape Signal comes from the heart of the galaxy, and you can hear it from anywhere if you face it." },
+        { ms: 10500, ...GALAXY, sky: ["Cassiopeia", "Andromeda"], tag: theory, say: "Third, grieving parents, unhappy lovers and wandering hearts. Cassiopeia again? She had to chain her daughter to a rock for a sea monster." },
+        { ms: 10500, at: [0, 0, 0], span: [30, 20], tilt: 0.8, cold: 1, tag: theory, say: "Or Demeter, who lost Persephone to the underworld. Sol has a Persephone: a world of ice, five and a half days out at the speed of light." },
+        { ms: 8500, at: [0, 0, 0], span: [30, 20], tilt: 0.8, word: 1, tag: codex, say: "The last line only drinks to Raxxla. No star, no number, no direction." } ] },
+      { name: "Where to look", ends: [["Where the clues point", info.clues, ...been]], from: "The Codex, and the notes of pilots who went looking. Theories are marked as theories.", scenes: [
+        { ms: 8000, ...GALAXY, yaw: -0.2, drift: 0.02, tag: "From the makers", say: "So where is it? In the Milky Way, said Michael Brookes, who helped make the game. He wouldn't say where." },
+        { ms: 9500, ...GALAXY, yaw: -0.2, rift: 1, tag: codex, say: "The Codex has a name for what might be there: the Omphalos Rift, an alien tunnel between universes." },
+        { ms: 10500, ...GALAXY, yaw: -0.2, rift: 2, tag: codex, say: "It sounded so much like a children's book, about Princess Astrophel and the spiralling stars, that people stopped believing it. Or is the book the clue?" },
+        { ms: 10000, at: ALPHERATZ, span: [90, 60], tilt: 0.8, sky: ["Andromeda"], star: "Alpheratz", tag: theory, say: "Omphalos is Greek for navel. The star at Andromeda's head, Alpheratz, has an old Arabic name that means the mare's navel." },
+        { ms: 9500, at: [-80, -150, -341], span: [66, 62], tilt: 0.8, drift: 0.03, spot: "Delphi", star: DELPHI, near: PLEIADES, flights: 1, tag: theory, say: "The Greeks kept a stone called the omphalos at Delphi. There's a Delphi in the Pleiades, and thousands of ships have been to look." },
+        { ms: 12500, at: PARECO, span: [60, 42], tilt: 0.8, six: 1, tag: theory, say: "Then there's Pareco. Six stations round a lone young star, and one pilot matched every station's name to a piece of the toast." },
+        { ms: 9000, at: ARTEMIS, span: [70, 48], tilt: 0.85, drift: 0.03, spot: "Artemis", flights: 1, tag: theory, say: "Or Artemis, where Michael Brookes set his own Elite novel. Some pilots still have it high on their list." },
+        { ms: 9500, ...GALAXY, yaw: 0.15, drift: 0.02, flights: 1, say: flown ? `These are your own flights: ${say(flown)} system${flown === 1 ? "" : "s"} so far. Only 400 billion to go.` : "None of these is your flight yet. There are 400 billion systems to choose from." },
+        { ms: 10500, ...GALAXY, yaw: 0.35, drift: 0.02, flights: 1, tag: codex, say: "The oldest stories agree on two things. Raxxla is a real place, and it holds a secret. The rest is up to you, Commander." } ] },
     ];
   }
 
@@ -204,6 +243,121 @@ const RaxxlaStory = (() => {
     wire(RING, SPOKES, Math.min(rx, view.w - size * 1.3), ry, size, ms / 5200, 0.62, HOT, a * lit * (calm.matches ? 0.8 : flicker));
     if (close < 0.5) { ctx.globalAlpha = 1 - close * 2; ctx.strokeStyle = `rgb(${HOT})`; ctx.beginPath(); ctx.arc(x, y, 26, 0, 6.3); ctx.stroke(); text("8", x, y - 34, HOT, 1 - close * 2, `bold 15px ${FONT}`, true); }
   }
+  // A picture of its own over the galaxy: it fades in and out, but not between two scenes that share it.
+  function veil(now, kind) {
+    const all = chapters[c].scenes, t = now.in, ms = now.s.ms, a = (all[now.i - 1]?.[kind] ? 1 : on(0, 1100, t)) * (all[now.i + 1]?.[kind] || !all[now.i + 1] ? 1 : 1 - on(ms - 700, ms, t));
+    ctx.globalAlpha = a; ctx.fillStyle = "#04060c"; ctx.fillRect(0, 0, view.w, view.h); ctx.globalAlpha = 1;
+    return a;
+  }
+  // Constellations as they look from Sol, and what happens to them when you leave.
+  function drawSky(now) {
+    const s = now.s, a = veil(now, "sky"), t = now.part, rows = s.sky.flatMap((k) => FIGURES[k]), turn = (s.turn || 0) * on(0.35, 0.95, t), spots = S.figure(rows.map((r) => r[1]), turn, view);
+    ctx.globalAlpha = a; GalaxyArt.stars(ctx, view, sky); ctx.globalAlpha = 1;
+    const fresh = !chapters[c].scenes[now.i - 1]?.sky; let from = 0;
+    for (const [n, who] of s.sky.entries()) {
+      const mine = spots.slice(from, from += FIGURES[who].length), drawn = (fresh ? on(0.12 + n * 0.2, 0.42 + n * 0.2, t) : 1) * (mine.length - 1);
+      ctx.globalAlpha = a * (0.75 - 0.35 * Math.min(1, turn)); ctx.strokeStyle = `rgb(${n ? CYAN : INK})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(...mine[0]);
+      for (let i = 1; i < mine.length && i - 1 < drawn; i++) { const k = Math.min(1, drawn - i + 1); ctx.lineTo(mine[i - 1][0] + (mine[i][0] - mine[i - 1][0]) * k, mine[i - 1][1] + (mine[i][1] - mine[i - 1][1]) * k); }
+      ctx.stroke(); ctx.lineWidth = 1; ctx.globalAlpha = 1;
+      if (s.sky.length > 1) text(who.toUpperCase(), mine.reduce((v, p) => v + p[0], 0) / mine.length, Math.max(...mine.map((p) => p[1])) + 40, n ? CYAN : INK, a * on(0.25 + n * 0.2, 0.45 + n * 0.2, t), `600 14px ${FONT}`, true);
+    }
+    rows.forEach(([name], i) => {
+      const p = spots[i], hit = name === s.star, k = hit ? on(0.05, 0.25, t) : 0;
+      glow(p, 15 + 20 * k, hit ? "255,190,110" : "190,210,255", a);
+      if (hit) { ctx.globalAlpha = a * k; ctx.strokeStyle = `rgb(${HOT})`; ctx.beginPath(); ctx.arc(p[0], p[1], 18, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1; }
+      if (hit || s.sky.length < 2) text(name, p[0], p[1] + (hit ? -28 : 26), hit ? "255,255,255" : INK, a * (hit ? Math.max(0.6, k) : 0.6), `${hit ? "bold 14px" : "12px"} ${FONT}`, true);
+    });
+  }
+  const chance = (i) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+  // The tunnel between two stars, with something in it.
+  function drawWitch(now) {
+    const a = veil(now, "witch"), ms = calm.matches ? 4000 : now.in, x = view.w / 2 + Math.sin(ms / 2100) * 30, y = view.h * 0.42 + Math.cos(ms / 1700) * 18, big = Math.hypot(view.w, view.h) * 0.62;
+    ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+    for (let i = 0; i < 260; i++) {
+      const k = (chance(i) + ms / (1500 + 1800 * chance(i + 500))) % 1, d = k * k * k, turn = chance(i + 900) * 6.283 + ms / 9000, near = 14 + big * d, next = 14 + big * Math.min(1.1, d + 0.015 + 0.14 * d);
+      ctx.globalAlpha = a * Math.min(1, k * 2.2) * 0.75; ctx.strokeStyle = `hsl(${chance(i + 300) < 0.2 ? 28 : 205 + 65 * chance(i + 100)} 90% ${55 + 20 * chance(i + 200)}%)`; ctx.lineWidth = 0.6 + 3.2 * d;
+      ctx.beginPath(); ctx.moveTo(x + near * Math.cos(turn), y + near * Math.sin(turn)); ctx.lineTo(x + next * Math.cos(turn + 0.05), y + next * Math.sin(turn + 0.05)); ctx.stroke();
+    }
+    ctx.lineCap = "butt"; ctx.lineWidth = 1; ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+    glow([x, y], 90, "150,180,255", a);
+    wave(x, y, Math.min(view.w * 0.6, 640), 34 * on(0.35, 0.6, now.part), ms, "255,235,205", a * on(0.35, 0.5, now.part));
+  }
+  function wave(x, y, wide, high, ms, rgb, a) {
+    ctx.globalAlpha = a; ctx.strokeStyle = `rgb(${rgb})`; ctx.lineWidth = 1.6; ctx.beginPath();
+    for (let i = 0; i <= 160; i++) { const k = i / 80 - 1, v = Math.sin(i * 0.31 + ms / 190) * Math.sin(i * 0.083 - ms / 610) + 0.45 * Math.sin(i * 0.9 - ms / 130); ctx[i ? "lineTo" : "moveTo"](x + k * wide / 2, y + v * high * Math.pow(1 - k * k, 1.5)); }
+    ctx.stroke(); ctx.lineWidth = 1; ctx.globalAlpha = 1;
+  }
+  // The signal from the core, spreading over the whole disc.
+  function drawSiren(l, t, ms) {
+    const a = on(0.12, 0.3, t), p = l.project(SIREN); if (!p) return;
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 6; i++) {
+      const k = ((calm.matches ? 0.1 : ms / 7200) + i / 6) % 1; ctx.globalAlpha = a * (1 - k) * 0.8; ctx.strokeStyle = `rgb(${CYAN})`; ctx.lineWidth = 2.4 - 1.6 * k; ctx.beginPath(); let pen = false;
+      for (let j = 0; j <= 72; j++) { const g = j * Math.PI / 36, q = l.project([SIREN[0] + 42000 * k * Math.cos(g), 0, SIREN[2] + 42000 * k * Math.sin(g)]); if (q) ctx[pen ? "lineTo" : "moveTo"](q[0], q[1]); pen = Boolean(q); }
+      ctx.stroke();
+    }
+    ctx.lineWidth = 1; ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+    glow(p, 34, CYAN, a); wave(view.w / 2, view.h * 0.12, Math.min(view.w * 0.55, 560), 24, ms, CYAN, a);
+    const you = l.project(youPos() || [0, 0, 0]), who = youPos() ? "You" : "Sol";
+    if (you) { ctx.globalAlpha = a * 0.8; ctx.strokeStyle = `rgb(${CYAN})`; ctx.setLineDash([3, 5]); ctx.lineDashOffset = calm.matches ? 0 : -ms / 45; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(you[0], you[1]); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0; ctx.globalAlpha = 1; glow(you, 12, "255,224,0", a); if (who === "You") text(who, you[0] + 14, you[1] + 20, "255,224,0", a); }
+  }
+  // Persephone, with the Sun reduced to a star.
+  function drawCold(now) {
+    const a = veil(now, "cold"), t = now.part, small = Math.min(view.w, view.h), R = small * (0.2 + 0.05 * t), x = view.w * (0.64 - 0.05 * t), y = view.h * 0.4, sun = [view.w * (0.2 + 0.02 * t), view.h * 0.24];
+    ctx.globalAlpha = a; GalaxyArt.stars(ctx, view, sky); glow(sun, 34, "255,236,190", a); glow(sun, 9, "255,255,255", a); text("Sol", sun[0] + 16, sun[1] + 22, "255,224,0", a * on(0.15, 0.3, t));
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, R, 0, 6.3); ctx.clip(); ctx.globalAlpha = a; ctx.fillStyle = "#aebfd0"; ctx.fillRect(x - R, y - R, R * 2, R * 2);
+    for (let i = 0; i < 42; i++) {      // cracks and frost
+      const u = (chance(i) * 2 - 1) * R, v = (chance(i + 50) * 2 - 1) * R, r = R * (0.05 + 0.22 * chance(i + 90)); ctx.globalAlpha = a * 0.16; ctx.fillStyle = i % 2 ? "#e8f3ff" : "#5d7188"; ctx.beginPath(); ctx.ellipse(x + u, y + v, r, r * 0.45, chance(i + 70) * 3, 0, 6.3); ctx.fill();
+    }
+    ctx.globalAlpha = a; const dark = ctx.createRadialGradient(x - R * 0.95, y - R * 0.45, R * 0.15, x - R * 0.6, y - R * 0.3, R * 1.6); dark.addColorStop(0, "rgba(4,6,12,0.15)"); dark.addColorStop(0.45, "rgba(4,6,12,0.72)"); dark.addColorStop(0.75, "rgba(4,6,12,0.97)"); dark.addColorStop(1, "rgb(4,6,12)");
+    ctx.fillStyle = dark; ctx.fillRect(x - R, y - R, R * 2, R * 2); ctx.restore();
+    text("Persephone", x, y + R + 24, "255,255,255", a * on(0.2, 0.4, t), `bold 14px ${FONT}`, true);
+  }
+  // A ring of light with other stars behind it; then the stars themselves spiral in.
+  function drawRift(now) {
+    const s = now.s, a = veil(now, "rift"), t = now.part, ms = now.in + (s.rift === 2 ? chapters[c].scenes[now.i - 1].ms : 0), spin = calm.matches ? 0.6 : ms / 5200, x = view.w / 2, y = view.h * 0.4, small = Math.min(view.w, view.h), R = small * 0.21 * (s.rift === 1 ? on(0.05, 0.5, t) : 1), swirl = s.rift === 2 ? on(0, 0.35, t) : 0;
+    ctx.globalAlpha = a; GalaxyArt.stars(ctx, view, sky); ctx.globalAlpha = 1; if (R < 1) return;
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, R, 0, 6.3); ctx.clip(); ctx.globalAlpha = a;
+    const deep = ctx.createRadialGradient(x, y, 0, x, y, R); deep.addColorStop(0, "#d6f6ff"); deep.addColorStop(0.12, "#2f8fb0"); deep.addColorStop(0.5, "#1b2f6b"); deep.addColorStop(1, "#0a0820"); ctx.fillStyle = deep; ctx.fillRect(x - R, y - R, R * 2, R * 2);
+    for (let i = 0; i < 90; i++) { const k = (chance(i) + spin * 0.35) % 1, g = chance(i + 40) * 6.283 + spin * 0.5; ctx.globalAlpha = a * Math.min(1, k * 3); ctx.fillStyle = "#e4fbff"; const z = 1 + 2 * k; ctx.fillRect(x + R * k * k * Math.cos(g), y + R * k * k * Math.sin(g), z, z); }
+    ctx.restore();
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 5; i++) { ctx.globalAlpha = a * (0.7 - i * 0.12); ctx.strokeStyle = `rgb(${i % 2 ? CYAN : HOT})`; ctx.lineWidth = 3.5 - i * 0.5; ctx.beginPath(); ctx.arc(x, y, R * (1 + i * 0.035), spin * (i % 2 ? -1 : 1) + i, spin * (i % 2 ? -1 : 1) + i + 4.4); ctx.stroke(); }
+    ctx.lineWidth = 1; ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+    if (swirl) for (let i = 0; i < 150; i++) {
+      const arm = i % 3, k = ((Math.floor(i / 3) + chance(i) * 0.7) / 50 + spin * 0.12) % 1, d = R * 1.12 * Math.exp(Math.log(small * 0.95 / (R * 1.12)) * (1 - k)), g = arm * 2.094 + k * 5.2 + spin * 0.25;
+      glow([x + d * Math.cos(g), y + d * 0.8 * Math.sin(g)], 3 + 9 * chance(i + 7), i % 4 ? "255,214,150" : "170,205,255", a * swirl * Math.min(1, k * 5, (1 - k) * 8));
+    }
+  }
+  // What is really at the jewel: a blue star, a black hole and a neutron star.
+  function drawTrio(now) {
+    const a = veil(now, "trio"), t = now.part, ms = calm.matches ? 2000 : now.in, small = Math.min(view.w, view.h), y = view.h * 0.38, wide = Math.min(view.w * 0.31, small * 0.62), label = (name, x, k) => text(name, x, y + small * 0.21, "255,255,255", a * k, `bold ${view.w < 620 ? 11 : 13}px ${FONT}`, true);
+    ctx.globalAlpha = a; GalaxyArt.stars(ctx, view, sky);
+    const [bx, hx, nx] = [-1, 0, 1].map((k) => view.w / 2 + k * wide), [k1, k2, k3] = [on(0.02, 0.18, t), on(0.25, 0.42, t), on(0.48, 0.64, t)];
+    glow([bx, y], small * 0.3, "90,140,255", a * k1); glow([bx, y], small * 0.13, "190,215,255", a * k1); label("Blue star", bx, k1);
+    const r = small * 0.05;      // light bent round nothing
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 26; i++) { ctx.globalAlpha = a * k2 * (0.5 - i * 0.018); ctx.strokeStyle = i < 5 ? "#fff1d6" : "rgb(255,150,60)"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(hx, y, r * (1.5 + i * 0.075), r * (0.3 + i * 0.016), -0.18, 0, 6.3); ctx.stroke(); }
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = a * k2; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(hx, y, r, 0, 6.3); ctx.fill(); ctx.strokeStyle = "#ffe2b0"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.globalCompositeOperation = "lighter"; for (let i = 0; i < 14; i++) { ctx.globalAlpha = a * k2 * 0.3; ctx.strokeStyle = "rgb(255,170,80)"; ctx.beginPath(); ctx.ellipse(hx, y, r * (1.5 + i * 0.12), r * (0.3 + i * 0.026), -0.18, 0, Math.PI); ctx.stroke(); }
+    ctx.lineWidth = 1; ctx.globalAlpha = 1; label("Black hole", hx, k2);
+    for (const side of [0, Math.PI]) {      // the neutron star's jets, sweeping
+      const g = 1.15 + 0.35 * Math.sin(ms / 900) + side, long = small * 0.24, w = 0.09, beam = ctx.createRadialGradient(nx, y, 0, nx, y, long); beam.addColorStop(0, "rgba(190,235,255,0.95)"); beam.addColorStop(1, "rgba(80,150,255,0)");
+      ctx.globalAlpha = a * k3; ctx.fillStyle = beam; ctx.beginPath(); ctx.moveTo(nx, y); ctx.lineTo(nx + long * Math.cos(g - w), y + long * Math.sin(g - w)); ctx.lineTo(nx + long * Math.cos(g + w), y + long * Math.sin(g + w)); ctx.closePath(); ctx.fill();
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; glow([nx, y], small * 0.06, "220,245,255", a * k3); label("Neutron star", nx, k3);
+  }
+  // Pareco: one young star and six stations.
+  function drawSix(now) {
+    const a = veil(now, "six"), t = now.part, ms = now.in, small = Math.min(view.w, view.h), x = view.w / 2, y = view.h * 0.37, wide = Math.min(view.w * 0.36, small * 0.78), high = small * 0.25, narrow = view.w < 620;
+    ctx.globalAlpha = a; GalaxyArt.stars(ctx, view, sky); ctx.globalAlpha = 1; glow([x, y], small * 0.2, "255,150,80", a); glow([x, y], small * 0.06, "255,240,220", a); text("Pareco", x, y + small * 0.1, "255,255,255", a, `bold 14px ${FONT}`, true);
+    STATIONS.forEach(([name, part], i) => {
+      const g = (i - 2.5) * Math.PI / 3, k = on(0.08 + i * 0.085, 0.2 + i * 0.085, t), sx = x + wide * Math.sin(g), sy = y - high * Math.cos(g);
+      if (!k) return;
+      wire(RING, SPOKES, sx, sy, small * 0.045 * (2 - k), (calm.matches ? 0 : ms / 3000) + i, 0.6, HOT, a * k);
+      text(name, sx, sy + small * 0.045 + 24, "255,255,255", a * k, `bold ${narrow ? 11 : 13}px ${FONT}`, true); text(part, sx, sy + small * 0.045 + 41, CYAN, a * k, `${narrow ? 11 : 13}px ${FONT}`, true);
+    });
+  }
   function drawSpot(l, name, pos, ms) {
     const p = l.project(pos); if (!p) return;
     glow(p, 26, "255,196,120", 1);
@@ -233,9 +387,19 @@ const RaxxlaStory = (() => {
     if (s.chart) drawChart(l, s, t, cam.dist);
     if (s.ship) drawShip(s, t, now.in);
     if (s.word) drawWord(t);
+    if (s.sky) drawSky(now);
+    if (s.witch) drawWitch(now);
+    if (s.siren) drawSiren(l, t, now.in);
+    if (s.cold) drawCold(now);
+    if (s.rift) drawRift(now);
+    if (s.six) drawSix(now);
     if (s.station) drawStation(s, t, now.in + (s.station === 2 ? 10500 : 0));
-    if (s.spot) drawSpot(l, s.spot, s.at, now.in);
+    if (s.trio) drawTrio(now);
+    const named = [];
+    if (s.near) for (const [name, pos] of Object.entries(s.near)) { const p = l.project(pos), a = on(0.15, 0.4, t); if (p) { glow(p, 24, "150,190,255", a); if (view.w > 620 && !named.some((o) => Math.abs(o[0] - p[0]) < 90 && Math.abs(o[1] - p[1]) < 16)) { named.push(p); text(name, p[0] + 13, p[1] + 4, "190,210,255", a * 0.7); } } }
+    if (s.spot) drawSpot(l, s.spot, s.near ? s.star : s.at, now.in);
     if (s.moons) info.moons.forEach((m, i) => { const p = l.project(m.star_pos), a = on(0.15 + 0.4 * i / info.moons.length, 0.25 + 0.4 * i / info.moons.length, t); if (p && a) glow(p, 13 + 14 * (1 - a), HOT, a); });
+    if (s.tag) text(s.tag.toUpperCase(), 18, 28, s.tag === "Pilots' theory" ? CYAN : INK, 0.9, `600 12px ${FONT}`);
     // Fade in at the start and out at the end.
     const black = Math.max(1 - on(0, 900, time), ended ? 0.6 : 0); if (black > 0) { ctx.fillStyle = `rgba(3,5,10,${black})`; ctx.fillRect(0, 0, view.w, view.h); }
     el("rs-say").classList.toggle("over", ended);
@@ -271,16 +435,15 @@ const RaxxlaStory = (() => {
   // Each chapter ends on its places: how many you've checked, and the nearest one left.
   function places() {
     const from = youPos(), ly = (p) => (from ? `${Math.round(distTo(p, from)).toLocaleString()} LY` : ""), far = (p) => distTo(p.star_pos, from) ?? 0;
-    const list = (title, rows, done, yes, no) => {
+    const list = ([title, rows, yes, no, done, none]) => {
+      if (!rows.length) return `<section><h3>${title}</h3><p>${none}</p></section>`;
       const left = rows.filter((r) => !done(r)).sort((a, b) => far(a) - far(b)), next = left[0];
       const shown = [...rows].sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
       return `<section><h3>${title}</h3><p class="rs-count"><strong>${rows.length - left.length}</strong> of ${rows.length} ${yes.toLowerCase()}</p>
-        ${next ? `<p>Nearest left: <span class="system" data-system="${esc(next.system || next.name)}">${esc(next.name)}</span> <span class="muted">${ly(next.star_pos)}</span></p>` : rows.length ? `<p>You've done them all.</p>` : ""}
-        <ul>${shown.map((r) => `<li class="${done(r) ? "done" : ""}"><span class="system" data-system="${esc(r.system || r.name)}">${esc(r.name)}</span><span>${done(r) ? yes : no}</span><span class="muted">${ly(r.star_pos)}</span></li>`).join("")}</ul></section>`;
+        ${next ? `<p>Nearest left: <span class="system" data-system="${esc(next.system || next.name)}">${esc(next.name)}</span> <span class="muted">${ly(next.star_pos)}</span></p>` : `<p>You've done them all.</p>`}
+        <ul>${shown.map((r) => `<li class="${done(r) ? "done" : ""}"><span class="system" data-system="${esc(r.system || r.name)}">${esc(r.name)}</span><span>${done(r) ? yes : no}</span><span class="muted">${ly(r.star_pos)}</span>${r.why ? `<span class="rs-why muted">${esc(r.why)}</span>` : ""}</li>`).join("")}</ul></section>`;
     };
-    const been = (r) => r.been;
-    el("rs-end-body").innerHTML = c === 0 ? list("The old worlds", info.old_worlds, been, "Been there", "Not yet")
-      : list("In the Codex", info.codex, been, "Been there", "Not yet") + (info.moons.length ? list("Eighth moons you've scanned", info.moons, (m) => m.mapped, "Mapped", "Not mapped") : `<section><h3>Eighth moons</h3><p>None scanned yet. Look for a gas giant with a moon whose name ends in h.</p></section>`);
+    el("rs-end-body").innerHTML = chapters[c].ends.map(list).join("");
     el("rs-from").textContent = `Told from: ${chapters[c].from}`;
     el("rs-next").classList.toggle("hidden", c + 1 >= chapters.length); if (chapters[c + 1]) el("rs-next").textContent = `Next: ${chapters[c + 1].name}`;
     el("rs-end").classList.remove("hidden"); el("rs-end").scrollTop = 0; wireSystemClicks(el("rs-end"));
