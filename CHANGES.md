@@ -14,6 +14,7 @@ Shown in Hunter when it offers an update, so write each line for the people who 
 - The star charts of the 1984 game are on the Raxxla page, all eight galaxies. Fly them, and see which worlds are still there today.
 - Your Powerplay standing is on the Commander page: your power, your rank and how far to the next one, and your merits for each of the last 12 weeks. Pick a week to see the systems they came from.
 - The Galaxy Map can be colored by Powerplay: who holds each system you've been to, how strongly, and where a power is moving in. Pick a power in the legend to see only that one.
+- Squad pushes on Lighthouse can be about Powerplay: take, reinforce or undermine a system. Say you're in, and Hunter counts your merits there from then on. Send them from the Lighthouse page, or with Illuminate.
 - The candidate scores and the lore lists are gone from the Raxxla page. Your watchlist and the uncharted leads stay.
 
 ## 0.12.0

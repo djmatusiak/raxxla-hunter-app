@@ -879,7 +879,7 @@ def lighthouse_state():
                                 "shown": lighthouse.profile_shown(link.get("profile"))}, "faction": _lighthouse_faction(d, link),
                     "squadron_faction": getattr(d.get("faction_watch"), "squadron_faction", None),
                     "jobs": [{**j, "war_sent": link.get("war_sent", {}).get(j["id"]), **lighthouse.job_bonds(j, d.get("bond_ledger"))} for j in link.get("jobs", [])],
-                    "pushes": link.get("pushes", []), "chat": link.get("chat"), "site": lighthouse.SITE, "too_old": lighthouse.too_old})
+                    "pushes": [lighthouse.push_merits(p, d.get("powerplay")) for p in link.get("pushes", [])], "chat": link.get("chat"), "site": lighthouse.SITE, "too_old": lighthouse.too_old})
 
 
 def _lighthouse_survey(d, order, notes: bool, deposits: bool) -> dict:
@@ -912,6 +912,15 @@ def lighthouse_bonds(job_id):
         return jsonify({"error": str(e)}), 400
 
 
+@app.route("/api/lighthouse/merits/<push_id>")
+def lighthouse_merits(push_id):
+    """Exactly what Send would send to a push for a power."""
+    try:
+        return jsonify(lighthouse.merits(lighthouse.find_push(push_id), data().get("powerplay")))
+    except lighthouse.LighthouseError as e:
+        return jsonify({"error": str(e)}), 400
+
+
 @app.route("/api/lighthouse/faction")
 def lighthouse_faction():
     """Exactly what Send would send to your squad's faction page."""
@@ -931,7 +940,7 @@ def lighthouse_profile():
 @app.route("/api/lighthouse/<action>", methods=["POST"])
 def lighthouse_action(action):
     """connect {code}, disconnect, check, send {order, notes, deposits}, bonds {job, cash_ins},
-    faction, join {push, in}, auto {on}, picture (takes yours from your profile there), or profile {location, carrier_location}. Each is one press of a button on the Lighthouse page and at most one request to the site."""
+    faction, join {push, in}, merits {push}, auto {on}, picture (takes yours from your profile there), or profile {location, carrier_location}. Each is one press of a button on the Lighthouse page and at most one request to the site."""
     if denial := _control_denial():
         return jsonify({"error": denial}), 403
     d = data()
@@ -957,6 +966,9 @@ def lighthouse_action(action):
             lighthouse.send_bonds(job, commander, lighthouse.bonds(job, d.get("bond_ledger"), chosen))
         elif action == "join":
             lighthouse.join(str(body.get("push") or ""), commander, body.get("in") is True)
+        elif action == "merits":
+            push = lighthouse.find_push(str(body.get("push") or ""))
+            lighthouse.send_merits(push, commander, lighthouse.merits(push, d.get("powerplay")))
         elif action == "faction":
             lighthouse.send_faction(commander, d.get("faction_watch"))
         elif action == "auto":

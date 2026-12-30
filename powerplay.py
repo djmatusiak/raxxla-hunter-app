@@ -117,6 +117,19 @@ class Tracker:
                 self.gains.append((ts, gained, system))
 
 
+def merits_in(tracker: Tracker | None, system: str, since: str) -> int:
+    """Merits for the power you have now that arrived in a system from `since` on."""
+    if tracker is None or not tracker.power:
+        return 0
+    start, name = max(since[:19], (tracker.pledged_at or "")[:19]), system.casefold()
+    return sum(gained for ts, gained, place in tracker.gains if place and place.casefold() == name and ts[:19] >= start)
+
+
+def seen_in(tracker: Tracker | None, system: str) -> dict | None:
+    """Who held a system when you last saw it, or None if you never did."""
+    return next((held for name, held in tracker.systems.items() if name.casefold() == system.casefold()), None) if tracker else None
+
+
 def summary(tracker: Tracker | None, now: datetime | None = None) -> dict | None:
     """What the Commander page shows, or None for someone who never pledged."""
     if tracker is None or not (tracker.power or tracker.gains):

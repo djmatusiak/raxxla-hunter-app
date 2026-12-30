@@ -71,6 +71,18 @@ class TestTracker(unittest.TestCase):
         s = powerplay.summary(read(gain("2026-01-01T00:00:00Z", 50, 50)), NOW)
         self.assertEqual(sum(w["merits"] for w in s["weeks"]), 0)
 
+    def test_merits_in_one_system_since_a_moment(self):
+        t = read(login("2026-12-28T00:00:00Z", 1000), (gain("2026-12-28T01:00:00Z", 10, 1010), "Alpha"), (gain("2026-12-28T02:00:00Z", 20, 1030), "ALPHA"),
+                 (gain("2026-12-28T03:00:00Z", 40, 1070), "Beta"), login("2026-12-28T04:00:00Z", 1500, pledged=9 * 86400))
+        count = lambda since, system="alpha": powerplay.merits_in(t, system, since)
+        self.assertEqual([count("2026-12-28T00:30:00Z"), count("2026-12-28T02:00:00Z"), count("2026-12-28T02:00:01Z"), count("2026-01-01T00:00:00Z", "Beta")], [30, 20, 0, 40])
+        self.assertEqual((powerplay.merits_in(None, "Alpha", ""), powerplay.merits_in(powerplay.Tracker(), "Alpha", "")), (0, 0))
+        # A new power starts from nothing.
+        for ev, system in (({"event": "PowerplayDefect", "timestamp": "2026-12-28T05:00:00Z", "ToPower": "B Power"}, "Alpha"),
+                           (gain("2026-12-28T05:01:00Z", 5, 5, "B Power"), "Alpha")):
+            t.feed(ev, system)
+        self.assertEqual(count("2026-12-28T00:00:00Z"), 5)
+
     def test_who_held_the_system(self):
         def jump(**more):
             return {"event": "FSDJump", "StarSystem": "Alpha", "timestamp": "2026-12-28T00:00:00Z", **more}

@@ -464,6 +464,65 @@ class TestLighthouse(unittest.TestCase):
                 self.assertEqual(self.post(client, "join", {"push": "p-1", "in": True}, {})[0], 403)
             self.assertEqual(sent, [])
 
+    def test_merits_for_a_push(self):
+        import powerplay
+        ago = lambda hours: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - hours * 3600))
+        t = powerplay.Tracker()
+        for ev, system in (({"event": "Powerplay", "timestamp": ago(50), "Power": "A Power", "Merits": 777000, "TimePledged": 86400}, "Alpha"),
+                           ({"event": "PowerplayMerits", "timestamp": ago(20), "Power": "A Power", "MeritsGained": 5, "TotalMerits": 777005}, "Alpha"),
+                           ({"event": "FSDJump", "timestamp": ago(3), "StarSystem": "Alpha", "PowerplayState": "Unoccupied", "PowerplayStateReinforcement": 4,
+                             "PowerplayConflictProgress": [{"Power": "A Power", "ConflictProgress": 0.25}, {"Power": "Z Power", "ConflictProgress": 0.5}]}, None),
+                           ({"event": "PowerplayMerits", "timestamp": ago(2), "Power": "A Power", "MeritsGained": 60, "TotalMerits": 777065}, "Alpha"),
+                           ({"event": "PowerplayMerits", "timestamp": ago(1), "Power": "A Power", "MeritsGained": 900, "TotalMerits": 777965}, "Elsewhere")):
+            t.feed(ev, system)
+        goal = {"power": "a power", "target": 1000, "total": 40, "mine": None, "seen_at": None, "joined_at": None}
+        push = {"id": "p-1", "system": "ALPHA", "title": "Take it for a power", "note": "", "started_by": "CMDR Test", "ends_on": None, "pilots": 1, "joined": False, "posts": 0}
+        m = model()
+        m["powerplay"] = t
+        with isolated_app(m) as (client, _):
+            self.linked(client)
+            shown = lambda: client.get("/api/lighthouse").get_json()["pushes"][0]
+            with Site({"orders": [], "pushes": [{**push, "merits": goal}, {**push, "id": "p-2", "merits": {"power": 3}}]}):
+                self.post(client, "check")
+            self.assertEqual(client.get("/api/lighthouse").get_json()["pushes"], [{**push, "merits": goal}, {**push, "id": "p-2"}], "not in, so nothing is counted")
+            with no_network() as sent:
+                self.assertEqual(self.post(client, "merits", {"push": "p-1"}), (400, {"error": "Say you are in first."}))
+                self.assertEqual(self.post(client, "merits", {"push": "p-2"}), (400, {"error": "That push is not about merits."}))
+                self.assertEqual(self.post(client, "merits", {"push": "gone"})[0], 400)
+                self.assertEqual(self.post(client, "merits", {"push": "p-1"}, {})[0], 403)
+            self.assertEqual(sent, [])
+            inside = {**goal, "joined_at": ago(10)}
+            with Site({"joined": True, "merits": inside}):
+                self.post(client, "join", {"push": "p-1", "in": True})
+            self.assertEqual(shown()["ready"], {"merits": 60, "power": "A Power", "more": True, "look": True})
+            doc = client.get("/api/lighthouse/merits/p-1").get_json()
+            self.assertEqual({k: v for k, v in doc.items() if k != "exported_at"}, {
+                "format": "raxxla-hunter/merits", "version": 1, "system": "ALPHA", "since": inside["joined_at"], "merits": 60, "power": "A Power",
+                "seen": {"seen_at": t.systems["Alpha"]["seen_at"], "power": None, "state": "Unoccupied", "progress": 0.25, "reinforced": 4, "undermined": None}})
+            for private in ("777", "Elsewhere", "900", "Z Power"):
+                self.assertNotIn(private, json.dumps(doc))
+            after = {**inside, "total": 100, "mine": 60, "seen_at": t.systems["Alpha"]["seen_at"]}
+            with Site({"sent_at": ago(0), "merits": after}) as site:
+                self.assertEqual(self.post(client, "merits", {"push": "p-1"})[0], 200)
+            asked = site.asked[0]
+            self.assertEqual((asked["action"], asked["push"], asked["data"]["merits"], asked["data"]["seen"]), ("merits", "p-1", 60, doc["seen"]))
+            self.assertEqual((shown()["merits"], shown()["ready"]), (after, {"merits": 60, "power": "A Power", "more": False, "look": False}))
+            with Site(refusal("That push has ended.")):
+                self.assertEqual(self.post(client, "merits", {"push": "p-1"}), (400, {"error": "That push has ended."}))
+            # Out again: the site takes yours off, and nothing is left to send.
+            with Site({"joined": False, "merits": {**goal}}):
+                self.post(client, "join", {"push": "p-1", "in": False})
+            self.assertEqual(shown(), {**push, "pilots": 1, "merits": goal})
+
+    def test_an_old_look_at_a_system_stays_here(self):
+        import powerplay
+        t = powerplay.Tracker()
+        t.feed({"event": "FSDJump", "timestamp": "2026-01-01T00:00:00Z", "StarSystem": "Alpha", "PowerplayState": "Fortified", "ControllingPower": "A Power"})
+        push = {"system": "alpha", "joined": True, "merits": {"power": "A Power", "joined_at": "2026-01-01T00:00:00Z", "seen_at": None, "mine": None}}
+        doc = lighthouse.merits(push, t)
+        self.assertEqual((doc["seen"], doc["merits"], doc["power"]), (None, 0, None))
+        self.assertEqual(lighthouse.push_merits(push, None)["ready"], {"merits": 0, "power": None, "more": False, "look": False})
+
     def test_the_job_board(self):
         job = {"id": "b-1", "ref": "J-1", "title": "Haul", "system": "Test System", "side": "", "target": "", "station": "", "ends_on": "2026-12-31",
                "joined": False, "work": [{"kind": "haul", "item": "Steel", "rate": 5000}]}

@@ -28,6 +28,7 @@ import threading
 import time
 import urllib.error
 import urllib.parse
+from datetime import datetime, timezone
 
 import bio_values
 import claims
@@ -35,6 +36,7 @@ import colonisation_data
 import colonisation_finder
 import faction_watch
 import net_gateway
+import powerplay
 import rarity_detectors
 import stellar
 import system_export
@@ -53,6 +55,8 @@ NEEDS = ("scan", "map", "life", "rings")
 PROFILE_FORMAT = "raxxla-hunter/commander"
 BONDS_FORMAT = "raxxla-hunter/bonds"
 FACTION_FORMAT = "raxxla-hunter/faction"
+MERITS_FORMAT = "raxxla-hunter/merits"
+MERITS_SEEN_DAYS = 14   # who held a system longer ago than this says little about now
 FACTION_DAYS = 60       # an older visit says nothing about today
 MAX_SYSTEMS = 100       # in one message. The same limit is in Lighthouse's 0013_squad_faction.sql.
 AUTO_REST = 15 * 60     # seconds to leave it after a try that failed
@@ -236,7 +240,18 @@ def _push(raw) -> dict | None:
     if not all(map(text, ("id", "system", "title"))):
         return None
     return {**{k: text(k) for k in ("id", "system", "title", "note", "started_by")}, "ends_on": text("ends_on") or None,
-            "pilots": count("pilots"), "posts": count("posts"), "joined": raw.get("joined") is True}
+            "pilots": count("pilots"), "posts": count("posts"), "joined": raw.get("joined") is True,
+            **({"merits": m} if (m := _merits(raw.get("merits"))) else {})}
+
+
+def _merits(raw) -> dict | None:
+    """What a push for a power counts, or None for any other push."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("power"), str) or not raw["power"]:
+        return None
+    count = lambda k: raw[k] if type(raw.get(k)) is int and raw[k] >= 0 else None
+    text = lambda k: raw[k] if isinstance(raw.get(k), str) and raw[k] else None
+    return {"power": raw["power"], "target": count("target") or None, "total": count("total") or 0, "mine": count("mine"),
+            "seen_at": text("seen_at"), "joined_at": text("joined_at")}
 
 
 def _open_job(raw) -> dict | None:
@@ -323,9 +338,66 @@ def join(push_id: str, commander: str, on: bool) -> None:
     push = next((p for p in link.get("pushes", []) if p["id"] == push_id), None)
     if not push:
         raise LighthouseError("That push is not on the list any more. Check for orders again.")
-    joined = _ask("join", key=link["key"], commander=commander, push=push_id, **{"in": on}).get("joined") is True
+    answer = _ask("join", key=link["key"], commander=commander, push=push_id, **{"in": on})
+    joined = answer.get("joined") is True
     push["pilots"] = max(0, push["pilots"] + joined - push["joined"])
     push["joined"] = joined
+    if "merits" in push and (m := _merits(answer.get("merits"))):     # your count starts here
+        push["merits"] = m
+    _save(link)
+
+
+def find_push(push_id: str) -> dict:
+    push = next((p for p in _link().get("pushes", []) if p["id"] == push_id), None)
+    if not push:
+        raise LighthouseError("That push is not on the list any more. Check for orders again.")
+    return push
+
+
+def _when(ts: str | None) -> float:
+    """Seconds since 1970, or 0 for no time at all."""
+    try:
+        return datetime.fromisoformat((ts or "")[:19]).replace(tzinfo=timezone.utc).timestamp()
+    except ValueError:
+        return 0.0
+
+
+def merits(push: dict, tracker) -> dict:
+    """What goes to a push for a power: your merits in that one system since you joined it, and
+    who held it when you last saw it. Not your rank, your total, or merits from anywhere else."""
+    m = push.get("merits")
+    if not m:
+        raise LighthouseError("That push is not about merits.")
+    if not push["joined"] or not m["joined_at"]:
+        raise LighthouseError("Say you are in first.")
+    held = powerplay.seen_in(tracker, push["system"])
+    if held and time.time() - _when(held["seen_at"]) <= MERITS_SEEN_DAYS * 86400:
+        amount = lambda k: held[k] if type(held[k]) is int and 0 <= held[k] < 10 ** 9 else None
+        race = next((p for name, p in held["race"] if name.casefold() == m["power"].casefold()), None)
+        seen = {"seen_at": held["seen_at"], "power": held["power"], "state": held["state"], "progress": race if race is None or race <= 100 else None,
+                "reinforced": amount("reinforced"), "undermined": amount("undermined")}
+    else:
+        seen = None
+    return {"format": MERITS_FORMAT, "version": VERSION, "exported_at": _now(), "system": push["system"], "since": m["joined_at"],
+            "merits": powerplay.merits_in(tracker, push["system"], m["joined_at"]), "power": getattr(tracker, "power", None), "seen": seen}
+
+
+def push_merits(push: dict, tracker) -> dict:
+    """A push as the page shows it: one for a power also says what you have to send."""
+    if "merits" not in push or not push["joined"] or not push["merits"]["joined_at"]:
+        return push
+    doc, m = merits(push, tracker), push["merits"]
+    look = doc["seen"] and _when(doc["seen"]["seen_at"]) > _when(m["seen_at"])
+    return {**push, "ready": {"merits": doc["merits"], "power": doc["power"], "more": doc["merits"] != (m["mine"] or 0), "look": bool(look)}}
+
+
+@_alone
+def send_merits(push: dict, commander: str, data: dict) -> None:
+    link = _link()
+    answer = _ask("merits", key=link["key"], commander=commander, push=push["id"], data=data)
+    for p in link.get("pushes", []):
+        if p["id"] == push["id"] and "merits" in p:
+            p["merits"] = _merits(answer.get("merits")) or {**p["merits"], "mine": data["merits"]}
     _save(link)
 
 

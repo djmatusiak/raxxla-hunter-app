@@ -97,6 +97,15 @@ const calls = (over = {}, more = {}) => draw(page({ pushes: [{ ...call, ...over 
 check("a push can be joined, and left", calls().includes('data-lh-join="p1" class="lh-main"') && calls().includes("I'm In") && calls({ joined: true }).includes("I'm Out") && calls({ joined: true }).includes("You are in"));
 check("a push links to its thread", calls().includes('href="https://raxxla.app/squads/pushes/p1"') && calls().includes("2 messages"));
 check("joining says so on that push", calls({}, { busy: true, doing: "push:p1" }).includes("Sending…") && calls({}, { msg: "You are in.", at: "push:p1" }).includes("✓ You are in."));
+const goal = { power: bad, target: 1000, total: 250, mine: null, seen_at: null, joined_at: "then" };
+const ready = { merits: 60, power: bad, more: true, look: true };
+const power = (over = {}, more = {}) => calls({ joined: true, merits: goal, ready, ...over }, more);
+check("a push for a power shows how far it is", power().includes("<strong>250</strong> of 1,000") && power().includes("width:25.0%") && !power({ merits: { ...goal, target: null } }).includes("pp-meter") && power({ merits: { ...goal, total: 5000 } }).includes("width:100.0%"));
+check("merits are offered once you are in", power().includes('data-lh-open="push:p1"') && power().includes("Send 60 merits") && !calls({ merits: goal }).includes("data-lh-open=\"push:") && calls({ merits: goal }).includes("I&#39;m In and Hunter counts") && !calls().includes("lh-merits"));
+check("nothing new, no button", !power({ merits: { ...goal, mine: 60 }, ready: { ...ready, more: false, look: false } }).includes("data-lh-open=\"push:") && power({ ready: { ...ready, more: false } }).includes("Send who holds it"));
+const goes = { system: bad, since: bad, merits: 60, power: bad, seen: { power: bad, state: bad, seen_at: bad } };
+const review = power({}, { open: "push:p1", doc: goes });
+check("everything is shown before it goes", review.includes('data-lh="merits"') && review.includes("Held By") && !review.includes("listed apart") && power({}, { open: "push:p1", doc: { ...goes, power: "Else", seen: null } }).includes("listed apart") && !power({}, { open: "push:p2", doc: goes }).includes('data-lh="merits"'));
 check("without pushes there is no block", !html.includes("Pushes") && lhNews(was, { ...was, pushes: [{ id: "a" }, { id: "b" }] }) === "New: 2 pushes.");
 const talk = (chat) => draw(page({ chat }, []), st());
 check("the chat shows how many are unread, and a link", talk({ all: 2, staff: 1, talks: 1 }).includes("4 unread") && talk({ all: 100 }).includes("99+ unread") && talk({ all: 0 }).includes("all read")
@@ -115,10 +124,11 @@ check("a system a client is paying for never goes by itself", kept.length === 1 
 check("a claim takes the cash-ins from the war, and only new ones start it", JSON.stringify(does(plan({ jobs: [job] }))) === '[["bonds",{"job":"j1","cash_ins":["a"]}]]'
   && JSON.stringify(does(plan({ jobs: [{ ...job, ...split }] }))) === '[["bonds",{"job":"j1","cash_ins":["a"]}]]'
   && plan({ jobs: [{ ...job, ...done }] }).length === 0);
+check("merits go with Illuminate, only when there is news", JSON.stringify(does(plan({ pushes: [{ ...call, merits: goal, ready }, { ...call, id: "p2", merits: goal, ready: { ...ready, more: false, look: false } }, call] }))) === '[["merits",{"push":"p1"}]]');
 check("a new score goes without touching the claim", JSON.stringify(does(plan({ jobs: [{ ...job, ...done, war_sent: "before" }] }))) === '[["bonds",{"job":"j1","cash_ins":[]}]]');
 const ended = lhLitEnd, ok = { state: "ok" }, no = { state: "bad" };
 check("the end says how it went", ended([ok]).includes("Already shining") && ended([ok, ok, { state: "skip" }]).includes("1 report sent.") && ended([ok, ok, no]).includes("Partly lit") && ended([no]).includes("No signal"));
 check("bonds already sent are not urgent", !work({ ...done }).includes('data-lh-open="job:j1" class="lh-main"') && work().includes('data-lh-open="job:j1" class="lh-main"'));
-check("everything is escaped", [calls(), lhLitRows([{ name: bad, state: "wait" }]), side({ problem: bad }), sending, draw(page({ faction: null, squadron_faction: bad }), st()), work({ closed_at: bad }), claim, prof(), prof({ busy: true }), state(bad, [bad]), draw(page({ connected: false }), st({ msg: bad })), html, draw(page(), st({ open: "o1", doc, msg: bad, at: "o1" }))].every((h) => !h.includes("<img")));
+check("everything is escaped", [calls(), power(), review, lhLitRows([{ name: bad, state: "wait" }]), side({ problem: bad }), sending, draw(page({ faction: null, squadron_faction: bad }), st()), work({ closed_at: bad }), claim, prof(), prof({ busy: true }), state(bad, [bad]), draw(page({ connected: false }), st({ msg: bad })), html, draw(page(), st({ open: "o1", doc, msg: bad, at: "o1" }))].every((h) => !h.includes("<img")));
 console.log(`lighthouse page: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
