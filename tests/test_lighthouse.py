@@ -726,7 +726,7 @@ class TestLighthouse(unittest.TestCase):
             self.linked(client, ORDER)
             with no_network() as sent:
                 for headers in ({}, {**OK, "Origin": "https://evil.example"}, {**OK, "Sec-Fetch-Site": "cross-site"}):
-                    for action in ("connect", "check", "send", "faction", "auto", "sightings", "spot", "disconnect"):
+                    for action in ("connect", "squad", "ask", "asked", "welcome", "take_back", "check", "send", "faction", "auto", "sightings", "spot", "disconnect"):
                         self.assertEqual(self.post(client, action, {"order": "o-1"}, headers)[0], 403)
                 self.assertEqual(self.post(client, "send", {"order": "other"})[0], 400)
                 self.assertNotEqual(client.get("/api/lighthouse/check").status_code, 200)
@@ -791,6 +791,118 @@ class TestLighthouse(unittest.TestCase):
             self.linked(client, *odd)
             [o] = client.get("/api/lighthouse").get_json()["orders"]
             self.assertEqual((o["id"], o["needs"], o["note"], o["sent_at"]), ("o-2", [], "", None))
+
+    def joining(self, **login):
+        return {**model(), "login": {"commander": "Testcmdr", "squadron": "Demo Wing", **login}}
+
+    def ask(self, client):
+        with Site({"key": KEY, "name": "Demo Squad"}) as site:
+            self.assertEqual(self.post(client, "ask", {"code": "DEMO"}), (200, {"ok": True}))
+        return site
+
+    def test_joining_a_squad(self):
+        state = lambda: client.get("/api/lighthouse").get_json()
+        with isolated_app(self.joining()) as (client, _):
+            with Site({"name": "Demo Squad", "handle": "DEMO", "game_squadron": "Demo Wing"}) as site:
+                code, said = self.post(client, "squad", {"code": " https://raxxla.app/join/demo/ "})
+            self.assertEqual((code, said), (200, {"name": "Demo Squad", "handle": "DEMO", "commander": "Testcmdr", "squadron": "Demo Wing"}))
+            self.assertEqual(site.asked, [{"v": 1, "app": lighthouse.HUNTER, "action": "squad", "squad": "demo"}], "looking says nothing about you")
+            self.assertIsNone(state()["ask"])
+            site = self.ask(client)
+            self.assertEqual({k: v for k, v in site.asked[0].items() if k != "label"},
+                             {"v": 1, "app": lighthouse.HUNTER, "action": "ask", "squad": "DEMO", "commander": "Testcmdr", "squadron": "Demo Wing"})
+            d = state()
+            self.assertFalse(d["connected"])
+            self.assertEqual((d["ask"]["squad"], d["ask"]["status"]), ("Demo Squad", "asked"))
+            self.assertNotIn(KEY, json.dumps(d))
+            with Site({"status": "asked"}, {"status": "in"}, {"token": "b" * 64}) as site:
+                self.post(client, "asked")
+                self.assertEqual(state()["ask"]["status"], "asked")
+                self.post(client, "asked")
+                self.assertEqual(state()["ask"]["status"], "in")
+                self.assertEqual(self.post(client, "welcome"), (200, {"url": "https://raxxla.app/welcome#" + "b" * 64}))
+            self.assertEqual({a["key"] for a in site.asked}, {KEY})
+            with Site({"status": "connected"}, {"orders": [ORDER]}) as site:
+                self.post(client, "asked")
+            self.assertEqual([(a["action"], a["key"]) for a in site.asked], [("asked", KEY), ("orders", KEY)])
+            self.assertEqual(site.asked[1]["squadron"], "Demo Wing")
+            self.assertEqual((state()["connected"], state()["ask"], len(state()["orders"])), (True, None, 1))
+            with no_network():
+                self.assertEqual(self.post(client, "ask", {"code": "DEMO"})[0], 400)
+                self.assertTrue(state()["connected"], "asking never costs you the link you have")
+
+    def test_hunter_looks_for_the_answer_itself(self):
+        look = lighthouse.Asking()
+        with isolated_app(self.joining()) as (client, _):
+            with no_network() as sent:
+                look.turn(now=0)
+            self.assertEqual(sent, [])
+            self.ask(client)
+            t = time.time()
+            with Site({"status": "asked"}, urllib.error.URLError("x"), {"status": "in"}) as site:
+                for at, asked in ((0, 1), (299, 1), (300, 2), (900, 2), (1200, 3)):
+                    look.turn(now=t + at)
+                    self.assertEqual(len(site.asked) , asked, at)
+            with Site({"token": "b" * 64}):
+                self.post(client, "welcome")
+            look.again()
+            with Site({"status": "in"}, {"status": "connected"}, {"orders": []}) as site:
+                look.turn("Demo Wing", now=t + 1)
+                look.turn("Demo Wing", now=t + 5)
+                self.assertEqual(len(site.asked), 1)
+                look.turn("Demo Wing", now=t + 12)
+                self.assertTrue(client.get("/api/lighthouse").get_json()["connected"])
+                look.turn("Demo Wing", now=t + 9999)
+
+    def test_turned_down_and_taken_back(self):
+        status = lambda: (client.get("/api/lighthouse").get_json()["ask"] or {}).get("status")
+        with isolated_app(self.joining()) as (client, _):
+            self.ask(client)
+            with Site({"status": "declined"}):
+                self.post(client, "asked")
+            self.assertEqual(status(), "declined")
+            with no_network() as sent:
+                lighthouse.Asking().turn()
+                self.post(client, "take_back")
+            self.assertEqual((sent, status()), ([], None))
+            self.ask(client)
+            with Site(urllib.error.URLError("x"), {}) as site:
+                self.assertEqual(self.post(client, "take_back")[0], 400)
+                self.assertEqual(status(), "asked", "not forgotten here while the squad still has it")
+                self.assertEqual(self.post(client, "take_back")[0], 200)
+            self.assertEqual(site.asked[1], {"v": 1, "app": lighthouse.HUNTER, "action": "take_back", "key": KEY})
+            self.assertFalse(lighthouse.STORE.exists())
+            for odd in ({"status": "maybe"}, {}, [1]):
+                self.ask(client)
+                with Site(odd):
+                    self.assertEqual(self.post(client, "asked")[0], 400)
+                self.assertEqual(status(), "asked")
+            with Site({"token": "x y<script>"}):
+                self.assertEqual(self.post(client, "welcome")[0], 400)
+
+    def test_only_the_journals_say_who_is_joining(self):
+        import app as app_mod
+        for login, configured in (({"commander": None}, "TESTCMDR"), ({"commander": "Someone Else"}, "TESTCMDR")):
+            with isolated_app(self.joining(**login)) as (client, _), \
+                    mock.patch.object(app_mod, "CFG", dataclasses.replace(app_mod.CFG, commander=configured)), no_network() as sent:
+                for action in ("squad", "ask"):
+                    self.assertEqual(self.post(client, action, {"code": "DEMO"})[0], 400)
+                self.assertEqual(sent, [])
+
+    def test_the_squadron_after_each_login(self):
+        import tempfile
+        import parser
+        def login(*more):
+            events = [{"event": "Commander", "Name": "Testcmdr", "FID": "F1"}, {"event": "LoadGame", "Commander": "Testcmdr", "FID": "F1"}, *more]
+            return [{"timestamp": "2026-12-30T00:00:00Z", **e} for e in events]
+        name = lambda event: {"event": event, "SquadronID": 1, "SquadronName": "Demo Wing", "CurrentRank": 1}
+        for events, squadron in ((login(name("SquadronStartup")), "Demo Wing"), (login(name("SquadronStartup")) + login(), None), (login(), None),
+                                 (login(name("JoinedSquadron")), "Demo Wing"), (login(name("SquadronStartup"), name("LeftSquadron")), None)):
+            with tempfile.TemporaryDirectory() as tmp:
+                f = Path(tmp) / "Journal.2026-12-30T000000.01.log"
+                f.write_text("".join(json.dumps(e) + "\n" for e in events), encoding="utf-8")
+                with mock.patch.object(parser, "JOURNAL_DIR", Path(tmp)):
+                    self.assertEqual(parser.parse_all()["login"], {"commander": "Testcmdr", "squadron": squadron})
 
     def test_disconnect_forgets_the_key_even_offline(self):
         with isolated_app(model()) as (client, tmp):

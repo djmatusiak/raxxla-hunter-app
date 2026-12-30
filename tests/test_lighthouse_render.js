@@ -22,6 +22,16 @@ const doc = { system: { stations: [{}], colony: { score: 41.5 } }, bodies: [{ na
 check("asks for a code when not connected", draw(page({ connected: false }), st()).includes('id="lh-code"'));
 check("says why when it can't connect", !draw(page({ connected: false, blocked: "Because." }), st()).includes("lh-code"));
 
+const joins = (ask, more) => draw(page({ connected: false, commander: bad, ask }), st(more));
+const asked = (status) => ({ squad: bad, commander: bad, squadron: bad, status, asked_at: "then" });
+check("a squad's code finds the squad before anything goes", joins(null).includes('id="lh-squad"') && joins(null).includes('data-lh="squad"') && !joins(null).includes('data-lh="ask"'));
+const seen = joins(null, { found: { name: bad, handle: "DEMO", commander: "Testcmdr", squadron: "" } });
+check("asking shows what goes", seen.includes('data-lh="ask"') && seen.includes("CMDR Testcmdr") && seen.includes("none</span>") && !seen.includes("lh-squad"));
+check("waiting shows only that", joins(asked("asked")).includes('data-lh="asked"') && joins(asked("asked")).includes('data-lh="take_back"') && !joins(asked("asked")).includes("lh-code") && !joins(asked("asked")).includes("Finish Joining"));
+check("in: one step left", joins(asked("in")).includes("Finish Joining") && joins(asked("in")).includes("You're In") && joins(asked("in"), { finish: "https://raxxla.app/welcome#x" }).includes('href="https://raxxla.app/welcome#x"'));
+check("turned down: says so, and you can ask another", joins(asked("declined")).includes("turned you down") && joins(asked("declined")).includes('id="lh-squad"') && joins(asked("declined")).includes('id="lh-code"') && joins(asked("gone")).includes("no longer has"));
+check("joining is escaped", [seen, ...["asked", "in", "declined", "gone"].map((s) => joins(asked(s), { msg: bad, at: "join", finish: bad }))].every((h) => !h.includes("<img")));
+
 // Buttons say what they are doing, and the answer shows beside the button.
 const busy = draw(page(), st({ busy: true, doing: "check" }));
 check("checking looks like checking", busy.includes("Checking…") && busy.includes('aria-busy="true"') && !draw(page(), st()).includes("Checking…"));

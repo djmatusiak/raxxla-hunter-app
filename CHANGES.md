@@ -2,6 +2,12 @@
 
 Shown in Hunter when it offers an update, so write each line for the people who use it.
 
+## 0.15.0
+
+- Join a squad without signing up first. Got a join link in game? Open the **Lighthouse** page, enter the squad's code under **Join a Squadron** and press **Ask to Join**. Hunter reads your commander name and squadron from the game's own journal files, so there is no code to send in game.
+- Hunter tells you when the squad has accepted you. Then **Finish Joining** opens raxxla.app to make your login, and Hunter connects by itself.
+- Squad leaders: your Hunter tells Lighthouse what your squadron is called in game, so the list of people asking to join shows who flies in it already.
+
 ## 0.14.1
 
 - A place you log by hand on the Contacts page now shows in the list, and stays there when that commander comes online again. The list also says how old each place is.

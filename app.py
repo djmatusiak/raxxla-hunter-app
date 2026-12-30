@@ -820,15 +820,18 @@ def api_system_globe(name):
 
 _lighthouse_auto = lighthouse.Auto()
 _lighthouse_spotter = lighthouse.Spotter()
+_lighthouse_asking = lighthouse.Asking()
 
 
 def _lighthouse_auto_loop():
-    """Does nothing unless you switched on sending for your squad's faction or its contacts. It waits for a
-    parse someone else asked for, and never starts one."""
+    """Does nothing unless you switched on sending for your squad's faction or its contacts, or asked to join a
+    squad and wait for its answer. It waits for a parse someone else asked for, and never starts one."""
     while True:
         time.sleep(10)
         try:
             d = _cache["data"] or _stale
+            if d and lighthouse.asking() and not _lighthouse_blocked(d):
+                _lighthouse_asking.turn((d.get("login") or {}).get("squadron"))
             link = lighthouse.load() if d else {}
             if not (link.get("auto") or link.get("spot")) or _lighthouse_blocked(d):
                 continue
@@ -896,7 +899,9 @@ def lighthouse_state():
                  else bool(seen and o["sent_at"] and seen[:19] > o["sent_at"][:19]))
         orders.append({**o, "extras": link.get("extras", {}).get(o["id"], {}), "have": have, "last_seen": seen, "newer": bool(o["sent_at"]) and newer})
     now = derived("lighthouse_profile", lambda: lighthouse.profile(d, location=True, carrier_location=True))
-    return jsonify({"connected": bool(link), "commander": CFG.commander or d.get("commander"),
+    ask = lighthouse.asking() if not link else {}
+    return jsonify({"connected": bool(link), "commander": CFG.commander or d.get("commander"), "squadron": (d.get("login") or {}).get("squadron"),
+                    "ask": {k: ask.get(k) for k in ("squad", "commander", "squadron", "status", "asked_at")} if ask else None,
                     "blocked": _lighthouse_blocked(d), "checked_at": link.get("checked_at"), "orders": orders,
                     "profile_at": link.get("profile_at"),
                     "profile": {"now": now, "changed": lighthouse.profile_changes(link.get("profile"), now),
@@ -981,14 +986,15 @@ def lighthouse_profile():
 
 @app.route("/api/lighthouse/<action>", methods=["POST"])
 def lighthouse_action(action):
-    """connect {code}, disconnect, check, send {order, notes, deposits}, bonds {job, cash_ins},
+    """connect {code}, squad {code} (which squad that is), ask {code} (to join it), asked (has it answered), welcome (where to
+    make your login), take_back, disconnect, check, send {order, notes, deposits}, bonds {job, cash_ins},
     faction, join {push, in}, merits {push}, work {push}, auto {on}, sightings, spot {on}, picture (takes yours from your profile there), or profile {location, carrier_location}. Each is one press of a button on the Lighthouse page and at most one request to the site."""
     if denial := _control_denial():
         return jsonify({"error": denial}), 403
     d = data()
     body = request.get_json(silent=True)
     body = body if isinstance(body, dict) else {}
-    commander = CFG.commander or d.get("commander")
+    commander, squadron_now = CFG.commander or d.get("commander"), (d.get("login") or {}).get("squadron")
     try:
         if action == "disconnect":                 # always possible, whatever else is wrong
             return jsonify({"told": lighthouse.disconnect()})
@@ -996,8 +1002,23 @@ def lighthouse_action(action):
             raise lighthouse.LighthouseError(blocked)
         if action == "connect":
             lighthouse.connect(str(body.get("code") or ""), commander)
+        elif action == "squad":
+            name, squadron = lighthouse.who(d.get("login"), CFG.commander)
+            return jsonify({**lighthouse.find_squad(str(body.get("code") or "")), "commander": name, "squadron": squadron})
+        elif action == "ask":
+            lighthouse.ask_to_join(str(body.get("code") or ""), *lighthouse.who(d.get("login"), CFG.commander))
+            _lighthouse_asking.again()
+        elif action == "asked":
+            if lighthouse.look_asked() == "connected":
+                lighthouse.check(commander, squadron_now)
+        elif action == "welcome":
+            url = lighthouse.welcome()
+            _lighthouse_asking.again()
+            return jsonify({"url": url})
+        elif action == "take_back":
+            lighthouse.take_back()
         elif action == "check":
-            lighthouse.check(commander)
+            lighthouse.check(commander, squadron_now)
         elif action == "send":
             order = lighthouse.find(str(body.get("order") or ""))
             extras = {k: body.get(k) is True for k in ("notes", "deposits")}

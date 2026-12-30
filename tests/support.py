@@ -116,6 +116,7 @@ def fixture_model(systems: dict | None = None) -> dict:
         "systems": systems, "jumps": [], "survey_gaps": [], "codex_entries": [],
         "sessions": [], "sales": [], "statistics": {}, "ranks": {},
         "rank_progress": {}, "commander": "TESTCMDR", "credits": 0,
+        "login": {"commander": "Testcmdr", "squadron": None},
         "current_system": next(iter(systems), None), "carrier": None,
         "missed_biology": [], "event_counts": {}, "journal_files": [],
         "cache_systems_added": 0,

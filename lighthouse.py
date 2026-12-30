@@ -70,6 +70,9 @@ MERITS_SEEN_DAYS = 14   # who held a system longer ago than this says little abo
 FACTION_DAYS = 60       # an older visit says nothing about today
 MAX_SYSTEMS = 100       # in one message. The same limit is in Lighthouse's 0013_squad_faction.sql.
 AUTO_REST = 15 * 60     # seconds to leave it after a try that failed
+ASKED_EVERY = 5 * 60    # seconds between looks at whether a squad has accepted you
+FINISH_EVERY = 10       # and while you are making your login on the website
+FINISH_FOR = 15 * 60
 WARS = ("war", "civilwar", "election")
 MAX_STATIONS = 100      # of one system
 MAX_CASH_INS = 200      # in one claim. The same limit is in Lighthouse's 0011_hunter_bonds.sql.
@@ -114,13 +117,18 @@ def _alone(work):
     return run
 
 
-def load() -> dict:
-    """{"key", "commander", "orders", "checked_at"}, or {} when not connected."""
+def _stored() -> dict:
     try:
         data = json.loads(STORE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
-    if not isinstance(data, dict) or not data.get("key"):
+    return data if isinstance(data, dict) else {}
+
+
+def load() -> dict:
+    """{"key", "commander", "orders", "checked_at"}, or {} when not connected."""
+    data = _stored()
+    if not data.get("key"):
         return {}
     for j in data.get("jobs", []):      # saved by a version that only knew one rate
         j.setdefault("station", "")
@@ -183,6 +191,111 @@ def connect(code: str, commander: str) -> None:
     if not isinstance(answer.get("key"), str) or not answer["key"]:
         raise LighthouseError("Lighthouse gave an answer this version does not understand.")
     _save({"key": answer["key"], "commander": commander, "orders": [], "checked_at": None})
+
+
+# --- asking to join a squad ---------------------------------------------------
+# Without an account: the squad gets your commander name and squadron from the journals and
+# decides. The key it hands out becomes this Hunter's own once you have a login there.
+
+def asking() -> dict:
+    """{"key", "squad", "commander", "squadron", "status", "asked_at"} of your request to join a squad, or {}."""
+    ask = _stored().get("ask")
+    return ask if isinstance(ask, dict) and ask.get("key") else {}
+
+
+def _handle(code: str) -> str:
+    """The squad's code, also out of a whole raxxla.app/join/... link."""
+    return code.strip().rstrip("/").rsplit("/", 1)[-1][:40]
+
+
+def who(login: dict | None, configured: str | None) -> tuple[str, str]:
+    """Your commander and squadron as the journals have them."""
+    name, squadron = ((login or {}).get(k) or "" for k in ("commander", "squadron"))
+    if not name:
+        raise LighthouseError("Hunter has not read your commander name yet. Start the game once, then try again.")
+    if configured and configured.casefold() != name.casefold():
+        raise LighthouseError(f"You last played as CMDR {name}, but Hunter is set to CMDR {configured}. Log in to the game as the one who is joining, or change the setting.")
+    return name, squadron
+
+
+def find_squad(code: str) -> dict:
+    answer = _ask("squad", squad=_handle(code))
+    if not all(isinstance(answer.get(k), str) and answer[k] for k in ("name", "handle")):
+        raise LighthouseError("Lighthouse gave an answer this version does not understand.")
+    return {"name": answer["name"], "handle": answer["handle"]}
+
+
+@_alone
+def ask_to_join(code: str, commander: str, squadron: str) -> None:
+    if load():
+        raise LighthouseError("This Hunter is connected already. Join from the website.")
+    answer = _ask("ask", squad=_handle(code), commander=commander, squadron=squadron, label=platform.node()[:60])
+    if not all(isinstance(answer.get(k), str) and answer[k] for k in ("key", "name")):
+        raise LighthouseError("Lighthouse gave an answer this version does not understand.")
+    _save({"ask": {"key": answer["key"], "squad": answer["name"], "commander": commander, "squadron": squadron,
+                   "status": "asked", "asked_at": _now()}})
+
+
+@_alone
+def look_asked() -> str:
+    """What the squad has said. Once you have your login there, this connects Hunter."""
+    ask = asking()
+    if not ask:
+        return ""
+    status = _ask("asked", key=ask["key"]).get("status")
+    if status == "connected":
+        _save({"key": ask["key"], "commander": ask["commander"], "orders": [], "checked_at": None})
+    elif status in ("asked", "in", "declined", "gone"):
+        if status != ask["status"]:
+            _save({"ask": {**ask, "status": status}})
+    else:
+        raise LighthouseError("Lighthouse gave an answer this version does not understand.")
+    return status
+
+
+@_alone
+def welcome() -> str:
+    """The address where you make your login. It works for 24 hours, and only for you."""
+    ask = asking()
+    if not ask:
+        raise LighthouseError("Ask to join a squad first.")
+    token = _ask("welcome", key=ask["key"]).get("token")
+    if not isinstance(token, str) or not re.fullmatch(r"[0-9A-Za-z-]{20,100}", token):
+        raise LighthouseError("Lighthouse gave an answer this version does not understand.")
+    _save({"ask": {**ask, "finishing_at": _now()}})
+    return f"{SITE}/welcome#{token}"
+
+
+@_alone
+def take_back() -> None:
+    """Forget the request, here and there."""
+    ask = asking()
+    if ask and ask["status"] in ("asked", "in"):
+        _ask("take_back", key=ask["key"])
+    if ask:
+        STORE.unlink(missing_ok=True)
+
+
+class Asking:
+    """While a request is open, looks now and then whether the squad has answered."""
+
+    def __init__(self):
+        self.next = 0.0
+
+    def turn(self, squadron: str | None = None, now: float | None = None) -> None:
+        ask, now = asking(), time.time() if now is None else now
+        if not ask or ask["status"] not in ("asked", "in") or now < self.next:
+            return
+        finishing = now - _when(ask.get("finishing_at")) < FINISH_FOR
+        self.next = now + (FINISH_EVERY if finishing else ASKED_EVERY)
+        try:
+            if look_asked() == "connected":
+                check(ask["commander"], squadron)
+        except LighthouseError:
+            self.next = now + (60 if finishing else AUTO_REST)
+
+    def again(self) -> None:
+        self.next = 0.0
 
 
 @_alone
@@ -330,9 +443,10 @@ def _keep_contacts(link: dict, raw) -> None:
 
 
 @_alone
-def check(commander: str) -> None:
+def check(commander: str, squadron: str | None = None) -> None:
     link = _link()
-    answer = _ask("orders", key=link["key"], commander=commander)
+    # Your squadron's name, so that the leader's own Hunter can tell Lighthouse what the squad is called in game.
+    answer = _ask("orders", key=link["key"], commander=commander, **({"squadron": squadron} if squadron else {}))
     listed = lambda k: answer[k] if isinstance(answer.get(k), list) else []
     link["orders"] = [o for o in map(_order, listed("orders")) if o]
     link["jobs"] = [j for j in map(_job, listed("jobs")) if j]

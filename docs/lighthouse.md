@@ -6,8 +6,12 @@ and your combat bond claims for jobs you are flying on. Code: [lighthouse.py](..
 
 ## What it does and doesn't do
 
-- Nothing happens by itself, except news of your squad's faction and sightings of its contacts, each if you switch that on (below). One button press is at most one
+- Nothing happens by itself, except news of your squad's faction and sightings of its contacts, each if you switch that on (below), and looking for the answer after you ask to join a squad. One button press is at most one
   request, except Connect, which also checks for orders, and **Illuminate**, which checks and then sends each thing that is new.
+- **Joining a squad** needs no account. You enter the squad's code (from a raxxla.app/join link), see which squad it is and what goes, and press **Ask to Join**:
+  your commander name and squadron as the game's journals have them, and this computer's name. Its leader or a co-leader accepts you or not. While Hunter is open
+  it asks every 5 minutes what they said. Once you're in, **Finish Joining** opens a page to make your login. It works for 24 hours and only the newest one
+  counts. For 15 minutes after that press Hunter looks every 10 seconds, and connects as soon as you have your login. **Take Back** withdraws the request.
 - Checking says nothing about where you have been. The comparison is made on this computer.
 - You see everything that would go before it goes, unless you press **Illuminate**: that sends without asking, and lists each thing as it goes.
 - Never sent: other systems, contacts who are not on your squad's list, chat, credits, raw journals, or your notes on a system (`notes.py`).
@@ -43,7 +47,12 @@ offers the update, and everything outside Lighthouse goes on working. The oldest
 | action | sends | gets |
 |---|---|---|
 | `connect` | `code`, `commander`, `label` (this computer's name) | `{key, commander}` |
-| `orders` | `key`, `commander` | `{orders: [{id, for, who, system, needs[], note, sent_at, in_contract}], jobs: [{id, ref, title, system, side, target, posted_at, war_from, closed_at, rate, rates {any} or {ship, foot}, station, used[], progress {mine, approved, all, goal}}], faction: {squad, name, power, seen: {system: when}}, pushes: [{id, system, title, note, ends_on, started_by, pilots, joined, posts, merits, work}], chat: {all, staff, talks}, board: {jobs: [{id, ref, title, system, side, target, station, ends_on, joined, work: [{kind, item, rate}]}], hidden}}` |
+| `squad` | `squad` (its join code) | `{name, handle, game_squadron}` |
+| `ask` | `squad`, `commander`, `squadron`, `label` | `{key, name}` |
+| `asked` | `key` | `{status}`: `asked`, `in`, `declined`, `connected` or `gone` |
+| `welcome` | `key` | `{token}`, for `raxxla.app/welcome#<token>` |
+| `take_back` | `key` | `{}` |
+| `orders` | `key`, `commander`, `squadron` if you are in one | `{orders: [{id, for, who, system, needs[], note, sent_at, in_contract}], jobs: [{id, ref, title, system, side, target, posted_at, war_from, closed_at, rate, rates {any} or {ship, foot}, station, used[], progress {mine, approved, all, goal}}], faction: {squad, name, power, seen: {system: when}}, pushes: [{id, system, title, note, ends_on, started_by, pilots, joined, posts, merits, work}], chat: {all, staff, talks}, board: {jobs: [{id, ref, title, system, side, target, station, ends_on, joined, work: [{kind, item, rate}]}], hidden}}` |
 | `send` | `key`, `commander`, `order`, `data` | `{sent_at}` |
 | `bonds` | `key`, `commander`, `job`, `data` | `{sent_at}` |
 | `faction` | `key`, `commander`, `data` | `{sent_at}` |
@@ -53,6 +62,9 @@ offers the update, and everything outside Lighthouse goes on working. The oldest
 | `work` | `key`, `commander`, `push`, `data` | `{sent_at, work}` |
 | `profile` | `key`, `commander`, `data` | `{sent_at}` |
 | `disconnect` | `key` | `{}` |
+
+The key from `ask` can do nothing but the three after it. When its owner has a login, `asked` says `connected`, and from then on it is an ordinary key.
+The leader's `squadron` in `orders` becomes the squad's in-game name if it has none yet.
 
 `for` is `squad`. Orders with any other value are left out, so Lighthouse can add kinds without breaking this version.
 `needs` holds any of `scan`, `map`, `life`, `rings`.

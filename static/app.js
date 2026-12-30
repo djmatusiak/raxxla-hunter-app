@@ -15683,7 +15683,7 @@ const LH_CHANGED = { ship: "ship", carrier: "carrier", ranks: "ranks", career: "
 // Everything you can tick starts off, every time.
 const LH_EXTRAS = { notes: false, deposits: false, location: false, carrier_location: false };
 // `doing` is the button at work, and `at` the block its answer belongs to.
-const lhState = { open: null, doc: null, picked: [], msg: "", bad: false, busy: false, doing: "", at: "link", ...LH_EXTRAS };
+const lhState = { open: null, doc: null, picked: [], msg: "", bad: false, busy: false, doing: "", at: "link", found: null, finish: "", ...LH_EXTRAS };
 
 const lhCount = (n, word) => `${n} ${word}${n === 1 ? "" : word === "push" ? "es" : "s"}`;
 const lhCr = (n) => `${Math.round(n).toLocaleString()} CR`;
@@ -15923,15 +15923,36 @@ function lhOldHtml(d, u) {
 function lighthouseHtml(d, st) {
   return lhOldHtml(d, st.update) + lhPageHtml(d, st);
 }
+// Not connected yet: join a squad without an account, or connect the account you have.
+const lhWho = (commander, squadron) => `${lhFact("Commander", `CMDR ${esc(commander)}`)}${lhFact("Squadron in Game", squadron ? esc(squadron) : `<span class="muted">none</span>`)}`;
+function lhJoinHtml(d, st) {
+  const a = d.ask, f = st.found, open = a && (a.status === "asked" || a.status === "in");
+  if (open) {
+    const yes = a.status === "in";
+    return `<div class="section-card${yes ? " sc-cyan" : ""}"><div class="lh-head"><h2>${yes ? `You're In: ${esc(a.squad)}` : `Asked to Join ${esc(a.squad)}`}</h2><span class="tag ${yes ? "good" : "warn"}">${yes ? "Accepted" : "Waiting"}</span></div>
+      <div class="lh-facts">${lhWho(a.commander, a.squadron)}${lhFact("Asked", lhAgo(a.asked_at))}</div>
+      <p>${yes ? "One last step: make your login on the website. Hunter connects by itself after that." : "The squad's leader or a co-leader has to accept you. Hunter looks every 5 minutes while it is open."}</p>
+      <div class="lh-row">${yes ? lhBtn(st, "welcome", "Finish Joining", "Opening…", { main: true }) : lhBtn(st, "asked", "Check Now", "Checking…", { main: true })}${lhBtn(st, "take_back", yes ? "Never Mind" : "Take Back", "Taking it back…")}${st.finish ? lhLink(st.finish, "Nothing opened? Use this link") : ""}</div>${lhSaid(st, "join")}</div>`;
+  }
+  const no = a && !st.found ? `<p class="lh-said bad" role="status">${a.status === "declined" ? `${esc(a.squad)} turned you down. Talk to its leader in game.` : `${esc(a.squad)} no longer has your request. Ask again if you still want to join.`}</p>` : "";
+  return `<div class="section-card"><h2>Join a Squadron</h2>
+    ${f ? `<div class="lh-facts">${lhFact("Squad", esc(f.name))}${lhWho(f.commander, f.squadron)}</div>
+      <div class="lh-row">${lhBtn(st, "ask", "Ask to Join", "Asking…", { main: true })}${lhBtn(st, "unfind", "Cancel", "Cancel")}</div>
+      <p class="muted lh-foot">The squad gets your commander name, your squadron in game and this computer's name. Nothing else.</p>`
+    : `${no}<p>Got a join link in game? Enter its code. No sign-up first.</p>
+      <div class="lh-row"><input id="lh-squad" type="text" autocomplete="off" spellcheck="false" placeholder="SQUADCODE" maxlength="80" aria-label="The squad's join code">
+        ${lhBtn(st, "squad", "Find Squad", "Looking…", { main: true })}</div>`}${lhSaid(st, "join")}</div>`;
+}
+
 function lhPageHtml(d, st) {
   if (d.blocked && !d.connected) return `<div class="section-card"><h2>Lighthouse</h2><p class="warn-text">${esc(d.blocked)}</p></div>`;
-  if (!d.connected) return `<div class="section-card">
-    <h2>Lighthouse</h2>
+  if (!d.connected) return lhJoinHtml(d, st) + (d.ask && (d.ask.status === "asked" || d.ask.status === "in") ? "" : `<div class="section-card">
+    <h2>Have a Lighthouse Account?</h2>
     <p>Your squad's faction, the systems it wants, your jobs and your profile, in one place.</p>
     <ol><li>On ${lhLink(`${d.site}/hunter`, "raxxla.app/hunter")}, press Make a Code.</li><li>Put it here:</li></ol>
     <div class="lh-row"><input id="lh-code" type="text" autocomplete="off" spellcheck="false" placeholder="HNT-XXXX-XXXX" maxlength="20" aria-label="One-time code">
-      ${lhBtn(st, "connect", "Connect", "Connecting…", { main: true })}<span class="muted">as CMDR ${esc(d.commander)}</span></div>
-    <p class="muted">Nothing goes until you press Send or Illuminate, unless you switch that on for your squad's faction or its contacts. Lighthouse never sees where else you have been.</p>${lhSaid(st, "link")}</div>`;
+      ${lhBtn(st, "connect", "Connect", "Connecting…")}<span class="muted">as CMDR ${esc(d.commander)}</span></div>
+    <p class="muted">Nothing goes until you press Send or Illuminate, unless you switch that on for your squad's faction or its contacts. Lighthouse never sees where else you have been.</p>${lhSaid(st, "link")}</div>`);
   const jobs = d.jobs || [], pushes = d.pushes || [], ready = d.orders.filter((o) => o.have && (!o.sent_at || o.newer)).length;
   const empty = (text) => `<p class="muted">${d.checked_at ? text : "Press Check for orders."}</p>`;
   return `<div class="section-card sc-cyan">
@@ -15996,9 +16017,14 @@ function drawLighthouse() {
 }
 // While you fly: keep it current, but never redraw under something you are filling in.
 async function refreshLighthouseLive() {
-  const typed = $("#lh-code") && $("#lh-code").value;
-  if (!lhState.busy && !lhState.open && !typed) await loadLighthouse();
+  const typed = ["#lh-code", "#lh-squad"].some((id) => $(id) && $(id).value);
+  if (!lhState.busy && !lhState.open && !lhState.found && !typed) await loadLighthouse();
 }
+// Hunter itself hears from the squad. This only shows it.
+setInterval(() => {
+  const a = lhState.d && !lhState.d.connected && lhState.d.ask;
+  if (a && (a.status === "asked" || a.status === "in") && !document.hidden && $("#lighthouse-panel").offsetParent) refreshLighthouseLive();
+}, 10000);
 setInterval(() => $$("#lighthouse-panel [data-ago]").forEach((el) => { el.textContent = ctAgo(el.dataset.ago); }), 30000);
 
 async function lhPost(action, body) {
@@ -16127,10 +16153,16 @@ $("#lighthouse-panel").addEventListener("click", (e) => {
     lhRun(`open:${what}`, lhGetReview);
   } else if (btn) {
     const close = () => Object.assign(lhState, { open: null, doc: null });
-    const code = $("#lh-code") && $("#lh-code").value;
+    const code = $("#lh-code") && $("#lh-code").value, squad = $("#lh-squad") && $("#lh-squad").value;
     const act = btn.dataset.lh;
     ({
       connect: () => lhRun(act, async () => { await lhPost("connect", { code }); await lhPost("check"); }, "Connected."),
+      squad: () => lhRun(act, async () => { lhState.found = { code: squad, ...await lhPost("squad", { code: squad }) }; }, "", "join"),
+      unfind: () => { lhState.found = null; lhState.msg = ""; drawLighthouse(); },
+      ask: () => lhRun(act, async () => { await lhPost("ask", { code: lhState.found.handle }); lhState.found = null; }, "Asked.", "join"),
+      asked: () => lhRun(act, async () => { await lhPost("asked"); }, (was, d) => (d.connected ? "" : d.ask && d.ask.status === "asked" ? "No answer yet." : ""), "join"),
+      welcome: () => lhRun(act, async () => { lhState.finish = (await lhPost("welcome")).url; window.open(lhState.finish, "_blank", "noopener"); }, "", "join"),
+      take_back: () => lhRun(act, async () => { await lhPost("take_back"); lhState.finish = ""; }, "Taken back.", "join"),
       illuminate: lhIlluminate,
       check: () => { close(); lhLookForUpdate(); lhRun(act, async () => { await lhPost("check"); }, lhNews); },
       send: () => lhRun(act, async () => { await lhPost("send", { order: lhState.open, notes: lhState.notes, deposits: lhState.deposits }); close(); }, "Sent to your squad."),

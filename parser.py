@@ -1437,6 +1437,7 @@ def parse_all():
     factions_seen = faction_watch.Watch()
     faction_deeds = faction_work.Tracker()
     pledge = powerplay.Tracker()
+    login = {"commander": None, "squadron": None}      # who is playing, by the journals alone
     cz_raw: list[dict] = []        # raw drop/leave/bond/Statistics events for
                                     # conflict_zones.parse_events() (each enriched with _system)
     shutdown_times: list[str] = []  # Shutdown event timestamps — wing_scoring uses these
@@ -1788,6 +1789,14 @@ def parse_all():
 
         elif event == "Commander":
             commander = ev.get("Name") or commander
+            # The game names your squadron after each login, and says nothing when you have none.
+            login = {"commander": ev.get("Name"), "squadron": None}
+
+        elif event in ("SquadronStartup", "JoinedSquadron", "SquadronCreated"):
+            login["squadron"] = ev.get("SquadronName")
+
+        elif event in ("LeftSquadron", "KickedFromSquadron", "DisbandedSquadron"):
+            login["squadron"] = None
 
         elif event == "LoadGame":
             commander = ev.get("Commander") or commander
@@ -2870,5 +2879,6 @@ def parse_all():
         "faction_watch": factions_seen,
         "faction_work": faction_deeds,
         "powerplay": pledge,
+        "login": login,
         "shutdown_times": shutdown_times,
     }
