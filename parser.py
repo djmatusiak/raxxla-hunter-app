@@ -13,6 +13,7 @@ import procgen
 import resolved
 import bond_ledger
 import faction_watch
+import faction_work
 import body_value
 import bio_values
 import claims
@@ -1434,6 +1435,7 @@ def parse_all():
                                       # "Operations" site (each enriched with _system below)
     bonds = bond_ledger.Ledger()
     factions_seen = faction_watch.Watch()
+    faction_deeds = faction_work.Tracker()
     pledge = powerplay.Tracker()
     cz_raw: list[dict] = []        # raw drop/leave/bond/Statistics events for
                                     # conflict_zones.parse_events() (each enriched with _system)
@@ -1776,6 +1778,7 @@ def parse_all():
             cz_raw.append({**ev, "_system": last_jumped_system})
         bonds.feed(ev, last_jumped_system, docked_station)
         factions_seen.feed(ev)
+        faction_deeds.feed(ev, last_jumped_system)
         pledge.feed(ev, last_jumped_system)
         if event == "Shutdown":
             shutdown_times.append(ts)
@@ -2865,6 +2868,7 @@ def parse_all():
         "conflict_zones": conflict_zones.parse_events(cz_raw),
         "bond_ledger": bonds,
         "faction_watch": factions_seen,
+        "faction_work": faction_deeds,
         "powerplay": pledge,
         "shutdown_times": shutdown_times,
     }

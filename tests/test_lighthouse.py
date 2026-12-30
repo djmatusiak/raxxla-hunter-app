@@ -523,6 +523,54 @@ class TestLighthouse(unittest.TestCase):
         self.assertEqual((doc["seen"], doc["merits"], doc["power"]), (None, 0, None))
         self.assertEqual(lighthouse.push_merits(push, None)["ready"], {"merits": 0, "power": None, "more": False, "look": False})
 
+    def test_work_for_a_push_for_a_faction(self):
+        import bond_ledger
+        import faction_watch
+        ago = lambda hours: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - hours * 3600))
+        ledger, watch = bond_ledger.Ledger(), faction_watch.Watch()
+        side = lambda name, won: {"Name": name, "WonDays": won, "Stake": ""}
+        jump = {"event": "FSDJump", "timestamp": ago(2), "StarSystem": "Alpha", "SystemFaction": {"Name": "Red Side"},
+                "Factions": [{"Name": n, "Influence": 0.3, "ActiveStates": [{"State": "War"}]} for n in ("Blue Side", "Red Side")],
+                "Conflicts": [{"WarType": "war", "Status": "active", "Faction1": side("Red Side", 1), "Faction2": side("Blue Side", 2)}]}
+        watch.feed(jump)
+        for hours, system, faction, amount in ((20, "Alpha", "Blue Side", 777), (3, "Alpha", "Blue Side", 500), (3, "Elsewhere", "Blue Side", 888), (3, "Alpha", "Red Side", 999)):
+            ledger.feed({"event": "RedeemVoucher", "timestamp": ago(hours), "Type": "CombatBond", "Faction": faction, "Amount": amount}, system, "Dock")
+        ledger.feed({"event": "FactionKillBond", "timestamp": ago(1), "AwardingFaction": "Blue Side", "Reward": 60}, "Alpha", None)
+        goal = {"faction": "blue side", "counts_in": "bonds", "target": 1000, "total": 0, "mine": None, "seen_at": None, "joined_at": None}
+        push = {"id": "p-1", "system": "ALPHA", "title": "Win the war for Blue Side", "note": "", "started_by": "CMDR Test", "ends_on": None, "pilots": 1, "joined": False, "posts": 0}
+        with isolated_app({**model(), "bond_ledger": ledger, "faction_watch": watch}) as (client, _):
+            self.linked(client)
+            shown = lambda: client.get("/api/lighthouse").get_json()["pushes"][0]
+            others = [{**push, "id": i, "work": w} for i, w in (("p-2", {"faction": 3, "counts_in": "bonds"}), ("p-3", {**goal, "counts_in": "something new"}))]
+            with Site({"orders": [], "pushes": [{**push, "work": goal}, *others]}):
+                self.post(client, "check")
+            self.assertEqual(client.get("/api/lighthouse").get_json()["pushes"], [{**push, "work": goal}, {**push, "id": "p-2"}, {**push, "id": "p-3"}])
+            with no_network() as sent:
+                self.assertEqual(self.post(client, "work", {"push": "p-1"}), (400, {"error": "Say you are in first."}))
+                self.assertEqual(self.post(client, "work", {"push": "p-2"}), (400, {"error": "That push is not for a faction."}))
+                self.assertEqual(self.post(client, "work", {"push": "gone"})[0], 400)
+                self.assertEqual(self.post(client, "work", {"push": "p-1"}, {})[0], 403)
+            self.assertEqual(sent, [])
+            inside = {**goal, "joined_at": ago(10)}
+            with Site({"joined": True, "work": inside}):
+                self.post(client, "join", {"push": "p-1", "in": True})
+            counts = {**dict.fromkeys(("bonds", "ship", "foot", "zones", "bounties", "missions", "inf", "trade", "data"), 0), "bonds": 500}
+            self.assertEqual(shown()["ready"], {"work": counts, "held": 60, "more": True, "look": True})
+            doc = client.get("/api/lighthouse/work/p-1").get_json()
+            self.assertEqual({k: v for k, v in doc.items() if k != "exported_at"}, {
+                "format": "raxxla-hunter/work", "version": 1, "system": "ALPHA", "faction": "blue side", "since": inside["joined_at"], **counts,
+                "days": [{"day": ago(3)[:10], "amount": 500}], "seen": watch.latest["alpha"]})
+            for private in ("777", "888", "999", "Elsewhere"):
+                self.assertNotIn(private, json.dumps(doc))
+            after = {**inside, "total": 500, "mine": counts, "seen_at": ago(2)}
+            with Site({"sent_at": ago(0), "work": after}) as site:
+                self.assertEqual(self.post(client, "work", {"push": "p-1"})[0], 200)
+            asked = site.asked[0]
+            self.assertEqual((asked["action"], asked["push"], asked["data"]["bonds"], asked["data"]["seen"]), ("work", "p-1", 500, doc["seen"]))
+            self.assertEqual((shown()["work"], shown()["ready"]), (after, {"work": counts, "held": 60, "more": False, "look": False}))
+            with Site(refusal("That push has ended.")):
+                self.assertEqual(self.post(client, "work", {"push": "p-1"}), (400, {"error": "That push has ended."}))
+
     def test_the_job_board(self):
         job = {"id": "b-1", "ref": "J-1", "title": "Haul", "system": "Test System", "side": "", "target": "", "station": "", "ends_on": "2026-12-31",
                "joined": False, "work": [{"kind": "haul", "item": "Steel", "rate": 5000}]}

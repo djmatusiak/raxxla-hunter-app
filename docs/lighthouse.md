@@ -11,7 +11,7 @@ and your combat bond claims for jobs you are flying on. Code: [lighthouse.py](..
 - Checking says nothing about where you have been. The comparison is made on this computer.
 - You see everything that would go before it goes, unless you press **Illuminate**: that sends without asking, and lists each thing as it goes.
 - Never sent: other systems, contacts, chat, credits, raw journals, or your notes on a system (`notes.py`).
-- For your squad's faction, only systems where that faction is, or just was: influence, states, wars, who is in control, the powers,
+- For your squad's faction, only systems where that faction is, or just was: influence, states, wars, who is in control, the powers and how hard they fight for it,
   and when you were there. You press Send or **Illuminate**, or tick **Send automatically**. That starts off, goes off when you change squad,
   and leaves the site alone for 15 minutes after a try that failed.
 - For a job, only the cash-ins you tick go (with **Illuminate**, all from that war and system), for that job's faction and with the war you last saw there. Bonds you still hold are shown here only.
@@ -19,6 +19,9 @@ and your combat bond claims for jobs you are flying on. Code: [lighthouse.py](..
 - A push for a power counts merits. Once you're in, **Send merits** or **Illuminate** sends your merits in that one system since you joined, the power
   they're for, and who held the system when you last saw it (not if that is over 14 days ago). Never your rank, your total or merits from another system.
   The game doesn't log where merits were earned, so Hunter goes by the system you were in when they arrived.
+- A push for a faction (a war, an election, influence or a retreat) counts what you did for that faction in that one system since you joined: combat bonds
+  cashed in there, conflict zones fought in, missions and their influence, bounties, trade profit and exploration data at its stations, with a total for each
+  day. With it goes how you last saw that system (not if that is over 14 days ago). Bonds you still hold are shown here only. See `faction_work.py`.
 - Your profile gets your ship, carrier name and callsign, ranks and career totals. Verified commanders see it.
 - Sent only when ticked, and every tick starts off (**Illuminate** goes by what you ticked the last time you sent that thing): where you are, where your carrier is, body notes (`body_notes.py`) and exact deposit locations.
 - It refuses to connect or send while `host` lets other computers open this app.
@@ -35,12 +38,13 @@ offers the update, and everything outside Lighthouse goes on working. The oldest
 | action | sends | gets |
 |---|---|---|
 | `connect` | `code`, `commander`, `label` (this computer's name) | `{key, commander}` |
-| `orders` | `key`, `commander` | `{orders: [{id, for, who, system, needs[], note, sent_at, in_contract}], jobs: [{id, ref, title, system, side, target, posted_at, war_from, closed_at, rate, rates {any} or {ship, foot}, station, used[], progress {mine, approved, all, goal}}], faction: {squad, name, power, seen: {system: when}}, pushes: [{id, system, title, note, ends_on, started_by, pilots, joined, posts, merits}], chat: {all, staff, talks}, board: {jobs: [{id, ref, title, system, side, target, station, ends_on, joined, work: [{kind, item, rate}]}], hidden}}` |
+| `orders` | `key`, `commander` | `{orders: [{id, for, who, system, needs[], note, sent_at, in_contract}], jobs: [{id, ref, title, system, side, target, posted_at, war_from, closed_at, rate, rates {any} or {ship, foot}, station, used[], progress {mine, approved, all, goal}}], faction: {squad, name, power, seen: {system: when}}, pushes: [{id, system, title, note, ends_on, started_by, pilots, joined, posts, merits, work}], chat: {all, staff, talks}, board: {jobs: [{id, ref, title, system, side, target, station, ends_on, joined, work: [{kind, item, rate}]}], hidden}}` |
 | `send` | `key`, `commander`, `order`, `data` | `{sent_at}` |
 | `bonds` | `key`, `commander`, `job`, `data` | `{sent_at}` |
 | `faction` | `key`, `commander`, `data` | `{sent_at}` |
-| `join` | `key`, `commander`, `push`, `in` (true or false) | `{joined, merits}` |
+| `join` | `key`, `commander`, `push`, `in` (true or false) | `{joined, merits, work}` |
 | `merits` | `key`, `commander`, `push`, `data` | `{sent_at, merits}` |
+| `work` | `key`, `commander`, `push`, `data` | `{sent_at, work}` |
 | `profile` | `key`, `commander`, `data` | `{sent_at}` |
 | `disconnect` | `key` | `{}` |
 
@@ -57,6 +61,11 @@ itself stays on the website. A push another squad shared with yours is in the li
 you sent, `seen_at` when anyone last saw the system, and `joined_at` when you came in, or null. The `data` that answers it is `raxxla-hunter/merits`,
 version 1: `system`, `since`, `merits`, `power` (null if you aren't pledged) and `seen`, which is null or `{seen_at, power, state, progress, reinforced, undermined}`.
 A new number replaces the old one.
+
+`work` is only there in a push for a faction: `{faction, counts_in, target, total, mine, seen_at, joined_at}`. `counts_in` is `bonds` for a war and `inf`
+otherwise, `mine` your last counts. The `data` that answers it is `raxxla-hunter/work`, version 1: `system`, `faction`, `since`, the counts `bonds`, `ship`, `foot`,
+`zones`, `bounties`, `missions`, `inf`, `trade` and `data`, `days` (`[{day, amount}]` of what counts, at most 31) and `seen`, which is null or one system
+as `faction` sends it. New counts replace the old ones.
 
 `chat` is how many messages are unread in each room of the squad's chat that you can see, counted up to 100, or null without a squad.
 `talks` is the same for talks with other squads, plus the squads that wait for an answer, for a leader or co-leader.

@@ -106,6 +106,17 @@ check("nothing new, no button", !power({ merits: { ...goal, mine: 60 }, ready: {
 const goes = { system: bad, since: bad, merits: 60, power: bad, seen: { power: bad, state: bad, seen_at: bad } };
 const review = power({}, { open: "push:p1", doc: goes });
 check("everything is shown before it goes", review.includes('data-lh="merits"') && review.includes("Held By") && !review.includes("listed apart") && power({}, { open: "push:p1", doc: { ...goes, power: "Else", seen: null } }).includes("listed apart") && !power({}, { open: "push:p2", doc: goes }).includes('data-lh="merits"'));
+const cause = { faction: bad, counts_in: "bonds", target: 1000, total: 250, mine: null, seen_at: null, joined_at: "then" };
+const deeds = { bonds: 60, ship: 40, foot: 20, zones: 2, bounties: 0, missions: 1, inf: 3, trade: 0, data: 0 };
+const found = { work: deeds, held: 500, more: true, look: true };
+const effort = (over = {}, more = {}) => calls({ joined: true, work: cause, ready: found, ...over }, more);
+check("a push for a faction shows how far it is, and what you hold", effort().includes("<strong>250 CR</strong> of 1,000 CR") && effort().includes("width:25.0%") && effort().includes("<strong>500 CR</strong> in bonds") && !effort({ ready: { ...found, held: 0 } }).includes("You hold"));
+check("the work is offered once you are in", effort().includes("Send 60 CR") && effort({ ready: { ...found, work: { ...deeds, bonds: 0 } } }).includes("Send my work") && effort({ ready: { ...found, more: false } }).includes("Send how it stands")
+  && !effort({ ready: { ...found, more: false, look: false } }).includes('data-lh-open="push:') && calls({ work: cause }).includes("I&#39;m In and Hunter counts") && effort({ work: { ...war, counts_in: "inf" } }).includes("Send 3 INF"));
+const whole = { system: bad, faction: bad, since: bad, ...deeds, days: [], seen: { seen_at: bad, factions: [{ name: bad, influence: 0.314 }], conflicts: [{ sides: [{ name: bad, won: 2 }, { name: bad + "x", won: 1 }] }] } };
+const shownAll = effort({}, { open: "push:p1", doc: whole });
+check("all the work is shown before it goes", shownAll.includes('data-lh="work"') && shownAll.includes("about 40 CR by ship") && shownAll.includes("31.4% influence") && !shownAll.includes("Bounties</") && effort({}, { open: "push:p1", doc: { ...sent, seen: null } }).includes('data-lh="work"'));
+check("work goes with Illuminate, only when there is news", JSON.stringify(lhPlan(page({ profile_at: "then", profile: { now, changed: [], shown: {} }, faction: null, jobs: [], pushes: [{ ...call, work: cause, ready: found }, { ...call, id: "p2", work: cause, ready: { ...found, more: false, look: false } }] }, [])).map((s) => [s.action, s.body, s.done])) === '[["work",{"push":"p1"},"60 CR"]]');
 check("without pushes there is no block", !html.includes("Pushes") && lhNews(was, { ...was, pushes: [{ id: "a" }, { id: "b" }] }) === "New: 2 pushes.");
 const talk = (chat) => draw(page({ chat }, []), st());
 check("the chat shows how many are unread, and a link", talk({ all: 2, staff: 1, talks: 1 }).includes("4 unread") && talk({ all: 100 }).includes("99+ unread") && talk({ all: 0 }).includes("all read")

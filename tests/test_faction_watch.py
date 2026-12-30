@@ -34,6 +34,17 @@ class TestWatch(unittest.TestCase):
             {"name": "Blue", "won": 4, "stake": None}, {"name": "Red", "won": 1, "stake": "Dock"}]}])
         self.assertNotIn("MyReputation", repr(self.w), "your own standing is not squad business")
 
+    def test_how_hard_the_powers_fight(self):
+        def got(**more):
+            self.w = faction_watch.Watch()
+            self.w.feed(jump("Alpha", "2026-12-10T10:00:00Z", ("Blue", 0.4), **more))
+            return self.w.latest["alpha"].get("power_play")
+        self.assertIsNone(got())
+        self.assertEqual(got(PowerplayState="Fortified", PowerplayStateReinforcement=50, PowerplayStateUndermining=7), {"progress": [], "reinforced": 50, "undermined": 7})
+        self.assertEqual(got(PowerplayState="Unoccupied", PowerplayStateReinforcement=-1, PowerplayConflictProgress=[
+            {"Power": "A Power", "ConflictProgress": 0.412345}, {"Power": "B Power", "ConflictProgress": -0.1}, {"Power": "C Power"}]),
+            {"progress": [{"power": "A Power", "progress": 0.4123}], "reinforced": None, "undermined": None})
+
     def test_the_latest_visit_and_empty_systems(self):
         self.w.feed(jump("Alpha", "2026-12-10T10:00:00Z", ("Blue", 0.4)))
         self.w.feed(jump("Alpha", "2026-12-09T10:00:00Z", ("Blue", 0.1)))

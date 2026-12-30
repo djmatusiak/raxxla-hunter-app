@@ -35,6 +35,7 @@ import claims
 import colonisation_data
 import colonisation_finder
 import faction_watch
+import faction_work
 import net_gateway
 import powerplay
 import rarity_detectors
@@ -56,6 +57,7 @@ PROFILE_FORMAT = "raxxla-hunter/commander"
 BONDS_FORMAT = "raxxla-hunter/bonds"
 FACTION_FORMAT = "raxxla-hunter/faction"
 MERITS_FORMAT = "raxxla-hunter/merits"
+WORK_FORMAT = "raxxla-hunter/work"
 MERITS_SEEN_DAYS = 14   # who held a system longer ago than this says little about now
 FACTION_DAYS = 60       # an older visit says nothing about today
 MAX_SYSTEMS = 100       # in one message. The same limit is in Lighthouse's 0013_squad_faction.sql.
@@ -241,7 +243,7 @@ def _push(raw) -> dict | None:
         return None
     return {**{k: text(k) for k in ("id", "system", "title", "note", "started_by")}, "ends_on": text("ends_on") or None,
             "pilots": count("pilots"), "posts": count("posts"), "joined": raw.get("joined") is True,
-            **({"merits": m} if (m := _merits(raw.get("merits"))) else {})}
+            **({"merits": m} if (m := _merits(raw.get("merits"))) else {}), **({"work": w} if (w := _work(raw.get("work"))) else {})}
 
 
 def _merits(raw) -> dict | None:
@@ -251,6 +253,17 @@ def _merits(raw) -> dict | None:
     count = lambda k: raw[k] if type(raw.get(k)) is int and raw[k] >= 0 else None
     text = lambda k: raw[k] if isinstance(raw.get(k), str) and raw[k] else None
     return {"power": raw["power"], "target": count("target") or None, "total": count("total") or 0, "mine": count("mine"),
+            "seen_at": text("seen_at"), "joined_at": text("joined_at")}
+
+
+def _work(raw) -> dict | None:
+    """What a push for a faction counts, or None for any other push."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("faction"), str) or not raw["faction"] or raw.get("counts_in") not in ("bonds", "inf"):
+        return None
+    count = lambda k, d=raw: d[k] if type(d.get(k)) is int and d[k] >= 0 else 0
+    text = lambda k: raw[k] if isinstance(raw.get(k), str) and raw[k] else None
+    mine = {k: count(k, raw["mine"]) for k in faction_work.COUNTS} if isinstance(raw.get("mine"), dict) else None
+    return {"faction": raw["faction"], "counts_in": raw["counts_in"], "target": count("target") or None, "total": count("total"), "mine": mine,
             "seen_at": text("seen_at"), "joined_at": text("joined_at")}
 
 
@@ -344,6 +357,8 @@ def join(push_id: str, commander: str, on: bool) -> None:
     push["joined"] = joined
     if "merits" in push and (m := _merits(answer.get("merits"))):     # your count starts here
         push["merits"] = m
+    if "work" in push and (w := _work(answer.get("work"))):
+        push["work"] = w
     _save(link)
 
 
@@ -398,6 +413,43 @@ def send_merits(push: dict, commander: str, data: dict) -> None:
     for p in link.get("pushes", []):
         if p["id"] == push["id"] and "merits" in p:
             p["merits"] = _merits(answer.get("merits")) or {**p["merits"], "mine": data["merits"]}
+    _save(link)
+
+
+def work(push: dict, d: dict) -> dict:
+    """What goes to a push for a faction: what you did for it in that one system since you joined,
+    and how that system was when you last saw it. Nothing for other factions or from other systems."""
+    w = push.get("work")
+    if not w:
+        raise LighthouseError("That push is not for a faction.")
+    if not push["joined"] or not w["joined_at"]:
+        raise LighthouseError("Say you are in first.")
+    seen = getattr(d.get("faction_watch"), "latest", {}).get(faction_work.key(push["system"]))
+    if seen and time.time() - _when(seen["seen_at"]) > MERITS_SEEN_DAYS * 86400:
+        seen = None
+    return {"format": WORK_FORMAT, "version": VERSION, "exported_at": _now(), "system": push["system"], "faction": w["faction"], "since": w["joined_at"],
+            **faction_work.work_in(d, push["system"], w["faction"], w["joined_at"], w["counts_in"]), "seen": seen}
+
+
+def push_ready(push: dict, d: dict) -> dict:
+    """A push as the page shows it: one that counts something also says what you have to send."""
+    if "work" not in push:
+        return push_merits(push, d.get("powerplay"))
+    if not push["joined"] or not push["work"]["joined_at"]:
+        return push
+    doc, w = work(push, d), push["work"]
+    done = {k: doc[k] for k in faction_work.COUNTS}
+    return {**push, "ready": {"work": done, "held": faction_work.held(d, w["faction"]), "more": done != (w["mine"] or dict.fromkeys(done, 0)),
+                              "look": bool(doc["seen"]) and _when(doc["seen"]["seen_at"]) > _when(w["seen_at"])}}
+
+
+@_alone
+def send_work(push: dict, commander: str, data: dict) -> None:
+    link = _link()
+    answer = _ask("work", key=link["key"], commander=commander, push=push["id"], data=data)
+    for p in link.get("pushes", []):
+        if p["id"] == push["id"] and "work" in p:
+            p["work"] = _work(answer.get("work")) or {**p["work"], "mine": {k: data[k] for k in faction_work.COUNTS}}
     _save(link)
 
 

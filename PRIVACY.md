@@ -20,7 +20,7 @@ Every site you contact can see your internet address, as with any web page.
 | You switch on the live carrier watch (it starts off) | EDDN | Nothing. It only listens |
 | You link Hunter to Lighthouse (optional) | raxxla.app | What you choose to send: see below |
 
-**Lighthouse** is a separate website for squadrons. Without a link, none of this happens. With one, Hunter sends your commander name, your computer's name, and the things you press Send or Illuminate for: your profile, news of your squad's faction, the systems your squad asked for, the combat bonds for jobs you joined, and for Powerplay pushes you joined, your merits in that system and who holds it. Where you are, your notes and your exact deposit locations go only if you tick them. The faction news can go by itself if you switch that on. [The full list](docs/lighthouse.md).
+**Lighthouse** is a separate website for squadrons. Without a link, none of this happens. With one, Hunter sends your commander name, your computer's name, and the things you press Send or Illuminate for: your profile, news of your squad's faction, the systems your squad asked for, the combat bonds for jobs you joined, and for Powerplay pushes you joined, your merits in that system and who holds it, and for pushes for a faction, what you did for that faction in that system and how the system stood. Where you are, your notes and your exact deposit locations go only if you tick them. The faction news can go by itself if you switch that on. [The full list](docs/lighthouse.md).
 
 ## How to switch it off
 

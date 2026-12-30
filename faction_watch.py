@@ -27,6 +27,16 @@ def _states(rows) -> list[str]:
     return [s["State"] for s in rows or [] if re.fullmatch("[A-Za-z]{1,40}", s.get("State") or "")][:12]
 
 
+def _power_play(ev: dict) -> dict:
+    """How strongly the powers fight for it, where the game says so (see powerplay.py)."""
+    if not ev.get("PowerplayState"):
+        return {}
+    amount = lambda k: ev[k] if type(ev.get(k)) is int and 0 <= ev[k] < 10 ** 9 else None
+    race = [{"power": p["Power"], "progress": round(p["ConflictProgress"], 4)} for p in ev.get("PowerplayConflictProgress") or []
+            if p.get("Power") and isinstance(p.get("ConflictProgress"), (int, float)) and 0 <= p["ConflictProgress"] <= 100]
+    return {"power_play": {"progress": race[:12], "reinforced": amount("PowerplayStateReinforcement"), "undermined": amount("PowerplayStateUndermining")}}
+
+
 class Watch:
     def __init__(self) -> None:
         self.latest: dict[str, dict] = {}       # system key -> the event, as trimmed below
@@ -53,6 +63,7 @@ class Watch:
         self.latest[key(ev["StarSystem"])] = {
             "system": ev["StarSystem"], "seen_at": ev.get("timestamp") or "",
             "control": (ev.get("SystemFaction") or {}).get("Name"),
+            **_power_play(ev),
             "power": ev.get("ControllingPower"), "power_state": ev.get("PowerplayState"), "powers": (ev.get("Powers") or [])[:12],
             "factions": [{
                 "name": f["Name"], "influence": round(min(max(f.get("Influence") or 0, 0), 1), 4),

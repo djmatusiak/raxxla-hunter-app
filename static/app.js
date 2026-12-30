@@ -15721,7 +15721,10 @@ function lhNews(before, after) {
 
 // A push for a power: how far the squad is, and what you have to send.
 const lhNum = (n) => Number(n).toLocaleString();
-const lhToSend = (p) => (!p.ready ? "" : p.ready.more ? `Send ${lhNum(p.ready.merits)} merits` : p.ready.look ? "Send who holds it" : "");
+// What a push for a faction counts, in its own words.
+const lhWorkAmount = (w, n) => (w.counts_in === "bonds" ? lhCr(n) : `${lhNum(n)} INF`);
+const lhToSend = (p) => (p.work && p.ready ? (p.ready.more ? (p.ready.work[p.work.counts_in] ? `Send ${lhWorkAmount(p.work, p.ready.work[p.work.counts_in])}` : "Send my work") : p.ready.look ? "Send how it stands" : "")
+  : !p.ready ? "" : p.ready.more ? `Send ${lhNum(p.ready.merits)} merits` : p.ready.look ? "Send who holds it" : "");
 function lhMeritsHtml(p, st, at) {
   const m = p.merits, words = lhToSend(p), done = m.target ? Math.min(100, m.total / m.target * 100) : 0;
   const said = !p.joined ? "Press I'm In and Hunter counts your merits there from then on."
@@ -15740,6 +15743,28 @@ function lhMeritsReview(p, st) {
     <p class="muted">Everyone who sees this push sees your name and this number. Your rank, your total and merits from other systems stay here. The game doesn't say where merits were earned, so Hunter goes by the system you were in when they arrived.</p>`, "Send to my squad");
 }
 
+// A push for a faction: the same, counted in combat bonds or in influence from missions.
+function lhWorkHtml(p, st, at) {
+  const w = p.work, r = p.ready, words = lhToSend(p), done = w.target ? Math.min(100, w.total / w.target * 100) : 0;
+  const what = w.counts_in === "bonds" ? "combat bonds" : "influence from missions", mine = w.mine && w.mine[w.counts_in];
+  const said = !p.joined ? `Press I'm In and Hunter counts what you do for ${w.faction} there from then on.`
+    : !r ? "Press Check for orders to see your count." : w.mine ? `You sent ${lhWorkAmount(w, mine)}. ${r.more ? "The new count replaces it." : "Nothing new."}`
+    : r.more ? "" : `Nothing for ${w.faction} there yet since you joined.`;
+  return `<div class="lh-merits"><strong>${lhWorkAmount(w, w.total)}</strong>${w.target ? ` of ${lhWorkAmount(w, w.target)}` : ""} in ${what} for ${esc(w.faction)}
+    ${w.target ? `<div class="pp-meter" role="progressbar" aria-label="Work toward the target" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.floor(done)}"><span style="width:${done.toFixed(1)}%"></span></div>` : ""}</div>
+    ${r && r.held && w.counts_in === "bonds" ? `<div class="lh-hold">You hold about <strong>${lhCr(r.held)}</strong> in bonds for ${esc(w.faction)}. Cash them in at a station in ${esc(p.system)} to make them count.</div>` : ""}
+    <div class="lh-row">${words ? lhOpenBtn(st, at, words, true) : ""}<span class="muted">${esc(said)}</span></div>`;
+}
+function lhWorkReview(p, st) {
+  const x = st.doc, s = x.seen, own = s && s.factions.find((f) => f.name.toLowerCase() === x.faction.toLowerCase());
+  const war = s && s.conflicts.find((c) => c.sides.some((y) => y.name.toLowerCase() === x.faction.toLowerCase()));
+  const some = [["Combat Bonds", x.bonds, x.ship && x.foot ? `about ${lhCr(x.ship)} by ship, ${lhCr(x.foot)} on foot` : "", lhCr], ["Conflict Zones", x.zones, "fought in, won or not", lhNum], ["Missions", x.missions, `${lhNum(x.inf)} INF`, lhNum],
+    ["Bounties", x.bounties, "", lhCr], ["Trade Profit", x.trade, "at its stations", lhCr], ["Exploration Data", x.data, "sold at its stations", lhCr]].filter((r) => r[1]);
+  return lhReview(st, "work", `<div class="lh-facts">${some.map(([name, n, sub, say]) => lhFact(name, say(n), sub)).join("") || lhFact("Your Work", "None yet", "")}
+      ${s ? lhFact("System Seen", lhAgo(s.seen_at), own ? `${(own.influence * 100).toFixed(1)}% influence${war ? `, ${esc(war.sides.map((y) => `${y.name} ${y.won}`).join(", "))}` : ""}` : "the faction was not there") : ""}</div>
+    <p class="muted">For ${esc(x.faction)} in ${esc(x.system)} since ${esc(tsShort(x.since))}, with a total for each day. Everyone who sees this push sees your name and these numbers. What you did elsewhere or for others stays here.</p>`, "Send to my squad");
+}
+
 // What your squad's leader wants everyone on right now.
 function lhPushHtml(p, st, site) {
   const at = `push:${p.id}`, working = st.busy && st.doing === at;
@@ -15747,7 +15772,7 @@ function lhPushHtml(p, st, site) {
   const facts = [p.started_by && `Called by ${p.started_by}`, `${p.pilots} in`, p.posts && lhCount(p.posts, "message"), p.ends_on && `ends ${p.ends_on}`].filter(Boolean).map(esc).join(" · ");
   return `<div class="lh-job"><div class="lh-head"><strong>${esc(p.title)}</strong> <span class="system" data-system="${esc(p.system)}">${esc(p.system)}</span>${p.joined ? `<span class="tag good">You are in</span>` : ""}
       <span class="lh-end"><button type="button" data-lh-join="${esc(p.id)}"${p.joined ? "" : ' class="lh-main"'}${st.busy ? " disabled" : ""}${working ? ' aria-busy="true"' : ""}>${working ? `<span class="lh-spin"></span>Sending…` : p.joined ? "I'm Out" : "I'm In"}</button>${lhLink(`${site}/squads/pushes/${encodeURIComponent(p.id)}`, "Open thread")}</span></div>
-    ${p.note ? `<div class="lh-note">${esc(p.note)}</div>` : ""}<div class="muted">${facts}</div>${m ? lhMeritsHtml(p, st, at) : ""}${m && open ? lhMeritsReview(p, st) : ""}${lhSaid(st, at)}</div>`;
+    ${p.note ? `<div class="lh-note">${esc(p.note)}</div>` : ""}<div class="muted">${facts}</div>${m ? lhMeritsHtml(p, st, at) : ""}${m && open ? lhMeritsReview(p, st) : ""}${p.work ? lhWorkHtml(p, st, at) : ""}${p.work && open ? lhWorkReview(p, st) : ""}${lhSaid(st, at)}</div>`;
 }
 
 // Your squad's faction: what you have seen since the squad last heard, and whether it goes by itself.
@@ -15915,7 +15940,8 @@ function lhPlan(d) {
   const steps = [], f = d.faction, p = d.profile;
   if (f && f.news.length) steps.push({ name: "Squad faction", done: lhCount(f.news.length, "system"), action: "faction", times: Math.ceil(f.news.length / 100) });
   if (p && (!d.profile_at || !p.changed || p.changed.length)) steps.push({ name: "Commander profile", done: "Updated", action: "profile", body: p.shown });
-  for (const x of (d.pushes || []).filter(lhToSend)) steps.push({ name: x.title, done: x.ready.more ? `${lhNum(x.ready.merits)} merits` : "Who holds it", action: "merits", body: { push: x.id } });
+  for (const x of (d.pushes || []).filter(lhToSend)) steps.push(x.work ? { name: x.title, done: x.ready.more ? lhWorkAmount(x.work, x.ready.work[x.work.counts_in]) : "How it stands", action: "work", body: { push: x.id } }
+    : { name: x.title, done: x.ready.more ? `${lhNum(x.ready.merits)} merits` : "Who holds it", action: "merits", body: { push: x.id } });
   for (const o of d.orders.filter((x) => x.have && (!x.sent_at || x.newer))) {
     steps.push(o.in_contract ? { name: o.system, skip: "On a survey contract" } : { name: o.system, done: "Sent", action: "send", body: { ...o.extras, order: o.id } });
   }
@@ -15964,7 +15990,8 @@ async function lhGetReview() {
   const flag = (k) => `${k}=${lhState[k] ? 1 : 0}`;
   const job = lhState.open.startsWith("job:") && lhState.open.slice(4);
   const push = lhState.open.startsWith("push:") && lhState.open.slice(5);
-  const r = await fetch(push ? `/api/lighthouse/merits/${encodeURIComponent(push)}` : job ? `/api/lighthouse/bonds/${encodeURIComponent(job)}?${lhState.picked.map((at) => `at=${encodeURIComponent(at)}`).join("&")}` : lhState.open === "faction" ? "/api/lighthouse/faction" : lhState.open === "profile" ? `/api/lighthouse/profile?${flag("location")}&${flag("carrier_location")}`
+  const counts = push && (lhState.d.pushes.find((p) => p.id === push) || {}).work ? "work" : "merits";
+  const r = await fetch(push ? `/api/lighthouse/${counts}/${encodeURIComponent(push)}` : job ? `/api/lighthouse/bonds/${encodeURIComponent(job)}?${lhState.picked.map((at) => `at=${encodeURIComponent(at)}`).join("&")}` : lhState.open === "faction" ? "/api/lighthouse/faction" : lhState.open === "profile" ? `/api/lighthouse/profile?${flag("location")}&${flag("carrier_location")}`
     : `/api/lighthouse/survey/${encodeURIComponent(lhState.open)}?${flag("notes")}&${flag("deposits")}`);
   const doc = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(doc.error || "Couldn't put that together.");
@@ -16090,6 +16117,7 @@ $("#lighthouse-panel").addEventListener("click", (e) => {
         return filled ? "Sent. Your bonds count on the job now." : "War score sent.";
       }),
       merits: () => lhRun(act, async () => { await lhPost("merits", { push: lhState.open.slice(5) }); close(); }, "Sent. Your squad sees it on the push."),
+      work: () => lhRun(act, async () => { await lhPost("work", { push: lhState.open.slice(5) }); close(); }, "Sent. Your squad sees it on the push."),
       faction: () => lhRun(act, async () => { await lhPost("faction"); close(); }, "Sent to your squad."),
       profile: () => lhRun(act, async () => { await lhPost("profile", { location: lhState.location, carrier_location: lhState.carrier_location }); close(); }, "Profile updated."),
       cancel: () => { close(); lhState.msg = ""; drawLighthouse(); },

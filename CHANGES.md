@@ -2,6 +2,12 @@
 
 Shown in Hunter when it offers an update, so write each line for the people who use it.
 
+## 0.13.1
+
+- Squad pushes on Lighthouse can support any faction, yours or a friend's. Say you're in, and Hunter counts what you do for it in that system from then on: combat bonds, conflict zones, missions, bounties, trade and exploration data. Send it from the Lighthouse page, or with Illuminate.
+- News of your squad's faction now says how hard the powers fight for each system, for the new heartbeat charts on Lighthouse.
+- While you hold bonds for a push, Hunter reminds you to cash them in there.
+
 ## 0.13.0
 
 - The Raxxla page tells the story now, as a film played over the galaxy with your own flights in it. Four chapters: the 1984 legend, the Dark Wheel, its toast line by line, and where the clues point. Each ends on the places it points to and the nearest one you haven't checked.
