@@ -8,6 +8,10 @@ Fed one journal event at a time by parser.py. Checked against the author's 486 l
 - The game sometimes writes the same gain twice, with the same total. So a gain is what the
   running total went up by, not MeritsGained.
 - Some merits arrive while the game is closed: the total at login is then higher than before.
+- PowerplayState is only ever Unoccupied, Exploited, Fortified or Stronghold. An unoccupied
+  system lists each power's progress. Past 30% a power is moving in, and two of them past it
+  make the system contested: players' guides give that rule, the journal has no word for it.
+- PowerplayStateControlProgress can be nonsense (12,271 where 1 is full), so it isn't kept.
 - No event says where merits were earned. The place is the system you were in when they
   arrived, so a reward for work elsewhere counts where you were by then.
 """
@@ -18,6 +22,7 @@ from datetime import datetime, timedelta, timezone
 _STARTS = (0, 2000, 5000, 9000, 15000)      # merits at which ranks 1 to 5 begin
 _STEP = 8000
 WEEKS = 12
+MOVING_IN = 0.3
 
 
 def rank_start(rank: int) -> int:
@@ -44,6 +49,15 @@ def week_start(at: datetime) -> datetime:
     return day - timedelta(days=(day.weekday() - 3) % 7) + timedelta(hours=7)
 
 
+def _held(ev: dict) -> dict:
+    """Who holds a system, or who is after it."""
+    race = [[p["Power"], round(p.get("ConflictProgress") or 0, 4)] for p in ev.get("PowerplayConflictProgress") or [] if p.get("Power")]
+    race.sort(key=lambda p: (-p[1], p[0]))
+    return {"power": ev.get("ControllingPower"), "state": ev["PowerplayState"], "seen_at": ev.get("timestamp") or "",
+            "reinforced": ev.get("PowerplayStateReinforcement"), "undermined": ev.get("PowerplayStateUndermining"),
+            "race": race, "leading": [name for name, progress in race if progress >= MOVING_IN]}
+
+
 def _iso(at: datetime) -> str:
     return at.strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -67,7 +81,7 @@ class Tracker:
         event, ts = ev.get("event"), ev.get("timestamp") or ""
         if event in ("FSDJump", "Location", "CarrierJump"):
             if ev.get("StarSystem") and ev.get("PowerplayState"):
-                self.systems[ev["StarSystem"]] = {"power": ev.get("ControllingPower"), "state": ev["PowerplayState"], "seen_at": ts}
+                self.systems[ev["StarSystem"]] = _held(ev)
             elif ev.get("StarSystem"):
                 self.systems.pop(ev["StarSystem"], None)
         elif event == "PowerplayLeave":
@@ -121,7 +135,8 @@ def summary(tracker: Tracker | None, now: datetime | None = None) -> dict | None
     for week in weeks:
         week["places"] = sorted(week["places"].values(), key=lambda p: (-p["merits"], p["system"] or "~"))
         for place in week["places"]:
-            place["held"] = tracker.systems.get(place["system"])
+            held = tracker.systems.get(place["system"])
+            place["held"] = held and {k: held[k] for k in ("power", "state", "seen_at")}
     out = {"power": tracker.power, "rank": tracker.rank, "merits": tracker.merits, "pledged_at": tracker.pledged_at,
            "next": None, "weeks": weeks}
     rank, merits = tracker.rank, tracker.merits

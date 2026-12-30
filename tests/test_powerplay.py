@@ -79,6 +79,16 @@ class TestTracker(unittest.TestCase):
         t.feed(jump())
         self.assertIsNone(powerplay.summary(t, NOW)["weeks"][0]["places"][0]["held"])
 
+    def test_what_a_system_keeps(self):
+        t = read({"event": "Location", "StarSystem": "Alpha", "timestamp": "2026-12-28T00:00:00Z", "PowerplayState": "Stronghold", "ControllingPower": "B Power",
+                  "PowerplayStateReinforcement": 30, "PowerplayStateUndermining": 4, "PowerplayStateControlProgress": 12271.3})
+        self.assertEqual(t.systems["Alpha"], {"power": "B Power", "state": "Stronghold", "seen_at": "2026-12-28T00:00:00Z",
+                                              "reinforced": 30, "undermined": 4, "race": [], "leading": []})
+        t.feed({"event": "FSDJump", "StarSystem": "Beta", "timestamp": "2026-12-28T00:00:00Z", "PowerplayState": "Unoccupied", "PowerplayConflictProgress": [
+            {"Power": "C Power", "ConflictProgress": 0.1}, {"Power": "B Power", "ConflictProgress": 0.3}, {"Power": "A Power", "ConflictProgress": 0.75}]})
+        self.assertEqual((t.systems["Beta"]["power"], t.systems["Beta"]["race"], t.systems["Beta"]["leading"]),
+                         (None, [["A Power", 0.75], ["B Power", 0.3], ["C Power", 0.1]], ["A Power", "B Power"]))
+
     def test_changing_sides(self):
         t = read(login("2026-12-26T00:00:00Z", 9000), {"event": "PowerplayDefect", "timestamp": "2026-12-27T00:00:00Z", "FromPower": "A Power", "ToPower": "B Power"},
                  gain("2026-12-27T01:00:00Z", 40, 40, "B Power"))
@@ -103,6 +113,14 @@ class TestRoute(unittest.TestCase):
         model["powerplay"] = read(login("2026-12-28T00:00:00Z", 25000))
         with isolated_app(model) as (client, _tmp):
             self.assertEqual(client.get("/api/stats").get_json()["powerplay"]["rank"], 6)
+
+    def test_the_map_carries_it(self):
+        model = fixture_model()
+        model["powerplay"] = t = read(login("2026-12-28T00:00:00Z", 25000))
+        t.feed({"event": "Location", "StarSystem": "Sol", "timestamp": "2026-12-28T00:00:00Z", "PowerplayState": "Fortified", "ControllingPower": "B Power"})
+        with isolated_app(model) as (client, _tmp):
+            self.assertEqual(client.get("/api/galaxy").get_json()[0]["powerplay"]["power"], "B Power")
+            self.assertEqual(client.get("/api/map-places").get_json()["power"], "A Power")
 
 
 if __name__ == "__main__":

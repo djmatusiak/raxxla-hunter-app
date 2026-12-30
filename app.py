@@ -565,6 +565,7 @@ def galaxy():
 
 def _build_galaxy():
     out = []
+    held = getattr(data().get("powerplay"), "systems", {})
     for name, rec in data()["systems"].items():
         pos = rec.get("star_pos")
         if not pos:
@@ -590,6 +591,7 @@ def _build_galaxy():
             # Community catalogued POIs at this system (Guardian/Thargoid/beacon/…)
             "poi_kinds": canonn.kinds_for(name, rec.get("system_address")),
             "region": regions.region_for_id64(rec.get("system_address")) or regions.region_for_pos(pos),
+            "powerplay": held.get(name),
         })
     return out
 
@@ -601,7 +603,7 @@ def _map_places() -> dict:
     out = map_places.gather(link, mission_scoring.board(d.get("mission_log", []), now)["active"], locate, CACHE_DIR / "map_places.json")
     for p in out["places"]:
         p["region"] = regions.region_for_pos(p["star_pos"])
-    return {**out, "connected": bool(link), "site": lighthouse.SITE}
+    return {**out, "connected": bool(link), "site": lighthouse.SITE, "power": getattr(d.get("powerplay"), "power", None)}
 
 
 @app.route("/api/map-places")

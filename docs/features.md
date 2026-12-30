@@ -1229,7 +1229,11 @@ Everywhere you've been (journals + recovered `VisitedStarsCache`), flown like th
 - **Places you haven't been** come with a name but no position. **Find on EDSM** looks them up, only when you press it, and keeps the answer.
 - **Your ship and carrier** are marked on top. The carrier's hexagon grows round your ship when you're docked, which goes by
   system **name**: zoomed out, a few pixels is a thousand LY.
-- **Colour by** discovery status, first discoveries or candidate score.
+- **Colour by** discovery status, first discoveries, candidate score or Powerplay.
+- **Powerplay** ([powerplay.py](../powerplay.py)) gives each power a color. Bigger is stronger, and a stronghold has a ring. A system
+  nobody holds is a white dot, with a ring in the power's color once it is past 30% there, and a ring split between them
+  when two or more are (contested). It all fades after 7 and 30 days, because it's what you saw on your last visit. The legend
+  counts them, and picking a power there dims the rest. The card says who holds the system, or how far along each power is.
 - **It opens where you are**, close in. **Everything** shows the whole galaxy.
 - **Your view is kept** when the journals change or you visit another tab.
 - The spiral arms and dust behind it all are an illustration. Systems, regions and flights are real.

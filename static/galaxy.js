@@ -138,7 +138,19 @@ const GalaxyMath = (() => {
     return { dust, stars: stars.sort((a, b) => a.tint - b.tint) };
   }
 
-  return { LEVEL, MIN, MAX, clamp, axes, focal, lens, slide, turn, fit, clip, outline, inside, legs, galaxy };
+  // How a system is drawn when the map is colored by power: whose colors, how big, how faded.
+  // `only` is the one power you picked in the legend.
+  const STRENGTH = { Stronghold: 1.45, Fortified: 1.15, Exploited: 0.9 };
+  function powerMark(pp, now, only) {
+    if (!pp) return { kind: "none", powers: [], size: 0.6, alpha: only ? 0.12 : 0.35 };
+    const powers = pp.power ? [pp.power] : pp.leading;
+    const kind = pp.power ? (pp.state === "Stronghold" ? "stronghold" : "held") : powers.length > 1 ? "contested" : powers.length ? "moving" : "open";
+    const days = (now - Date.parse(pp.seen_at)) / 864e5;
+    return { kind, powers, size: pp.power ? STRENGTH[pp.state] || 0.9 : 0.75,
+      alpha: only && !powers.includes(only) ? 0.12 : days < 7 ? 1 : days < 30 ? 0.8 : 0.55 };
+  }
+
+  return { powerMark, LEVEL, MIN, MAX, clamp, axes, focal, lens, slide, turn, fit, clip, outline, inside, legs, galaxy };
 })();
 
 // The painted galaxy and the glows, shared by the map and the Raxxla story.
@@ -210,6 +222,12 @@ const GalaxyMap = (() => {
   const PINS = {      // most pressing first: where two pins would touch, the first one stays
     pushes: ["255,92,92", "Squad push", "squad"], jobs: ["255,134,214", "Job", "missions"],
     missions: ["255,232,120", "Mission", "missions"], open: ["112,178,255", "Open job", "missions"], orders: ["126,236,150", "Survey request", "squad"] };
+  // One color for each power, picked to be told apart, close to the game's where that works.
+  const POWERS = { "Aisling Duval": "110,200,255", "A. Lavigny-Duval": "190,95,255", "Zemina Torval": "75,115,255", "Denton Patreus": "85,240,235",
+    "Edmund Mahon": "60,200,85", "Nakato Kaine": "180,245,105", "Felicia Winters": "255,150,45", "Jerome Archer": "255,115,195",
+    "Archon Delaine": "255,65,65", "Li Yong-Rui": "35,165,145", "Pranav Antal": "255,228,85", "Yuri Grom": "196,150,105" };
+  const powerRgb = (name) => POWERS[name] || "225,225,235";
+  let only = null;                  // the one power picked in the legend
   const VIOLET = "178,134,255", READY = "126,236,150";
   // Which pins a place shows now, given what's switched on. During a replay the map shows the past, so none.
   const wanted = (place) => (upTo != null ? [] : Object.keys(PINS).filter((k) => show[PINS[k][2]] && place[k].length));
@@ -334,7 +352,31 @@ const GalaxyMap = (() => {
     status: [["255,196,84", "First discovery"], ["255,120,30", "Uncharted"], ["77,208,225", "Known"], ["112,146,168", "Visited, no record here"]],
     first: [["255,196,84", "First discovery"], ["84,104,160", "Someone got there before you"]],
     score: [["70,118,170", "Low"], ["77,208,225", "Fair"], ["255,140,26", "Good"], ["255,70,70", "Best"]],
+    power: [],      // built from what you've seen: powerLegend
   };
+  const markOf = (s, now) => M.powerMark(s.powerplay, now, only);
+  function powerLegend() {
+    const count = new Map(), kinds = {};
+    for (const s of systems) { const m = M.powerMark(s.powerplay, 0, null); kinds[m.kind] = (kinds[m.kind] || 0) + 1; for (const p of m.powers) count.set(p, (count.get(p) || 0) + 1); }
+    if (only && !count.has(only)) only = null;
+    return [...[...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([p, n]) =>
+        `<button type="button" data-gmpower="${esc(p)}" aria-pressed="${only === p}" title="${only === p ? "Show every power" : `Show only ${esc(p)}`}"><i style="background:rgb(${powerRgb(p)})"></i>${esc(p)}${info.power === p ? " (you)" : ""} ${n}</button>`),
+      ...[["moving", "gm-hollow", "One power moving in"], ["contested", "gm-split", "Contested"], ["open", "gm-open", "Held by nobody"]].filter(([k]) => kinds[k]).map(([k, cls, name]) => `<span><i class="${cls}"></i>${name} ${kinds[k]}</span>`),
+      `<span>${count.size ? "Bigger is stronger, faded is old news" : "No Powerplay systems in your journals yet"}</span>`].join("");
+  }
+  // Rings say what a color alone can't: a stronghold, one power moving in, or two at it.
+  function drawPower(m, p, r) {
+    ctx.globalAlpha = m.alpha;
+    const at = r * m.size, dot = m.kind === "none" ? "84,98,136" : m.kind === "held" || m.kind === "stronghold" ? powerRgb(m.powers[0]) : "215,222,235";
+    ctx.drawImage(sprite(dot, true), p[0] - at, p[1] - at, at * 2, at * 2);
+    if (m.kind === "stronghold" || m.kind === "moving" || m.kind === "contested") {
+      const n = m.powers.length, ring = m.kind === "stronghold" ? at * 0.62 : r * 0.7;
+      ctx.lineWidth = 1.6;
+      m.powers.forEach((name, i) => { ctx.beginPath(); ctx.arc(p[0], p[1], ring, i * 2 * Math.PI / n, (i + 1) * 2 * Math.PI / n); ctx.strokeStyle = `rgb(${powerRgb(name)})`; ctx.stroke(); });
+      ctx.lineWidth = 1;
+    }
+    ctx.globalAlpha = 1;
+  }
   const extras = () => [["squad", "faction", VIOLET, "Squad faction"], ...Object.entries(PINS).map(([k, [rgb, name, layer]]) => [layer, k, rgb, name])]
     .filter(([layer, k]) => show[layer] && info.places.some((p) => (k === "faction" ? p.faction : p[k].length)));
   const fade = (from, to) => M.clamp((cam.dist - from) / (to - from), 0, 1);   // 0 closer than from, 1 past to
@@ -386,7 +428,7 @@ const GalaxyMap = (() => {
 
   function drawTrail(l) {
     if (!show.trail || !flights.length) return;
-    const end = Math.floor(upTo ?? flights.length), bands = 24, strong = 0.45 + 0.55 * fade(40, 3000);   // calmer among the systems
+    const end = Math.floor(upTo ?? flights.length), bands = 24, strong = (0.45 + 0.55 * fade(40, 3000)) * (colour === "power" ? 0.3 : 1);   // calmer among the systems, and under the powers' colors
     for (let b = 0; b < bands; b++) {
       const from = Math.floor(end * b / bands), to = Math.floor(end * (b + 1) / bands), t = b / (bands - 1);
       for (const byCarrier of [false, true]) {
@@ -436,11 +478,12 @@ const GalaxyMap = (() => {
       }
       ctx.strokeStyle = `rgba(120,170,220,${0.28 * near})`; ctx.stroke();
     }
+    const now = Date.now();
     for (const { s, p } of hits) {
+      if (colour === "power") { drawPower(markOf(s, now), p, M.clamp(base * Math.pow(cam.dist / p[2], 0.6) * 1.15, 5, 30)); continue; }
       const r = M.clamp(base * Math.pow(cam.dist / p[2], 0.6) * (1 + (s.score || 0) / 90), 4, 30);
       ctx.drawImage(sprite(s.unseen ? "150,160,190" : colourOf(s), true), p[0] - r, p[1] - r, r * 2, r * 2);
     }
-    const now = Date.now();
     for (const { s, p } of hits) {      // your squad's faction: the ring fades as the news gets old
       const place = places.get(s.name.toLowerCase());
       if (!place || !ringed(place)) continue;
@@ -530,7 +573,7 @@ const GalaxyMap = (() => {
     for (const h of [picked, hover]) if (h) {
       const p = l.project(h.star_pos); if (!p) continue;
       ctx.beginPath(); ctx.arc(p[0], p[1], h === picked ? 14 : 11, 0, 6.3); ctx.strokeStyle = h === picked ? "#ff8c1a" : "#fff"; ctx.lineWidth = 1.6; ctx.stroke(); ctx.lineWidth = 1;
-      if (!named.includes(h.name)) { label(h.name, p[0] + 18, p[1] + 4, "#fff", `bold 12px ${MONO}`, h === hover); named.push(h.name); }
+      if (!named.includes(h.name)) { label(colour === "power" && h.powerplay && h.powerplay.power ? `${h.name} · ${h.powerplay.power}` : h.name, p[0] + 18, p[1] + 4, "#fff", `bold 12px ${MONO}`, h === hover); named.push(h.name); }
     }
     for (const o of pins) if (o.s && !named.includes(o.s.name)) { const p = l.project(o.s.star_pos); label(o.s.name, p[0] + 11, p[1] + 4, "#fff", `bold 11px ${MONO}`); named.push(o.s.name); }
     for (const r of refs) {
@@ -576,7 +619,7 @@ const GalaxyMap = (() => {
     const status = s.unseen ? "You haven't been there" : s.first_discovery ? "First discovery" : s.generated_name && s.in_dump !== null ? "Uncharted" : s.cache_only && !s.in_dump ? "Visited, no record here" : "Known";
     const rows = [["Region", s.region], ["From you", ly(distTo(s.star_pos, youPos()))], ["From Sol", ly(s.dist_from_sol)], ["Status", status],
       ["Visits", s.visits || null], ["Last visit", lastSeen.has(s.name) ? lastSeen.get(s.name).slice(0, 10) : null], ["Scanned", s.fully_fss ? "Every body found" : s.honked ? "Honked" : null], ["Score", s.score || null]];
-    box.innerHTML = `<div class="gm-card-head"><strong>${esc(s.name)}</strong>${copyBtnHtml(s.name)}<button type="button" class="gm-close" data-gm="close" aria-label="Close">✕</button></div>${waiting(s)}
+    box.innerHTML = `<div class="gm-card-head"><strong>${esc(s.name)}</strong>${copyBtnHtml(s.name)}<button type="button" class="gm-close" data-gm="close" aria-label="Close">✕</button></div>${waiting(s)}${powerBlock(s)}
       <dl>${rows.filter((r) => r[1] != null).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
       ${(s.poi_kinds || []).length ? `<div class="gm-tags">${s.poi_kinds.map((k) => `<span class="tag">${esc(String(k).replace(/_/g, " "))}</span>`).join("")}</div>` : ""}
       <button type="button" class="btn-link" data-gm="page">Open full page</button>`;
@@ -585,6 +628,15 @@ const GalaxyMap = (() => {
   const WORK = { bond: ["Combat bonds"], bondship: ["Ship bonds"], bondfoot: ["On foot bonds"], bounty: ["Bounties"], fine: ["Fines on you, paid back"],
     warday: ["War days won", "day"], warwin: ["Winning the war", "win"], ore: ["Mined ore", "ton"], haul: ["Cargo", "ton"], spot: ["Good mining spots", "spot"],
     system: ["Systems scanned", "system"], map: ["Bodies mapped", "body"], bio: ["Bio samples", "sample"] };
+  function powerBlock(s) {
+    const pp = s.powerplay; if (!pp) return "";
+    const m = markOf(s, 0), sub = (t) => `<div class="gm-sub">${esc(t)}</div>`, pct = (v) => (v > 0 && v < 0.01 ? "under 1%" : `${Math.round(v * 100)}%`);
+    const rgb = m.powers.length ? powerRgb(m.powers[0]) : "150,160,190";
+    const title = pp.power ? `${pp.power}${pp.power === info.power ? ", your power" : ""}` : m.kind === "contested" ? "Contested" : m.kind === "moving" ? `${m.powers[0]} is moving in` : "Held by nobody";
+    const lines = pp.power ? [pp.state, (pp.reinforced || pp.undermined) && `Reinforced ${(pp.reinforced || 0).toLocaleString()} · Undermined ${(pp.undermined || 0).toLocaleString()}`]
+      : pp.race.filter(([, v]) => v > 0).slice(0, 5).map(([name, v]) => `${name}${name === info.power ? " (you)" : ""} ${pct(v)}`);
+    return `<div class="gm-job" style="border-color:rgb(${rgb})"><span class="gm-kind" style="color:rgb(${rgb})">Powerplay</span><div>${esc(title)}</div>${lines.filter(Boolean).map(sub).join("")}${sub(`As you saw it ${ctAgo(pp.seen_at)}`)}</div>`;
+  }
   // What's waiting at a system, one block for each thing.
   function waiting(s) {
     const p = places.get(s.name.toLowerCase()); if (!p) return "";
@@ -654,7 +706,7 @@ const GalaxyMap = (() => {
   function paint() {      // the buttons, as they stand
     el("gm-colour").value = colour;
     document.querySelectorAll("[data-gmshow]").forEach((b) => b.setAttribute("aria-pressed", String(show[b.dataset.gmshow])));
-    el("gm-legend").innerHTML = [...LEGEND[colour].map(([rgb, name]) => `<span><i style="background:rgb(${rgb})"></i>${esc(name)}</span>`),
+    el("gm-legend").innerHTML = (colour === "power" ? powerLegend() : "") + [...LEGEND[colour].map(([rgb, name]) => `<span><i style="background:rgb(${rgb})"></i>${esc(name)}</span>`),
       ...extras().map(([, , rgb, name]) => `<span><i class="gm-hollow" style="border-color:rgb(${rgb})"></i>${esc(name)}</span>`)].join("");
     document.querySelector('[data-gmgo="work"]').classList.toggle("hidden", !info.places.length);
     document.querySelector('[data-gmshow="squad"]').classList.toggle("hidden", !info.connected);
@@ -742,7 +794,13 @@ const GalaxyMap = (() => {
     el("gm-found").addEventListener("pointerdown", (e) => { const li = e.target.closest("[data-gmopt]"); if (li) { e.preventDefault(); choose(Number(li.dataset.gmopt)); } });
 
     el("galaxy-map").addEventListener("click", (e) => {
-      const go = e.target.closest("[data-gmgo]"), angle = e.target.closest("[data-gmview]"), layer = e.target.closest("[data-gmshow]"), act = e.target.closest("[data-gm]");
+      const go = e.target.closest("[data-gmgo]"), angle = e.target.closest("[data-gmview]"), layer = e.target.closest("[data-gmshow]"), act = e.target.closest("[data-gm]"), power = e.target.closest("[data-gmpower]");
+      if (power) {
+        const name = power.dataset.gmpower;
+        only = only === name ? null : name; paint(); wake();
+        const again = [...document.querySelectorAll("[data-gmpower]")].find((b) => b.dataset.gmpower === name); if (again) again.focus();
+        return;
+      }
       if (go) {
         const to = go.dataset.gmgo, near = (p, name) => { const s = byName.get((name || "").toLowerCase()); if (s) pick(s); else flyTo(p, CLOSE); };
         if (to === "all" || to === "core") { picked = null; card(); }

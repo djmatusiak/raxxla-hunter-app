@@ -63,5 +63,13 @@ const legs = M.legs([jump("A", [0, 0, 0], "Location"), jump("B", [30, 0, 0], "FS
 check("a gap in the journals isn't drawn as a flight", legs.map((l) => (l.from ? 1 : 0)).join("") === "010100", legs.map((l) => !!l.from));
 check("carrier jumps are known", legs[3].carrier && !legs[1].carrier);
 
+// Colored by power: what each system looks like.
+const NOW = Date.parse("2026-12-29T00:00:00Z"), pp = (more) => ({ power: null, state: "Unoccupied", seen_at: "2026-12-28T00:00:00Z", race: [], leading: [], ...more });
+const mark = (more, only = null) => M.powerMark(more && pp(more), NOW, only);
+check("the kinds of system", [null, {}, { leading: ["A"] }, { leading: ["A", "B"] }, { power: "A", state: "Exploited" }, { power: "A", state: "Stronghold" }].map((x) => mark(x).kind).join() === "none,open,moving,contested,held,stronghold");
+check("stronger is bigger", mark({ power: "A", state: "Stronghold" }).size > mark({ power: "A", state: "Fortified" }).size && mark({ power: "A", state: "Fortified" }).size > mark({ power: "A", state: "Exploited" }).size);
+check("old news fades", mark({ seen_at: "2026-12-28T00:00:00Z" }).alpha > mark({ seen_at: "2026-12-10T00:00:00Z" }).alpha && mark({ seen_at: "2026-12-10T00:00:00Z" }).alpha > mark({ seen_at: "2026-06-10T00:00:00Z" }).alpha);
+check("picking a power dims the others", mark({ power: "A", state: "Exploited" }, "A").alpha === 1 && mark({ leading: ["A", "B"] }, "B").alpha === 1 && mark({ power: "B", state: "Exploited" }, "A").alpha < 0.2 && mark(null, "A").alpha < 0.2);
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

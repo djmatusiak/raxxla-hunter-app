@@ -738,6 +738,10 @@ select, input {
 .gm-kind { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
 .gm-sub { color: var(--muted); font-size: 0.78rem; }
 .gm-go { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
+#gm-legend i.gm-open { background: rgb(215,222,235); }
+#gm-legend i.gm-split { background: none; border: 2px solid; border-color: rgb(255,115,195) rgb(255,115,195) rgb(110,200,255) rgb(110,200,255); }
+#gm-legend button { font: inherit; color: inherit; background: none; border: 0; border-radius: 4px; padding: 0 0.25rem; cursor: pointer; }
+#gm-legend button:hover, #gm-legend button[aria-pressed="true"] { color: var(--fg); background: var(--bg-3); }
 #gm-legend i.gm-hollow { background: none; border: 2px solid; }
 #gm-missing { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; font-size: 0.78rem; color: var(--muted); }
 #gm-missing span { pointer-events: auto; }
