@@ -15893,7 +15893,7 @@ function lhOrderReview(o, st) {
 
 // Your squad's contact list. Green and blue are name tags; tracked and wanted ones get reported.
 const LH_MARKS = { wanted: "Wanted", track: "Track", ally: "Ally", squad: "Squad" };
-const LH_HOW = { scan: "ship targeted", chat: "system chat", fight: "fight" };
+const LH_HOW = { scan: "ship targeted", chat: "system chat", fight: "fight", logged: "logged by hand" };
 function lhContactsHtml(d, st) {
   const c = d.contacts, open = st.open === "sightings" && st.doc;
   if (!c || !d.checked_at) return "";
@@ -15904,10 +15904,10 @@ function lhContactsHtml(d, st) {
     <div class="lh-row">${c.news ? lhOpenBtn(st, "sightings", `Send ${lhCount(c.news, "sighting")}`, true) : ""}
       <label title="While you play: gets the list every 5 minutes, and tells your squad when you come across a tracked or wanted commander"><input type="checkbox" id="lh-spot"${c.on ? " checked" : ""}${st.busy ? " disabled" : ""}> Watch for them and report</label>
       ${lhLink(`${d.site}/squads/contacts`, "Open contact list")}</div>
-    <div class="muted lh-foot">${c.sent_at ? `Sent ${lhAgo(c.sent_at)}. ` : ""}A report says when and in which system you met them, so your squad also sees where you were. Only tracked and wanted ones are reported.</div>
+    <div class="muted lh-foot">${c.sent_at ? `Sent ${lhAgo(c.sent_at)}. ` : ""}A report says when and in which system you met them, or logged them by hand on Hunter's Contacts page. So your squad may also see where you were. Only tracked and wanted ones are reported.</div>
     ${open ? lhReview(st, "sightings", `<table class="lh-table"><thead><tr><th>Commander</th><th>System</th><th>When</th><th>How</th><th>Ship</th></tr></thead><tbody>${st.doc.sightings.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.system)}</td><td>${lhAgo(x.seen_at)}</td><td>${LH_HOW[x.how] || ""}</td><td>${esc([x.ship, x.squadron && `[${x.squadron}]`, x.legal, x.bounty && lhCr(x.bounty)].filter(Boolean).join(" · "))}</td></tr>`).join("")}</tbody></table>`, "Send to my squad", !st.doc.sightings.length) : ""}
     ${lhSaid(st, "sightings")}
-    ${rows.length ? `<div class="lh-scroll"><table class="lh-table"><thead><tr><th>Commander</th><th>Mark</th><th>Why</th><th>You last saw them</th></tr></thead><tbody>${rows.map((x) => `<tr><td><strong>${esc(x.name)}</strong></td><td><span class="lh-mark lh-${LH_MARKS[x.mark] ? x.mark : "track"}">${LH_MARKS[x.mark] || ""}</span></td><td>${esc(x.reason)}</td><td>${x.met ? `${esc(x.met.system)}, ${lhAgo(x.met.seen_at)}` : `<span class="muted">never</span>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">Nobody is on your squad's list yet.</p>`}</div>`;
+    ${rows.length ? `<div class="lh-scroll"><table class="lh-table"><thead><tr><th>Commander</th><th>Mark</th><th>Why</th><th>Last place you know</th></tr></thead><tbody>${rows.map((x) => `<tr><td><strong>${esc(x.name)}</strong></td><td><span class="lh-mark lh-${LH_MARKS[x.mark] ? x.mark : "track"}">${LH_MARKS[x.mark] || ""}</span></td><td>${esc(x.reason)}</td><td>${x.met ? `${esc(x.met.system)}, ${lhAgo(x.met.seen_at)}` : `<span class="muted">never</span>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">Nobody is on your squad's list yet.</p>`}</div>`;
 }
 
 // Lighthouse won't take this version any more. u is the update that is ready, if one is (updateState.info).
@@ -16708,7 +16708,7 @@ function renderContactsList() {
         ${r.squadmate ? `<span class="ct-sq" title="${[r.on_roster && "On your pasted roster", r.squad_msgs && `Spoke on your squadron channel ${r.squad_msgs}×`, !r.on_roster && !r.squad_msgs && "Last scanned wearing your squadron's tag"].filter(Boolean).join(" · ")}">squad</span>` : ""}
         ${r.pvp ? `<span class="ct-pvp" title="PvP encounters">⚔${esc(r.pvp)}</span>` : ""}
       </div>
-      <div class="ct-row-sub">${status}${r.last_system ? ` · <span class="system" data-system="${esc(r.last_system)}">${esc(r.last_system)}</span>` : ""}</div>
+      <div class="ct-row-sub">${status}${r.last_system ? ` · <span class="system" data-system="${esc(r.last_system)}">${esc(r.last_system)}</span>${r.last_system_at ? ` ${esc(ctAgo(r.last_system_at))}` : ""}` : ""}</div>
     </div>`;
   }).join("") + (rows.length > shown.length ? `<p class="muted" style="padding:0.6rem">…and ${(rows.length - shown.length).toLocaleString()} more — search to narrow it down.</p>` : "")
     : `<p class="muted" style="padding:0.6rem">${contactsState.scope === "tracked" ? "No one tracked yet — pick a commander and press Track." : "No one matches."}</p>`;

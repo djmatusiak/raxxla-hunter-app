@@ -134,6 +134,7 @@ def isolated_app(model: dict | None = None):
     import colonisation_markets as col_markets_mod
     import colonisation_plans as col_plans_mod
     import colonisation_stock as col_stock_mod
+    import contact_store as contact_mod
     import deposit_store as deposit_mod
     import lighthouse as lighthouse_mod
     import marked_pictures as pictures_mod
@@ -154,6 +155,7 @@ def isolated_app(model: dict | None = None):
                    col_plans_mod.LEGACY, col_stock_mod.LEGACY, col_markets_mod.STORE, col_arch_mod.STORE, unrecorded_mod.STORE)
     saved_deposit_dir = deposit_mod.DIR
     saved_link, lighthouse_mod.STORE = lighthouse_mod.STORE, tmp / "library" / "lighthouse.json"
+    saved_contacts, contact_mod._STORE = contact_mod._STORE, tmp / "state" / "contacts.json"
     saved_avatar, avatar_mod.STORE = avatar_mod.STORE, tmp / "library" / "avatar.png"
     saved_pictures, pictures_mod.DIR = pictures_mod.DIR, tmp / "userdata" / "marked_pictures"
     saved_body_notes, body_notes_mod.STORE = body_notes_mod.STORE, tmp / "userdata" / "body_notes.json"
@@ -182,6 +184,7 @@ def isolated_app(model: dict | None = None):
          unrecorded_mod.STORE) = saved_state
         deposit_mod.DIR = saved_deposit_dir
         lighthouse_mod.STORE = saved_link
+        contact_mod._STORE = saved_contacts
         avatar_mod.STORE = saved_avatar
         body_notes_mod.STORE = saved_body_notes
         pictures_mod.DIR = saved_pictures

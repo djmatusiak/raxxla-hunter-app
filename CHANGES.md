@@ -2,6 +2,11 @@
 
 Shown in Hunter when it offers an update, so write each line for the people who use it.
 
+## 0.14.1
+
+- A place you log by hand on the Contacts page now shows in the list, and stays there when that commander comes online again. The list also says how old each place is.
+- Places you logged by hand now go to your squad too, for tracked and wanted commanders on its list. They follow the same switch and Send button as other sightings.
+
 ## 0.14.0
 
 - Your squad's contact list from Lighthouse is on the Lighthouse page: squad in green, allies in blue, commanders to track in yellow and the wanted in red, and when you last came across each.

@@ -24,6 +24,14 @@ class ContactWatch(unittest.TestCase):
                          [("12:00", "A", "fight", "Python", "Clean", 5), ("10:55", "B", "fight", None, None, None)])
         self.assertNotIn("hello", str(got))
 
+    def test_places_logged_by_hand(self):
+        info = {"some pirate": {"name": "Some Pirate", "seen": [{"system": "alpha", "at": "2026-12-11T10:00:00Z"}]}, "never met": {"name": "Never Met", "seen": [{"system": "typed", "at": "2026-12-12T10:00:00Z"}]},
+                "noted": {"name": "Noted", "seen": []}}
+        people = cw.with_logged([{"key": "some pirate", "name": "Some Pirate", "scans": [scan("10T10:00")]}, {"key": "x", "name": "X"}], info, {"Alpha": {}})
+        self.assertEqual([p["name"] for p in people], ["Some Pirate", "X", "Never Met"])
+        got = cw.news([{"name": n, "mark": "track", "sent": None} for n in ("somepirate", "Never Met")], people, NOW)
+        self.assertEqual([(x["name"], x["system"], x["how"]) for x in got], [("somepirate", "A", "scan"), ("somepirate", "Alpha", "logged"), ("Never Met", "typed", "logged")])
+
     def test_only_what_is_new_and_wanted(self):
         people = [{"name": "Some Pirate", "scans": [scan("10T10:00"), scan("12T10:00"), scan("30T10:00")]}, {"name": "Friend", "scans": [scan("12T10:00")]},
                   {"name": "Old", "scans": [{"timestamp": "2026-11-19T10:00:00Z", "system": "A"}]}]

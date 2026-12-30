@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import bond_ledger
 import faction_watch
+import contact_store
 import contacts
 import lighthouse
 import net_gateway
@@ -491,6 +492,27 @@ class TestLighthouse(unittest.TestCase):
                 self.assertNotIn(word, json.dumps(site.asked))
             self.assertEqual(client.get("/api/lighthouse").get_json()["contacts"]["news"], 0)
             self.assertEqual(self.post(client, "sightings")[0], 400, "nothing new to tell")
+
+    def test_a_place_logged_by_hand(self):
+        """The friends panel shows a friend's system, the journal only that they came online."""
+        place = lambda client: next(r for r in client.get("/api/contacts?scope=all").get_json()["rows"] if r["key"] == "some pirate")
+        with isolated_app(self.met()) as (client, _):
+            self.assertEqual(place(client)["last_system"], "Beta")
+            contact_store.log_location("Some Pirate", "Gamma", self.now(0.8))
+            row = place(client)
+            self.assertEqual((row["last_system"], row["last_system_at"]), ("Gamma", self.now(0.8)), "they came online after that, but that has no place")
+            self.assertGreater(row["last_seen"], row["last_system_at"])
+            contact_store.log_location("Stranger", "Nowhere", self.now(0.1))
+            self.linked(client)
+            self.listed(client)
+            c = client.get("/api/lighthouse").get_json()["contacts"]
+            self.assertEqual((c["news"], c["list"][0]["met"]["system"]), (3, "Gamma"))
+            shown = client.get("/api/lighthouse/sightings").get_json()["sightings"]
+            self.assertEqual([(x["system"], x["how"]) for x in shown], [("Alpha", "scan"), ("Beta", "fight"), ("Gamma", "logged")])
+            with Site({"sent_at": "now", "contacts": self.told(shown[-1]["seen_at"])}) as site:
+                self.assertEqual(self.post(client, "sightings")[0], 200)
+            self.assertEqual(site.asked[0]["data"]["sightings"], shown)
+            self.assertNotIn("Nowhere", json.dumps(site.asked))
 
     def test_watching_for_contacts(self):
         m, spotter = self.met(), lighthouse.Spotter()

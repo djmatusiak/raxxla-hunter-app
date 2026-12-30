@@ -834,7 +834,7 @@ def _lighthouse_auto_loop():
                 continue
             commander = CFG.commander or d.get("commander")
             _lighthouse_auto.turn(commander, d.get("faction_watch"))
-            _lighthouse_spotter.turn(commander, d.get("contacts"))
+            _lighthouse_spotter.turn(commander, _contact_book(d))
         except Exception as e:
             print(f"  [lighthouse] {type(e).__name__}: {e}", flush=True)
 
@@ -852,11 +852,17 @@ def _lighthouse_faction(d, link) -> dict | None:
             "sent_at": link.get("faction_at"), "problem": _lighthouse_auto.problem if link.get("auto") else None}
 
 
+def _contact_book(d) -> dict:
+    """Everyone from the journals, with the places you logged by hand beside them."""
+    book = d.get("contacts") or {}
+    return {**book, "people": contact_watch.with_logged(book.get("people", []), contact_store.all_info(), d.get("systems") or {})}
+
+
 def _lighthouse_contacts(d, link) -> dict | None:
     """Your squad's contact list, and beside each name when you last came across them. That part stays here."""
     if not link.get("contacts"):
         return None
-    book = d.get("contacts") or {}
+    book = _contact_book(d)
     known = {contact_watch.slug(p["name"]): p for p in book.get("people", [])}
     met = {c["name"]: contact_watch.encounters(known[k])[-1:] for c in link["contacts"]["list"] if (k := contact_watch.slug(c["name"])) in known}
     return {"squad": link["contacts"]["squad"], "on": bool(link.get("spot")), "news": len(lighthouse.sightings(link, book)),
@@ -961,7 +967,7 @@ def lighthouse_faction():
 def lighthouse_sightings():
     """Exactly what Send would tell your squad about the commanders on its list."""
     try:
-        return jsonify(lighthouse.sightings_doc(lighthouse.load(), data().get("contacts")))
+        return jsonify(lighthouse.sightings_doc(lighthouse.load(), _contact_book(data())))
     except lighthouse.LighthouseError as e:
         return jsonify({"error": str(e)}), 400
 
@@ -1014,7 +1020,7 @@ def lighthouse_action(action):
             lighthouse.set_auto(body.get("on") is True)
             _lighthouse_auto.rest_until = 0.0
         elif action == "sightings":
-            lighthouse.send_sightings(commander, d.get("contacts"))
+            lighthouse.send_sightings(commander, _contact_book(d))
         elif action == "spot":
             lighthouse.set_spot(body.get("on") is True)
             _lighthouse_spotter.again()
@@ -3781,11 +3787,12 @@ def api_contacts():
 
 def _apply_logged(row: dict, entry) -> None:
     """A location you logged by hand wins the list's "last placed in" when
-    it's newer than anything the journal has."""
+    it's newer than the last place the journal has. Coming online is newer
+    news of them, but says nothing about where."""
     logged = contact_store.logged_sightings(entry)
-    if logged and (logged[-1]["last"] > (row.get("last_seen") or "")):
-        row["last_system"] = logged[-1]["system"]
-        row["last_seen"] = logged[-1]["last"]
+    if logged and logged[-1]["last"] > (row.get("last_system_at") or ""):
+        row["last_system"], row["last_system_at"] = logged[-1]["system"], logged[-1]["last"]
+        row["last_seen"] = max(row.get("last_seen") or "", logged[-1]["last"])
 
 
 def _tracked_carrier_positions(snap, tracked) -> dict:

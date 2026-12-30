@@ -444,6 +444,7 @@ def summary_row(p: dict, running: bool, now: datetime | None = None) -> dict:
         "wing": len(p["wing"]), "pvp": len(p["pvp"]), "squad_msgs": p.get("squad_msgs", 0),
         "ship": last_scan.get("ship"), "squadron": last_scan.get("squadron"),
         "last_system": p["sightings"][-1]["system"] if p["sightings"] else None,
+        "last_system_at": p["sightings"][-1]["last"] if p["sightings"] else None,
     }
 
 

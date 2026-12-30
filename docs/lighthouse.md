@@ -15,7 +15,7 @@ and your combat bond claims for jobs you are flying on. Code: [lighthouse.py](..
   and when you were there. You press Send or **Illuminate**, or tick **Send automatically**. That starts off, goes off when you change squad,
   and leaves the site alone for 15 minutes after a try that failed.
 - **Contacts** is your squad's list of commanders: squad, ally, track or wanted. For tracked and wanted ones a report says when and in which system
-  you came across them, how (a ship you targeted, a message of theirs in system chat, a fight), and from a scan their ship, squadron tag, legal status and
+  you came across them, how (a ship you targeted, a message of theirs in system chat, a fight, or a place you logged by hand on the Contacts page), and from a scan their ship, squadron tag, legal status and
   bounty. It looks back 30 days for a new name. Moments less than an hour apart in one system are one encounter. You press Send, or tick **Watch for them and
   report**: then, while the game runs, Hunter asks for the list every 5 minutes and reports at most once a minute. That starts off, goes off when you change
   squad, and rests for 15 minutes after a try that failed. **Illuminate** sends sightings only while it is on. See `contact_watch.py`.
@@ -128,7 +128,7 @@ With no cash-ins it only tells the job how the war stands.
 ## The sightings document
 
 `format` is `raxxla-hunter/sightings`, `version` 1, with the `squad` it is for and up to 100 `sightings[]`: `name`, `seen_at` (the last moment of it), `system`, `how`
-(`scan`, `chat` or `fight`), `ship`, `squadron`, `legal`, `bounty`. The list is in the answer to `orders` too, as `contacts`: null without a squad. `mark` is `squad`,
+(`scan`, `chat`, `fight` or `logged`; Lighthouse knows the last one since its file 0035), `ship`, `squadron`, `legal`, `bounty`. The list is in the answer to `orders` too, as `contacts`: null without a squad. `mark` is `squad`,
 `ally`, `track` or `wanted`, and `sent` the newest sighting Lighthouse has from this commander. Lighthouse drops anyone who is not tracked or wanted.
 
 ## The faction document

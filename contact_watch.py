@@ -1,4 +1,5 @@
-"""When and where you came across a commander, out of your own journals (contacts.py).
+"""When and where you came across a commander, out of your own journals (contacts.py), and the places
+you logged by hand (contact_store.py): the game shows a friend's system but never writes it down.
 
 For your squad's contact list on Lighthouse: only commanders on it who are marked to be tracked or
 wanted are ever asked for here. What someone said, your friends list and your wings stay out of it.
@@ -10,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 SAME = timedelta(hours=1)       # closer together, in one system, is one encounter. Lighthouse counts the same way.
 DAYS = 30                       # how far back a name that is new on the list is looked up
 TRACKED = ("track", "wanted")
-_HOW = ("fight", "scan", "chat")
+_HOW = ("fight", "scan", "chat", "logged")
 _FACTS = ("ship", "squadron", "legal", "bounty")
 
 
@@ -29,12 +30,24 @@ def _at(ts) -> datetime | None:
         return None
 
 
+def with_logged(people: list[dict], info: dict, systems: dict) -> list[dict]:
+    """People with "logged": [{system, at}] from what you saved about them. Someone the journals never met is added.
+    A system you typed gets the game's own spelling, if you have been there."""
+    spelled = {n.lower(): n for n in systems}
+    logged = {k: [{"system": spelled.get(s["system"].lower(), s["system"]), "at": s["at"]} for s in e.get("seen") or []]
+              for k, e in info.items() if e.get("seen")}
+    out = [{**p, "logged": logged[p["key"]]} if p.get("key") in logged else p for p in people]
+    met = {p.get("key") for p in people}
+    return out + [{"key": k, "name": info[k].get("name") or k, "logged": seen} for k, seen in logged.items() if k not in met]
+
+
 def encounters(person: dict) -> list[dict]:
     """[{seen_at, system, how, ship, squadron, legal, bounty}], oldest first; seen_at is the last moment of it."""
     seen = [{"seen_at": s.get("timestamp"), "system": s.get("system"), "how": "scan", "ship": s.get("ship"), "squadron": s.get("squadron"),
              "legal": s.get("legal_status"), "bounty": s.get("bounty")} for s in person.get("scans", [])]
     seen += [{"seen_at": p.get("timestamp"), "system": p.get("system"), "how": "fight"} for p in person.get("pvp", [])]
     seen += [{"seen_at": m.get("timestamp"), "system": m.get("system"), "how": "chat"} for m in person.get("messages", [])]
+    seen += [{"seen_at": s["at"], "system": s["system"], "how": "logged"} for s in person.get("logged", [])]
     out: list[dict] = []
     for x in sorted((x for x in seen if x["system"] and _at(x["seen_at"])), key=lambda x: x["seen_at"]):
         x = {**dict.fromkeys(_FACTS), **x}
