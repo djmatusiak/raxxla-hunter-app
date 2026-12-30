@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import bond_ledger
 import faction_watch
+import contacts
 import lighthouse
 import net_gateway
 from tests.support import fake_network, fixture_model, isolated_app, no_network, system_record
@@ -441,6 +442,96 @@ class TestLighthouse(unittest.TestCase):
                 turn()
             self.assertEqual(sent, [])
 
+    LIST = {"squad": "Wing", "list": [{"name": "Some Pirate", "mark": "wanted", "reason": "Pirate", "sent": None}, {"name": "Old Friend", "mark": "ally", "reason": "", "sent": None},
+                                      {"name": "Never Met", "mark": "track", "reason": "", "sent": None}, {"name": "Odd", "mark": "purple"}, "x"]}
+
+    def met(self, running=True):
+        """A book as the parser keeps it, with three people in it."""
+        m, book = model(), contacts.Tracker()
+        self.now = lambda hours: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - hours * 3600))
+        targeted = lambda who, hours, **more: {"event": "ShipTargeted", "timestamp": self.now(hours), "PilotName": f"$cmdr_decorate:#name={who};", "Ship_Localised": "Python", "LegalStatus": "Wanted", **more}
+        for ev, system in [(targeted("Some Pirate", 24 * 40), "Long Ago"), (targeted("Old Friend", 5), "Home"), (targeted("Stranger", 4), "Private"),
+                           ({"event": "ReceiveText", "timestamp": self.now(3), "From": "Some Pirate", "Channel": "starsystem", "Message": "secret words"}, "Alpha"),
+                           (targeted("Some Pirate", 2.5, Bounty=900, SquadronID="EVIL"), "Alpha"),
+                           ({"event": "Interdicted", "timestamp": self.now(1), "IsPlayer": True, "Interdictor": "Some Pirate", "Submitted": False}, "Beta"),
+                           ({"event": "Friends", "timestamp": self.now(0.5), "Name": "Some Pirate", "Status": "Online"}, "Beta")]:
+            book.feed(ev, system)
+        if not running:
+            book.feed({"event": "Shutdown", "timestamp": self.now(0.4)}, "Beta")
+        m["contacts"] = book.result()
+        return m
+
+    def listed(self, client, answer=None):
+        with Site({"orders": [], "contacts": answer or self.LIST}):
+            self.assertEqual(self.post(client, "check")[0], 200)
+
+    def told(self, *sent):
+        return {**self.LIST, "list": [{**self.LIST["list"][0], "sent": sent[0] if sent else None}, *self.LIST["list"][1:3]]}
+
+    def test_the_squads_contacts(self):
+        with isolated_app(self.met()) as (client, _):
+            self.linked(client)
+            self.assertIsNone(client.get("/api/lighthouse").get_json()["contacts"], "a Lighthouse without such a list")
+            with no_network() as sent:
+                for action, body in (("sightings", {}), ("spot", {"on": True})):
+                    self.assertEqual(self.post(client, action, body)[0], 400)
+            self.assertEqual(sent, [])
+            self.listed(client)
+            c = client.get("/api/lighthouse").get_json()["contacts"]
+            self.assertEqual((c["on"], c["news"], [(x["name"], (x["met"] or {}).get("system")) for x in c["list"]]),
+                             (False, 2, [("Some Pirate", "Beta"), ("Old Friend", "Home"), ("Never Met", None)]))
+            shown = client.get("/api/lighthouse/sightings").get_json()
+            self.assertEqual([(x["name"], x["system"], x["how"], x["ship"], x["squadron"], x["legal"], x["bounty"]) for x in shown["sightings"]],
+                             [("Some Pirate", "Alpha", "scan", "Python", "EVIL", "Wanted", 900), ("Some Pirate", "Beta", "fight", None, None, None, None)])
+            with Site({"sent_at": "now", "contacts": self.told(shown["sightings"][-1]["seen_at"])}) as site:
+                self.assertEqual(self.post(client, "sightings")[0], 200)
+            self.assertEqual({**site.asked[0]["data"], "exported_at": 0}, {**shown, "exported_at": 0}, "what was shown is what goes")
+            self.assertEqual((site.asked[0]["action"], site.asked[0]["data"]["squad"]), ("contacts", "Wing"))
+            for word in ("secret", "Friend", "Stranger", "Private", "Home", "Long Ago", "Online"):
+                self.assertNotIn(word, json.dumps(site.asked))
+            self.assertEqual(client.get("/api/lighthouse").get_json()["contacts"]["news"], 0)
+            self.assertEqual(self.post(client, "sightings")[0], 400, "nothing new to tell")
+
+    def test_watching_for_contacts(self):
+        m, spotter = self.met(), lighthouse.Spotter()
+        turn = lambda: spotter.turn("TESTCMDR", m["contacts"])
+        with isolated_app(m) as (client, _):
+            self.linked(client)
+            self.listed(client)
+            with no_network() as sent:
+                turn()
+            self.assertEqual(sent, [], "off until you switch it on")
+            self.assertEqual(self.post(client, "spot", {"on": True})[0], 200)
+            with Site({"sent_at": "now", "contacts": self.told(self.now(0.9))}, {"contacts": self.told(self.now(0.9))}) as site:
+                turn()
+                turn()
+                spotter.next_report = 0
+                turn()
+                self.assertEqual(len(site.asked), 1, "not again until there is news or time has passed")
+                spotter.next_look = 0
+                turn()
+            self.assertEqual([("data" in a) for a in site.asked], [True, False], "a look at the list tells nothing")
+            # Not while you are out of the game.
+            spotter.again()
+            with no_network() as sent:
+                spotter.turn("TESTCMDR", self.met(running=False)["contacts"])
+            self.assertEqual(sent, [])
+            # Another squad has to ask again.
+            with Site(refusal("no"), {"orders": [], "contacts": {"squad": "Other", "list": self.LIST["list"]}}) as site:
+                turn()
+                spotter.again()
+                turn()
+            self.assertEqual([a["action"] for a in site.asked], ["contacts", "orders"])
+            self.assertFalse(lighthouse.load()["spot"])
+            # Offline: it says so and leaves it for a while.
+            self.assertEqual(self.post(client, "spot", {"on": True})[0], 200)
+            spotter.again()
+            with Site(OSError("x"), OSError("x")) as site:
+                turn()
+                turn()
+            self.assertEqual(len(site.asked), 2)
+            self.assertIn("Could not reach", spotter.problem)
+
     def test_pushes(self):
         push = {"id": "p-1", "system": "Test System", "title": "Win the war", "note": "Go", "started_by": "CMDR Test", "ends_on": "2026-12-31",
                 "pilots": 1, "joined": False, "posts": 2}
@@ -613,7 +704,7 @@ class TestLighthouse(unittest.TestCase):
             self.linked(client, ORDER)
             with no_network() as sent:
                 for headers in ({}, {**OK, "Origin": "https://evil.example"}, {**OK, "Sec-Fetch-Site": "cross-site"}):
-                    for action in ("connect", "check", "send", "faction", "auto", "disconnect"):
+                    for action in ("connect", "check", "send", "faction", "auto", "sightings", "spot", "disconnect"):
                         self.assertEqual(self.post(client, action, {"order": "o-1"}, headers)[0], 403)
                 self.assertEqual(self.post(client, "send", {"order": "other"})[0], 400)
                 self.assertNotEqual(client.get("/api/lighthouse/check").status_code, 200)

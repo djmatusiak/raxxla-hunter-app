@@ -15711,7 +15711,8 @@ const lhUnread = (d) => Object.values(d.chat || {}).reduce((sum, n) => sum + n, 
 function lhNews(before, after) {
   const fresh = (k) => (after[k] || []).filter((x) => !(before[k] || []).some((y) => y.id === x.id)).length;
   const gone = (k) => (before[k] || []).filter((x) => !(after[k] || []).some((y) => y.id === x.id)).length;
-  const added = [[fresh("pushes"), "push"], [fresh("orders"), "system"], [fresh("jobs"), "job"]].filter(([n]) => n).map(([n, w]) => lhCount(n, w));
+  const listed = (d) => ((d.contacts || {}).list || []).map((c) => c.name), met = listed(after).filter((n) => !listed(before).includes(n)).length;
+  const added = [[fresh("pushes"), "push"], [fresh("orders"), "system"], [fresh("jobs"), "job"], [met, "contact"]].filter(([n]) => n).map(([n, w]) => lhCount(n, w));
   const less = [[gone("pushes"), "push"], [gone("orders"), "system"], [gone("jobs"), "job"]].filter(([n]) => n).map(([n, w]) => lhCount(n, w));
   const name = (d) => (d.faction ? d.faction.name : ""), chat = lhUnread(after);
   if (chat > lhUnread(before)) added.push(lhCount(chat, "unread message"));
@@ -15890,6 +15891,25 @@ function lhOrderReview(o, st) {
     <p class="muted">Your squad sees this under your name. Lighthouse can let another squad read it, and shows your squad which one.</p>`, "Send to my squad");
 }
 
+// Your squad's contact list. Green and blue are name tags; tracked and wanted ones get reported.
+const LH_MARKS = { wanted: "Wanted", track: "Track", ally: "Ally", squad: "Squad" };
+const LH_HOW = { scan: "ship targeted", chat: "system chat", fight: "fight" };
+function lhContactsHtml(d, st) {
+  const c = d.contacts, open = st.open === "sightings" && st.doc;
+  if (!c || !d.checked_at) return "";
+  const rank = (x) => Object.keys(LH_MARKS).indexOf(x.mark), rows = [...c.list].sort((a, b) => rank(a) - rank(b));
+  const pill = c.problem ? `<span class="tag warn">Not sending</span>` : c.on ? `<span class="tag good">Watching</span>` : c.news ? `<span class="tag warn">${lhCount(c.news, "sighting")} to send</span>` : "";
+  return `<div class="section-card"><div class="lh-head"><h3>Contacts</h3><span class="tag">${c.list.length}</span>${pill}</div>
+    ${c.problem ? `<p class="lh-said bad">${esc(c.problem)}</p>` : ""}
+    <div class="lh-row">${c.news ? lhOpenBtn(st, "sightings", `Send ${lhCount(c.news, "sighting")}`, true) : ""}
+      <label title="While you play: gets the list every 5 minutes, and tells your squad when you come across a tracked or wanted commander"><input type="checkbox" id="lh-spot"${c.on ? " checked" : ""}${st.busy ? " disabled" : ""}> Watch for them and report</label>
+      ${lhLink(`${d.site}/squads/contacts`, "Open contact list")}</div>
+    <div class="muted lh-foot">${c.sent_at ? `Sent ${lhAgo(c.sent_at)}. ` : ""}A report says when and in which system you met them, so your squad also sees where you were. Only tracked and wanted ones are reported.</div>
+    ${open ? lhReview(st, "sightings", `<table class="lh-table"><thead><tr><th>Commander</th><th>System</th><th>When</th><th>How</th><th>Ship</th></tr></thead><tbody>${st.doc.sightings.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.system)}</td><td>${lhAgo(x.seen_at)}</td><td>${LH_HOW[x.how] || ""}</td><td>${esc([x.ship, x.squadron && `[${x.squadron}]`, x.legal, x.bounty && lhCr(x.bounty)].filter(Boolean).join(" · "))}</td></tr>`).join("")}</tbody></table>`, "Send to my squad", !st.doc.sightings.length) : ""}
+    ${lhSaid(st, "sightings")}
+    ${rows.length ? `<div class="lh-scroll"><table class="lh-table"><thead><tr><th>Commander</th><th>Mark</th><th>Why</th><th>You last saw them</th></tr></thead><tbody>${rows.map((x) => `<tr><td><strong>${esc(x.name)}</strong></td><td><span class="lh-mark lh-${LH_MARKS[x.mark] ? x.mark : "track"}">${LH_MARKS[x.mark] || ""}</span></td><td>${esc(x.reason)}</td><td>${x.met ? `${esc(x.met.system)}, ${lhAgo(x.met.seen_at)}` : `<span class="muted">never</span>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">Nobody is on your squad's list yet.</p>`}</div>`;
+}
+
 // Lighthouse won't take this version any more. u is the update that is ready, if one is (updateState.info).
 function lhOldHtml(d, u) {
   if (!d.too_old) return "";
@@ -15911,7 +15931,7 @@ function lhPageHtml(d, st) {
     <ol><li>On ${lhLink(`${d.site}/hunter`, "raxxla.app/hunter")}, press Make a Code.</li><li>Put it here:</li></ol>
     <div class="lh-row"><input id="lh-code" type="text" autocomplete="off" spellcheck="false" placeholder="HNT-XXXX-XXXX" maxlength="20" aria-label="One-time code">
       ${lhBtn(st, "connect", "Connect", "Connecting…", { main: true })}<span class="muted">as CMDR ${esc(d.commander)}</span></div>
-    <p class="muted">Nothing goes until you press Send or Illuminate, unless you switch that on for your squad's faction. Lighthouse never sees where else you have been.</p>${lhSaid(st, "link")}</div>`;
+    <p class="muted">Nothing goes until you press Send or Illuminate, unless you switch that on for your squad's faction or its contacts. Lighthouse never sees where else you have been.</p>${lhSaid(st, "link")}</div>`;
   const jobs = d.jobs || [], pushes = d.pushes || [], ready = d.orders.filter((o) => o.have && (!o.sent_at || o.newer)).length;
   const empty = (text) => `<p class="muted">${d.checked_at ? text : "Press Check for orders."}</p>`;
   return `<div class="section-card sc-cyan">
@@ -15925,6 +15945,7 @@ function lhPageHtml(d, st) {
     ${pushes.length ? `<div class="section-card"><div class="lh-head"><h3>Pushes</h3><span class="tag">${pushes.length}</span></div>
       ${pushes.map((p) => lhPushHtml(p, st, d.site)).join("")}</div>` : ""}
     <div class="dash-cols">${lhFactionHtml(d, st)}${lhProfileHtml(d, st)}</div>
+    ${lhContactsHtml(d, st)}
     <div class="section-card"><div class="lh-head"><h3>My Jobs</h3><span class="tag">${jobs.length}</span></div>
       ${jobs.map((j) => lhJobHtml(j, { ...st, site: d.site })).join("") || empty("You are not on a job.")}</div>
     <div class="section-card"><div class="lh-head"><h3>Systems Wanted</h3><span class="tag">${d.orders.length}</span>${ready ? `<span class="tag warn">${ready} to send</span>` : ""}</div>
@@ -15937,8 +15958,10 @@ function lhPageHtml(d, st) {
 const lhPicks = (j) => (lhPays(j) ? j.cash_ins.filter((c) => !c.used && c.here && c.war && c.counts).map((c) => c.at) : []);
 // What there is to send, right after a check. `skip` says why something is left to you.
 function lhPlan(d) {
-  const steps = [], f = d.faction, p = d.profile;
+  const steps = [], f = d.faction, p = d.profile, c = d.contacts;
   if (f && f.news.length) steps.push({ name: "Squad faction", done: lhCount(f.news.length, "system"), action: "faction", times: Math.ceil(f.news.length / 100) });
+  // A sighting says where you were, so only if you switched that on.
+  if (c && c.on && c.news) steps.push({ name: "Contacts", done: lhCount(c.news, "sighting"), action: "sightings", times: Math.ceil(c.news / 100) });
   if (p && (!d.profile_at || !p.changed || p.changed.length)) steps.push({ name: "Commander profile", done: "Updated", action: "profile", body: p.shown });
   for (const x of (d.pushes || []).filter(lhToSend)) steps.push(x.work ? { name: x.title, done: x.ready.more ? lhWorkAmount(x.work, x.ready.work[x.work.counts_in]) : "How it stands", action: "work", body: { push: x.id } }
     : { name: x.title, done: x.ready.more ? `${lhNum(x.ready.merits)} merits` : "Who holds it", action: "merits", body: { push: x.id } });
@@ -15991,7 +16014,7 @@ async function lhGetReview() {
   const job = lhState.open.startsWith("job:") && lhState.open.slice(4);
   const push = lhState.open.startsWith("push:") && lhState.open.slice(5);
   const counts = push && (lhState.d.pushes.find((p) => p.id === push) || {}).work ? "work" : "merits";
-  const r = await fetch(push ? `/api/lighthouse/${counts}/${encodeURIComponent(push)}` : job ? `/api/lighthouse/bonds/${encodeURIComponent(job)}?${lhState.picked.map((at) => `at=${encodeURIComponent(at)}`).join("&")}` : lhState.open === "faction" ? "/api/lighthouse/faction" : lhState.open === "profile" ? `/api/lighthouse/profile?${flag("location")}&${flag("carrier_location")}`
+  const r = await fetch(push ? `/api/lighthouse/${counts}/${encodeURIComponent(push)}` : job ? `/api/lighthouse/bonds/${encodeURIComponent(job)}?${lhState.picked.map((at) => `at=${encodeURIComponent(at)}`).join("&")}` : lhState.open === "faction" ? "/api/lighthouse/faction" : lhState.open === "sightings" ? "/api/lighthouse/sightings" : lhState.open === "profile" ? `/api/lighthouse/profile?${flag("location")}&${flag("carrier_location")}`
     : `/api/lighthouse/survey/${encodeURIComponent(lhState.open)}?${flag("notes")}&${flag("deposits")}`);
   const doc = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(doc.error || "Couldn't put that together.");
@@ -16063,7 +16086,8 @@ async function lhIlluminate() {
         try { for (let i = 0; i < (s.times || 1); i++) await lhPost(s.action, s.body); }
         catch (e) {
           // "Send automatically" may have been quicker.
-          if (s.action === "faction") await fresh();
+          if (s.action === "faction" || s.action === "sightings") await fresh();
+          if (s.action === "sightings" && lhState.d.contacts && !lhState.d.contacts.news) return s.done;
           if (s.action !== "faction" || !lhState.d.faction || lhState.d.faction.news.length) throw e;
         }
         return s.done;
@@ -16119,6 +16143,7 @@ $("#lighthouse-panel").addEventListener("click", (e) => {
       merits: () => lhRun(act, async () => { await lhPost("merits", { push: lhState.open.slice(5) }); close(); }, "Sent. Your squad sees it on the push."),
       work: () => lhRun(act, async () => { await lhPost("work", { push: lhState.open.slice(5) }); close(); }, "Sent. Your squad sees it on the push."),
       faction: () => lhRun(act, async () => { await lhPost("faction"); close(); }, "Sent to your squad."),
+      sightings: () => lhRun(act, async () => { await lhPost("sightings"); close(); }, "Sent to your squad."),
       profile: () => lhRun(act, async () => { await lhPost("profile", { location: lhState.location, carrier_location: lhState.carrier_location }); close(); }, "Profile updated."),
       cancel: () => { close(); lhState.msg = ""; drawLighthouse(); },
       disconnect: () => { close(); lhRun(act, async () => ((await lhPost("disconnect")).told ? "Disconnected." : "Disconnected here, but Lighthouse could not be told. Disconnect it on the website too.")); },
@@ -16129,6 +16154,11 @@ $("#lighthouse-panel").addEventListener("change", (e) => {
   if (e.target.id === "lh-auto") {
     const on = e.target.checked;
     lhRun("auto", async () => { await lhPost("auto", { on }); }, on ? "On. New numbers go by themselves." : "Off. Nothing goes until you press Send.", "faction");
+    return;
+  }
+  if (e.target.id === "lh-spot") {
+    const on = e.target.checked;
+    lhRun("spot", async () => { await lhPost("spot", { on }); }, on ? "On. While you play, your squad hears whom you meet from the list." : "Off. Nothing goes until you press Send.", "sightings");
     return;
   }
   const extra = e.target.dataset.lhExtra, cash = e.target.dataset.lhCash;

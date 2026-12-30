@@ -2117,7 +2117,7 @@ To choose piece by piece instead: **Check for orders** asks the site once, says 
 says whether it is up to date, and shows what would go before anything goes.
 
 - **Squad Faction:** how many of its systems you have newer numbers for. **Send automatically** sends them as you fly. That is the
-  only thing that can go by itself, and it starts off. The leader sets the faction under Squad Settings on the site.
+  only thing that can go by itself besides sightings of your squad's contacts, and both start off. The leader sets the faction under Squad Settings on the site.
 - **My Profile:** ship, carrier name, ranks and career, and where you are only if you tick it. Hunter keeps a copy of what you
   sent, so it can say what has changed since: *Changed: ship, career numbers.*
 - **My Jobs:** for each job, the war as you last saw it, what you added to it, what is ready to send and what you still hold. What you cashed in earlier in

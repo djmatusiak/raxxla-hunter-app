@@ -3,7 +3,8 @@
 Your squad lists the systems it wants there. This app fetches that list, checks
 it against your own journals here on this computer, and sends one system when
 you press Send. Lighthouse is never told what else you have visited, and nothing
-is sent by itself unless you switch that on for your squad's faction (see below).
+is sent by itself unless you switch that on: for your squad's faction, and for the
+commanders on its contact list (see below).
 It can also fill in your profile there, and your combat bonds for
 a job you are flying on, the same way.
 
@@ -34,6 +35,8 @@ import bio_values
 import claims
 import colonisation_data
 import colonisation_finder
+import contact_watch
+import contacts
 import faction_watch
 import faction_work
 import net_gateway
@@ -58,6 +61,11 @@ BONDS_FORMAT = "raxxla-hunter/bonds"
 FACTION_FORMAT = "raxxla-hunter/faction"
 MERITS_FORMAT = "raxxla-hunter/merits"
 WORK_FORMAT = "raxxla-hunter/work"
+SIGHTINGS_FORMAT = "raxxla-hunter/sightings"
+MAX_SIGHTINGS = 100     # in one message. The same limit is in Lighthouse's 0034_squad_contacts.sql.
+MARKS = ("squad", "ally", "track", "wanted")
+WATCH_EVERY = 5 * 60    # seconds between looks at the contact list, while you play
+WATCH_REST = 60         # and at the least between two reports
 MERITS_SEEN_DAYS = 14   # who held a system longer ago than this says little about now
 FACTION_DAYS = 60       # an older visit says nothing about today
 MAX_SYSTEMS = 100       # in one message. The same limit is in Lighthouse's 0013_squad_faction.sql.
@@ -305,6 +313,22 @@ def _faction(raw) -> dict | None:
     return {"name": raw["name"], "squad": text("squad"), "power": text("power"), "seen": {k: v for k, v in seen.items() if isinstance(v, str)}}
 
 
+def _contacts(raw) -> dict | None:
+    """Your squad's contact list. None without a squad, or from a Lighthouse that has no such list."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("squad"), str) or not isinstance(raw.get("list"), list):
+        return None
+    text = lambda c, k: c[k] if isinstance(c.get(k), str) else ""
+    return {"squad": raw["squad"], "list": [{"name": text(c, "name"), "mark": c["mark"], "reason": text(c, "reason"), "sent": text(c, "sent") or None}
+                                            for c in raw["list"] if isinstance(c, dict) and text(c, "name") and c.get("mark") in MARKS]}
+
+
+def _keep_contacts(link: dict, raw) -> None:
+    was, now = link.get("contacts"), _contacts(raw)
+    # You said yes to one squad. Another one has to ask again.
+    link["spot"] = bool(link.get("spot") and was and now and was["squad"] == now["squad"])
+    link["contacts"] = now
+
+
 @_alone
 def check(commander: str) -> None:
     link = _link()
@@ -315,6 +339,7 @@ def check(commander: str) -> None:
     link["pushes"] = [p for p in map(_push, listed("pushes")) if p]
     link["chat"] = _chat(answer.get("chat"))
     link["board"] = _board(answer.get("board"))
+    _keep_contacts(link, answer.get("contacts"))
     for k, now in (("sent", link["orders"]), ("extras", link["orders"]), ("war_sent", link["jobs"])):
         link[k] = {x["id"]: link[k][x["id"]] for x in now if x["id"] in link.get(k, {})}
     was, now = link.get("faction"), _faction(answer.get("faction"))
@@ -592,6 +617,78 @@ class Auto:
                 self.problem = None
             except LighthouseError as e:
                 self.problem, self.rest_until = str(e), time.time() + AUTO_REST
+
+
+# --- your squad's contacts --------------------------------------------------
+
+def sightings(link: dict, book: dict | None) -> list[dict]:
+    """Where you came across someone your squad tracks, and hasn't heard of from you."""
+    return contact_watch.news(link["contacts"]["list"], (book or {}).get("people", [])) if link.get("contacts") else []
+
+
+def sightings_doc(link: dict, book: dict | None) -> dict:
+    """What goes to your squad's contact pages. Only commanders on the list marked to be tracked or wanted."""
+    if not link.get("contacts"):
+        raise LighthouseError("Your squad has no contact list here yet. Check for orders first.")
+    return {"format": SIGHTINGS_FORMAT, "version": VERSION, "exported_at": _now(), "squad": link["contacts"]["squad"],
+            "sightings": sightings(link, book)[:MAX_SIGHTINGS]}
+
+
+def _tell(link: dict, commander: str, doc: dict | None) -> None:
+    answer = _ask("contacts", key=link["key"], commander=commander, **({"data": doc} if doc else {}))
+    _keep_contacts(link, answer.get("contacts"))
+    if doc:
+        link["contacts_at"] = _now()
+    _save(link)
+
+
+@_alone
+def send_sightings(commander: str, book: dict | None) -> None:
+    link = _link()
+    doc = sightings_doc(link, book)
+    if not doc["sightings"]:
+        raise LighthouseError("There is nothing new to tell.")
+    _tell(link, commander, doc)
+
+
+@_alone
+def set_spot(on: bool) -> None:
+    link = _link()
+    if on and not link.get("contacts"):
+        raise LighthouseError("Your squad has no contact list here yet. Check for orders first.")
+    link["spot"] = on
+    _save(link)
+
+
+class Spotter:
+    """Fetches your squad's contact list while you play and tells it whom you came across, if you
+    switched that on. Outside the game it does nothing."""
+
+    def __init__(self) -> None:
+        self.next_look = self.next_report = 0.0
+        self.problem: str | None = None
+
+    def again(self) -> None:
+        self.next_look = self.next_report = 0.0
+
+    def turn(self, commander: str, book: dict | None) -> None:
+        with _busy:
+            link, now = load(), time.time()
+            if not link.get("spot") or not book or now < self.next_report or not contacts.game_running(book):
+                return
+            found = sightings(link, book)
+            if not found and now < self.next_look:
+                return
+            try:
+                try:
+                    _tell(link, commander, sightings_doc(link, book) if found else None)
+                except LighthouseError:
+                    # You may be in another squad by now: ask once, and that switches it off.
+                    check(commander)
+                self.problem = None
+                self.next_look, self.next_report = now + WATCH_EVERY, now + WATCH_REST
+            except LighthouseError as e:
+                self.problem, self.next_report = str(e), now + AUTO_REST
 
 
 # --- your profile -----------------------------------------------------------

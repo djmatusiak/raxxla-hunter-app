@@ -6,14 +6,19 @@ and your combat bond claims for jobs you are flying on. Code: [lighthouse.py](..
 
 ## What it does and doesn't do
 
-- Nothing happens by itself, except news of your squad's faction if you switch that on (below). One button press is at most one
+- Nothing happens by itself, except news of your squad's faction and sightings of its contacts, each if you switch that on (below). One button press is at most one
   request, except Connect, which also checks for orders, and **Illuminate**, which checks and then sends each thing that is new.
 - Checking says nothing about where you have been. The comparison is made on this computer.
 - You see everything that would go before it goes, unless you press **Illuminate**: that sends without asking, and lists each thing as it goes.
-- Never sent: other systems, contacts, chat, credits, raw journals, or your notes on a system (`notes.py`).
+- Never sent: other systems, contacts who are not on your squad's list, chat, credits, raw journals, or your notes on a system (`notes.py`).
 - For your squad's faction, only systems where that faction is, or just was: influence, states, wars, who is in control, the powers and how hard they fight for it,
   and when you were there. You press Send or **Illuminate**, or tick **Send automatically**. That starts off, goes off when you change squad,
   and leaves the site alone for 15 minutes after a try that failed.
+- **Contacts** is your squad's list of commanders: squad, ally, track or wanted. For tracked and wanted ones a report says when and in which system
+  you came across them, how (a ship you targeted, a message of theirs in system chat, a fight), and from a scan their ship, squadron tag, legal status and
+  bounty. It looks back 30 days for a new name. Moments less than an hour apart in one system are one encounter. You press Send, or tick **Watch for them and
+  report**: then, while the game runs, Hunter asks for the list every 5 minutes and reports at most once a minute. That starts off, goes off when you change
+  squad, and rests for 15 minutes after a try that failed. **Illuminate** sends sightings only while it is on. See `contact_watch.py`.
 - For a job, only the cash-ins you tick go (with **Illuminate**, all from that war and system), for that job's faction and with the war you last saw there. Bonds you still hold are shown here only.
 - **Pushes** are your squad leader's calls to action. **I'm In** and **I'm Out** tell your squad, and nothing else does. Illuminate never joins one.
 - A push for a power counts merits. Once you're in, **Send merits** or **Illuminate** sends your merits in that one system since you joined, the power
@@ -42,6 +47,7 @@ offers the update, and everything outside Lighthouse goes on working. The oldest
 | `send` | `key`, `commander`, `order`, `data` | `{sent_at}` |
 | `bonds` | `key`, `commander`, `job`, `data` | `{sent_at}` |
 | `faction` | `key`, `commander`, `data` | `{sent_at}` |
+| `contacts` | `key`, `commander`, and `data` if there is something to report | `{contacts: {squad, list: [{name, mark, reason, sent}]}}`, and `sent_at` |
 | `join` | `key`, `commander`, `push`, `in` (true or false) | `{joined, merits, work}` |
 | `merits` | `key`, `commander`, `push`, `data` | `{sent_at, merits}` |
 | `work` | `key`, `commander`, `push`, `data` | `{sent_at, work}` |
@@ -118,6 +124,12 @@ decides about the pay. Sending more adds to the claim while the client has not l
   `ours` and `theirs` (days won), `seen_at`, and `final`, which is false when the war was gone before you saw how it ended
 
 With no cash-ins it only tells the job how the war stands.
+
+## The sightings document
+
+`format` is `raxxla-hunter/sightings`, `version` 1, with the `squad` it is for and up to 100 `sightings[]`: `name`, `seen_at` (the last moment of it), `system`, `how`
+(`scan`, `chat` or `fight`), `ship`, `squadron`, `legal`, `bounty`. The list is in the answer to `orders` too, as `contacts`: null without a squad. `mark` is `squad`,
+`ally`, `track` or `wanted`, and `sent` the newest sighting Lighthouse has from this commander. Lighthouse drops anyone who is not tracked or wanted.
 
 ## The faction document
 

@@ -2,6 +2,12 @@
 
 Shown in Hunter when it offers an update, so write each line for the people who use it.
 
+## 0.14.0
+
+- Your squad's contact list from Lighthouse is on the Lighthouse page: squad in green, allies in blue, commanders to track in yellow and the wanted in red, and when you last came across each.
+- Switch on **Watch for them and report**, and while you play Hunter tells your squad when you come across a tracked or wanted commander: where, when, and in what ship. It starts off, because it also says where you were. Without it, you can send sightings yourself.
+- Nobody else you meet is ever reported, and nothing anyone said in chat.
+
 ## 0.13.1
 
 - Squad pushes on Lighthouse can support any faction, yours or a friend's. Say you're in, and Hunter counts what you do for it in that system from then on: combat bonds, conflict zones, missions, bounties, trade and exploration data. Send it from the Lighthouse page, or with Illuminate.

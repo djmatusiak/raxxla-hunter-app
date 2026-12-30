@@ -37,6 +37,7 @@ import carrier_watch
 import signals
 import canonn
 import canonn_codex
+import contact_watch
 import lighthouse
 import map_places
 import local_superlatives
@@ -818,17 +819,22 @@ def api_system_globe(name):
 
 
 _lighthouse_auto = lighthouse.Auto()
+_lighthouse_spotter = lighthouse.Spotter()
 
 
 def _lighthouse_auto_loop():
-    """Does nothing unless you switched on sending for your squad's faction. It waits for a
+    """Does nothing unless you switched on sending for your squad's faction or its contacts. It waits for a
     parse someone else asked for, and never starts one."""
     while True:
         time.sleep(10)
         try:
             d = _cache["data"] or _stale
-            if d and lighthouse.load().get("auto") and not _lighthouse_blocked(d):
-                _lighthouse_auto.turn(CFG.commander or d.get("commander"), d.get("faction_watch"))
+            link = lighthouse.load() if d else {}
+            if not (link.get("auto") or link.get("spot")) or _lighthouse_blocked(d):
+                continue
+            commander = CFG.commander or d.get("commander")
+            _lighthouse_auto.turn(commander, d.get("faction_watch"))
+            _lighthouse_spotter.turn(commander, d.get("contacts"))
         except Exception as e:
             print(f"  [lighthouse] {type(e).__name__}: {e}", flush=True)
 
@@ -844,6 +850,18 @@ def _lighthouse_faction(d, link) -> dict | None:
     return {"name": f["name"], "squad": f["squad"], "power": f["power"], "systems": len(f["seen"]), "auto": bool(link.get("auto")),
             "news": [{"system": s["system"], "seen_at": s["seen_at"]} for s in lighthouse.faction_news(link, d.get("faction_watch"))],
             "sent_at": link.get("faction_at"), "problem": _lighthouse_auto.problem if link.get("auto") else None}
+
+
+def _lighthouse_contacts(d, link) -> dict | None:
+    """Your squad's contact list, and beside each name when you last came across them. That part stays here."""
+    if not link.get("contacts"):
+        return None
+    book = d.get("contacts") or {}
+    known = {contact_watch.slug(p["name"]): p for p in book.get("people", [])}
+    met = {c["name"]: contact_watch.encounters(known[k])[-1:] for c in link["contacts"]["list"] if (k := contact_watch.slug(c["name"])) in known}
+    return {"squad": link["contacts"]["squad"], "on": bool(link.get("spot")), "news": len(lighthouse.sightings(link, book)),
+            "list": [{**c, "met": (met.get(c["name"]) or [None])[0]} for c in link["contacts"]["list"]],
+            "sent_at": link.get("contacts_at"), "problem": _lighthouse_spotter.problem if link.get("spot") else None}
 
 
 def _lighthouse_blocked(d) -> str | None:
@@ -876,7 +894,7 @@ def lighthouse_state():
                     "blocked": _lighthouse_blocked(d), "checked_at": link.get("checked_at"), "orders": orders,
                     "profile_at": link.get("profile_at"),
                     "profile": {"now": now, "changed": lighthouse.profile_changes(link.get("profile"), now),
-                                "shown": lighthouse.profile_shown(link.get("profile"))}, "faction": _lighthouse_faction(d, link),
+                                "shown": lighthouse.profile_shown(link.get("profile"))}, "faction": _lighthouse_faction(d, link), "contacts": _lighthouse_contacts(d, link),
                     "squadron_faction": getattr(d.get("faction_watch"), "squadron_faction", None),
                     "jobs": [{**j, "war_sent": link.get("war_sent", {}).get(j["id"]), **lighthouse.job_bonds(j, d.get("bond_ledger"))} for j in link.get("jobs", [])],
                     "pushes": [lighthouse.push_ready(p, d) for p in link.get("pushes", [])], "chat": link.get("chat"), "site": lighthouse.SITE, "too_old": lighthouse.too_old})
@@ -939,6 +957,15 @@ def lighthouse_faction():
         return jsonify({"error": str(e)}), 400
 
 
+@app.route("/api/lighthouse/sightings")
+def lighthouse_sightings():
+    """Exactly what Send would tell your squad about the commanders on its list."""
+    try:
+        return jsonify(lighthouse.sightings_doc(lighthouse.load(), data().get("contacts")))
+    except lighthouse.LighthouseError as e:
+        return jsonify({"error": str(e)}), 400
+
+
 @app.route("/api/lighthouse/profile")
 def lighthouse_profile():
     """Exactly what Update profile would send. ?location=1 and ?carrier_location=1 add those."""
@@ -949,7 +976,7 @@ def lighthouse_profile():
 @app.route("/api/lighthouse/<action>", methods=["POST"])
 def lighthouse_action(action):
     """connect {code}, disconnect, check, send {order, notes, deposits}, bonds {job, cash_ins},
-    faction, join {push, in}, merits {push}, work {push}, auto {on}, picture (takes yours from your profile there), or profile {location, carrier_location}. Each is one press of a button on the Lighthouse page and at most one request to the site."""
+    faction, join {push, in}, merits {push}, work {push}, auto {on}, sightings, spot {on}, picture (takes yours from your profile there), or profile {location, carrier_location}. Each is one press of a button on the Lighthouse page and at most one request to the site."""
     if denial := _control_denial():
         return jsonify({"error": denial}), 403
     d = data()
@@ -986,6 +1013,11 @@ def lighthouse_action(action):
         elif action == "auto":
             lighthouse.set_auto(body.get("on") is True)
             _lighthouse_auto.rest_until = 0.0
+        elif action == "sightings":
+            lighthouse.send_sightings(commander, d.get("contacts"))
+        elif action == "spot":
+            lighthouse.set_spot(body.get("on") is True)
+            _lighthouse_spotter.again()
         elif action == "picture":
             avatar.save(lighthouse.picture(commander))
         elif action == "profile":

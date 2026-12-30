@@ -41,6 +41,17 @@ check("no Send button before the review", !html.includes('data-lh="send"') && !d
 check("the review shows all of it", draw(page(), st({ open: "o1", doc })).includes('data-lh="send"') && draw(page(), st({ open: "o1", doc })).includes("raw data") && draw(page(), st({ open: "o1", doc })).includes("41.5"));
 check("warns about a contract system", draw(page({}, [{ ...order, in_contract: true }]), st({ open: "o1", doc })).includes("survey contract") && !draw(page(), st({ open: "o1", doc })).includes("survey contract"));
 
+const spotted = (over) => page({ contacts: { squad: bad, on: false, news: 2, sent_at: null, problem: null, list: [{ name: bad, mark: "ally", reason: bad, met: null }, { name: "Pirate", mark: "wanted", reason: "", met: { system: bad, seen_at: "then" } }, { name: "Odd", mark: bad, reason: "", met: null }], ...over } });
+const book = draw(spotted(), st());
+check("contacts: wanted first, escaped, and when you last saw them", book.indexOf(">Wanted<") < book.indexOf(">Ally<") && !book.includes("<img src=x") && book.includes("ago then") && book.includes("never"));
+check("contacts: watching starts off, and sends only after a review", !/id="lh-spot" checked/.test(book) && /id="lh-spot" checked/.test(draw(spotted({ on: true }), st())) && book.includes('data-lh-open="sightings"') && !book.includes('data-lh="sightings"'));
+const seenDoc = { sightings: [{ name: bad, system: bad, seen_at: "then", how: "scan", ship: bad, squadron: bad, legal: bad, bounty: 1234 }] };
+check("contacts: the review lists it all, escaped", draw(spotted(), st({ open: "sightings", doc: seenDoc })).includes('data-lh="sightings"') && /1.?234 CR/.test(draw(spotted(), st({ open: "sightings", doc: seenDoc }))) && !draw(spotted(), st({ open: "sightings", doc: seenDoc })).includes("<img src=x"));
+check("contacts: nothing on a Lighthouse without a list", !html.includes("lh-spot"));
+const planned = (over) => lhPlan({ ...spotted(over).valueOf(), orders: [], profile: null }).map((s) => s.action);
+check("contacts: Illuminate sends sightings only while watching", planned({}).length === 0 && planned({ on: true }).join() === "sightings");
+check("contacts: a check says who is new", lhNews({ ...was, contacts: null }, { ...was, contacts: { list: [{ name: "A" }] } }) === "New: 1 contact.");
+
 const up = { app: true, status: "available", newer: { version: bad }, error: bad };
 const old = (update, over) => draw(page({ too_old: true, ...over }), st({ update }));
 check("too old: the update is right there, and escaped", old(up).includes('data-update="install"') && !old(up).includes("<img src=x") && old(up, { connected: false }).includes('data-update="install"'));
