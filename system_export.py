@@ -112,6 +112,16 @@ def _deposit(d: dict, ore: dict) -> dict:
             "tons": {mineral(k): v for k, v in (ore.get("tons_by_commodity") or {}).items()}}
 
 
+def for_squad(d: dict) -> dict:
+    """A deposit as your squad gets it on Lighthouse: the map of it. What you mined, your
+    survey notes, your own notes and your verdict stay here."""
+    shape = d.get("shape") or {}
+    return {"body": d.get("body"), "name": d["name"], "lat": d["lat"], "lon": d["lon"], "mineral": (d.get("survey") or {}).get("mineral"),
+            "location_no": d.get("location_no"), "span_m": shape.get("longest_m"), "area_m2": shape.get("area_m2"),
+            "rigs": (shape.get("layout") or {}).get("at") or [], "outline": _outline(shape),
+            "fit": {k: shape["layout"].get(k) for k in ("spacing_m", "margin_m", "certain")} if shape.get("layout") else None}
+
+
 def _worth(m: dict) -> tuple:
     """What was mined first, by the credits of it; then what sells for most."""
     return (-(m["price"] or 0) * m["tons"], -(m["price"] or 0), -m["tons"], -m["hotspots"], m["name"])

@@ -33,6 +33,9 @@ def notes(version: str, text: str) -> list[str]:
     found = re.findall(r"^- (.+)$", part[1], re.M) if part else []
     if not found:
         raise SystemExit(f"CHANGES.md says nothing about {version}. Add what's new first.")
+    for n in found:
+        if len(n.strip()) > updates.MAX_NOTE:
+            raise SystemExit(f"Too long for the update card ({len(n.strip())} of {updates.MAX_NOTE} characters): {n[:60]}...")
     return [n.strip() for n in found]
 
 

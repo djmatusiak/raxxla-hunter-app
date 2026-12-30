@@ -15901,7 +15901,7 @@ function lhOrderReview(o, st) {
   return lhReview(st, "send", `<div class="lh-facts">${lhFact("Bodies", d.bodies.length)}${lhFact("Mapped", n((b) => b.mapped))}${lhFact("With Biology", n((b) => b.life || b.life_signals))}${lhFact("With Rings", n((b) => b.rings))}${lhFact("Sites", d.sites.length)}${lhFact("Pins", (d.pins || []).length)}${lhFact("Stations", (d.system.stations || []).length)}${d.system.colony ? lhFact("Colony Score", d.system.colony.score) : ""}</div>
     ${o.in_contract ? `<p class="warn-text">You have delivered this system on a survey contract. Sending it here may give away what that client is paying for.</p>` : ""}
     <div class="lh-row"><label><input type="checkbox" data-lh-extra="notes"${st.notes ? " checked" : ""}${off}> Add my body notes${st.notes ? ` (${n((b) => b.note)})` : ""}</label>
-      <label><input type="checkbox" data-lh-extra="deposits"${st.deposits ? " checked" : ""}${off}> Add exact deposit locations${st.deposits ? ` (${(d.deposits || []).length})` : ""}</label></div>
+      <label><input type="checkbox" data-lh-extra="deposits"${st.deposits ? " checked" : ""}${off}> Add my deposits: exact spots and outlines${st.deposits ? ` (${(d.deposits || []).length})` : ""}</label></div>
     <p class="muted">Your squad sees this under your name. It includes the spots where you landed, but not when. Lighthouse can let another squad read it, without those spots, and shows your squad which one.</p>`, "Send to my squad");
 }
 
@@ -16405,7 +16405,7 @@ const UPDATE_BUSY = ["checking", "downloading", "installing"];
 
 function updateHtml(u, st, settings) {
   const busy = UPDATE_BUSY.includes(u.status), off = busy ? " disabled" : "";
-  const list = (notes) => notes.length ? `<ul>${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : "";
+  const list = (notes) => notes.length ? `<ul>${notes.map((n) => `<li>${mdInline(n)}</li>`).join("")}</ul>` : "";
   const bad = st.msg || u.error;
   const now = `<p><span class="muted">Version:</span> ${esc(u.version)}</p>`;
   if (!settings && u.failed) return `<h2>You're back on ${esc(u.version)}</h2>

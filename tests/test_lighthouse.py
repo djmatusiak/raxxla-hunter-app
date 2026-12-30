@@ -594,10 +594,31 @@ class TestLighthouse(unittest.TestCase):
             self.assertEqual([p["lat"] for p in pins(0)], [40.0])
             self.assertEqual(sorted(p["lat"] for p in pins(1)), [10.0, 40.0])
             self.assertNotIn("2026-12-0", json.dumps(pins(1)))
-            # Ticking the deposits is not news.
+            # Ticking the deposits is not news, but another one is.
             with Site({"sent_at": "2026-12-30T00:00:00Z"}):
                 self.post(client, "send", {"order": "o-1", "deposits": True})
-            self.assertFalse(client.get("/api/lighthouse").get_json()["orders"][0]["newer"])
+            newer = lambda: client.get("/api/lighthouse").get_json()["orders"][0]["newer"]
+            self.assertFalse(newer())
+            saved.append({**saved[0], "uid": "v", "name": "Second"})
+            self.assertTrue(newer())
+            # Someone who never ticked them hears nothing about it.
+            with Site({"sent_at": "2026-12-30T00:00:00Z"}):
+                self.post(client, "send", {"order": "o-1"})
+            saved.append({**saved[0], "uid": "w", "name": "Third"})
+            self.assertFalse(newer())
+
+    def test_a_deposit_goes_with_its_outline_but_not_with_your_notes(self):
+        import system_export
+        shape = {"anchor": [10.0, 5.0], "outline": [[0, 0], [50, 0], [50, 50]], "holes": [], "longest_m": 70.7, "area_m2": 1250.0,
+                 "check": {"state": "ok"}, "layout": {"spacing_m": 80.0, "margin_m": 20, "certain": True, "spots": [[1, 1]], "at": [[10.00001, 5.00001]]}}
+        dep = {"uid": "u", "system": "Some Place", "body": "Some Place 1", "name": "Ridge", "location_no": 7, "lat": 10.0, "lon": 5.0, "verdict": "good",
+               "notes": "PRIVATE", "survey": {"mineral": "Gold", "amount": "high", "surveyed_on": "2026-12-05"}, "shape": shape}
+        out = system_export.for_squad(dep)
+        self.assertEqual((out["body"], out["mineral"], out["span_m"], out["rigs"], out["location_no"]), ("Some Place 1", "Gold", 70.7, [[10.00001, 5.00001]], 7))
+        self.assertEqual(out["outline"]["points"], shape["outline"])
+        self.assertEqual(out["fit"], {"spacing_m": 80.0, "margin_m": 20, "certain": True})
+        for never in ("PRIVATE", "2026-12-05", "good", "uid", "high", "tons"):
+            self.assertNotIn(never, json.dumps(out))
 
     def test_the_squads_contacts(self):
         with isolated_app(self.met()) as (client, _):

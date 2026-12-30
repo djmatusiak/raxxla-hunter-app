@@ -2,10 +2,16 @@
 
 Shown in Hunter when it offers an update, so write each line for the people who use it.
 
+## 0.16.1
+
+- Deposits you tick for your squad now show their outline, rig spots and size on Lighthouse, not just a pin. What you mined, your notes and your verdict stay with you.
+- If you ticked the deposits of a system before, they go once more with all of this. New deposits and outlines there now count as something new to send.
+- This card shows bold text properly, and no longer cuts off long lines.
+
 ## 0.16.0
 
-- Your squad's systems on Lighthouse now stay up to date. Switch on **Keep them updated as I fly** on the Lighthouse page, and whenever you have been in one of them Hunter sends how it stands and any new scans. It starts off, because it also says when you were there. Without it, **Illuminate** sends the same.
-- Lighthouse now shows the planets in 3D for your squad, with the settlements, biology, geology and landing spots that members found. For that, a system you send now includes where you landed there, but not when. Everything sent before goes once more to add them. A landing beside a saved deposit stays out, unless you tick the deposits.
+- Your squad's systems on Lighthouse now stay up to date. Switch on **Keep them updated as I fly** on the Lighthouse page, and Hunter sends how each one you visit stands, and any new scans. It starts off, because it also says when you were there.
+- Lighthouse now shows the planets in 3D for your squad, with the settlements, biology, geology and landing spots that members found. A system you send now includes where you landed, but not when. A landing beside a saved deposit stays out, unless you tick the deposits.
 - Switch on **Show distances from me** to sort your squad's systems by how far away they are. Lighthouse then knows which system you are in, and only you can see it.
 - A system your squad leader ignores is no longer asked for or updated.
 

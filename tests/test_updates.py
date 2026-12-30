@@ -262,6 +262,7 @@ class TestRelease(Base):
         text = (Path(__file__).resolve().parent.parent / "CHANGES.md").read_text(encoding="utf-8")
         self.assertTrue(announce.notes(VERSION, text))
         self.assertRaises(SystemExit, announce.notes, "9.9.9", text)
+        self.assertRaises(SystemExit, announce.notes, "1.0.0", "## 1.0.0\n\n- " + "x" * (updates.MAX_NOTE + 1))
 
 
 if __name__ == "__main__":

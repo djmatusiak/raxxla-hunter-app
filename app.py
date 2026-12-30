@@ -862,7 +862,10 @@ def _lighthouse_orders(d, link) -> list[dict]:
         # Sent by a version that kept no fingerprint: having been back is all there is to go by.
         newer = (was != lighthouse.print_of(_lighthouse_survey(d, o, False, False)) if have and was
                  else bool(seen and o["sent_at"] and seen[:19] > o["sent_at"][:19]))
-        orders.append({**o, "extras": link.get("extras", {}).get(o["id"], {}), "have": have, "last_seen": seen, "newer": bool(o["sent_at"]) and newer})
+        extras = link.get("extras", {}).get(o["id"], {})
+        if have and o["sent_at"] and not newer and extras.get("deposits"):
+            newer = link.get("sent_deposits", {}).get(o["id"]) != lighthouse.deposits_print(_lighthouse_survey(d, o, False, True))
+        orders.append({**o, "extras": extras, "have": have, "last_seen": seen, "newer": bool(o["sent_at"]) and newer})
     return orders
 
 
@@ -948,7 +951,7 @@ def _lighthouse_survey(d, order, notes: bool, deposits: bool) -> dict:
     doc = lighthouse.survey(
         name, rec, d.get("mining_hotspots", []),
         notes=body_notes.for_system(name) if notes else None,
-        deposits=saved if deposits else None)
+        deposits=[system_export.for_squad(_with_layout(x)) for x in saved] if deposits else None)
     # A landing beside a deposit you keep to yourself would give it away, so it stays out too.
     return {**doc, "pins": body_globe.pins(rec, here, [] if deposits else [x for x in saved if x.get("verdict") != "dud"])[:lighthouse.MAX_PINS]}
 
@@ -2517,14 +2520,18 @@ def _library_error(e):
 
 
 def _deposit_payload() -> dict:
-    deposits = deposit_store.all_deposits()
+    deposits = [_with_layout(dep) for dep in deposit_store.all_deposits()]
     for dep in deposits:
         dep["calibration"] = surface_position.calibration(dep["rigs"], dep["radius"])
-        if dep["shape"]:
-            dep["shape"]["stale"] = deposit_shape.stale(dep["shape"], dep["rigs"])
-            dep["shape"]["layout"] = {**_layout(dep["shape"]), "at": _spots(dep)}
     return {"deposits": deposits, "shots": _shots(),
             "path": str(deposit_store.db_path())}
+
+
+def _with_layout(dep: dict) -> dict:
+    if dep.get("shape"):
+        dep["shape"]["stale"] = deposit_shape.stale(dep["shape"], dep["rigs"])
+        dep["shape"]["layout"] = {**_layout(dep["shape"]), "at": _spots(dep)}
+    return dep
 
 
 @functools.lru_cache(maxsize=64)

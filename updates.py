@@ -33,6 +33,7 @@ FOLDER = _user_cache_dir().parent / "updates"
 AFTER = FOLDER / "installing.json"      # what was being installed when Hunter closed
 MAX_BYTES = 300_000_000
 MAX_NOTES = 20
+MAX_NOTE = 300          # characters of each. Hunters out there cut at this, so it can't grow.
 KEEP = 3        # versions to keep for going back, besides the one the installer brought
 
 _lock = threading.Lock()
@@ -65,7 +66,7 @@ def read(raw: bytes) -> dict:
     notes = d.get("notes") or []
     if not isinstance(notes, list):
         raise ValueError("notes")
-    out = {"version": d["version"], "notes": [str(n)[:300] for n in notes[:MAX_NOTES]], "url": None}
+    out = {"version": d["version"], "notes": [str(n)[:MAX_NOTE] for n in notes[:MAX_NOTES]], "url": None}
     if d.get("url") is not None:        # without one there is nothing to install yet
         out.update(_file(d), kind="installer")
     code = d.get("code")

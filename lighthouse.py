@@ -463,7 +463,7 @@ def check(commander: str, squadron: str | None = None) -> None:
     link["chat"] = _chat(answer.get("chat"))
     link["board"] = _board(answer.get("board"))
     _keep_contacts(link, answer.get("contacts"))
-    for k, now in (("sent", link["orders"]), ("extras", link["orders"]), ("war_sent", link["jobs"])):
+    for k, now in (("sent", link["orders"]), ("sent_deposits", link["orders"]), ("extras", link["orders"]), ("war_sent", link["jobs"])):
         link[k] = {x["id"]: link[k][x["id"]] for x in now if x["id"] in link.get(k, {})}
     was, now = link.get("faction"), _faction(answer.get("faction"))
     # You said yes to one squad. Another one has to ask again.
@@ -490,6 +490,7 @@ def send(order: dict, commander: str, data: dict, extras: dict | None = None, pl
         if o["id"] == order["id"]:
             o["sent_at"] = answer.get("sent_at") if isinstance(answer.get("sent_at"), str) else _now()
     link["sent"] = {**link.get("sent", {}), order["id"]: print_of(plain or data)}
+    link["sent_deposits"] = {**link.get("sent_deposits", {}), order["id"]: deposits_print(data)}
     link["extras"] = {**link.get("extras", {}), order["id"]: extras or {}}
     _save(link)
 
@@ -674,6 +675,11 @@ def print_of(doc: dict) -> str:
     for k in ("exported_at", "deposits"):
         plain.pop(k, None)
     return hashlib.sha256(json.dumps(plain, sort_keys=True).encode()).hexdigest()
+
+
+def deposits_print(doc: dict) -> str:
+    """The same for the deposits you ticked, so a new one or a new outline is news."""
+    return hashlib.sha256(json.dumps(doc.get("deposits"), sort_keys=True).encode()).hexdigest()
 
 
 def _now() -> str:
@@ -1145,7 +1151,7 @@ def _colony(rec: dict) -> dict | None:
 def survey(name: str, rec: dict, hotspots: list[dict], *, notes: dict[str, str] | None = None,
            deposits: list[dict] | None = None) -> dict:
     """One system as Lighthouse gets it. `notes` (body_notes, which are written to be
-    shared) and `deposits` are passed in only when the commander ticked them. Notes on
+    shared) and `deposits` (system_export.for_squad) are passed in only when the commander ticked them. Notes on
     the system itself (notes.py) are private and have no way in here."""
     here = [h for h in hotspots if h.get("system_address") == rec.get("system_address")]
     pos = rec.get("star_pos")
@@ -1167,8 +1173,7 @@ def survey(name: str, rec: dict, hotspots: list[dict], *, notes: dict[str, str] 
                   for p in rec.get("surface_pois") or [] if p.get("label")],
     }
     if deposits:
-        out["deposits"] = [{"body": d.get("body"), "name": d["name"], "lat": d["lat"], "lon": d["lon"],
-                            "mineral": (d.get("survey") or {}).get("mineral")} for d in deposits]
+        out["deposits"] = deposits
     return out
 
 

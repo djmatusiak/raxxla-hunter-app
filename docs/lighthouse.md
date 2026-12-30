@@ -117,7 +117,9 @@ wanted or null.
   `rings[] {name, type, probed, hotspots[] {mineral, count}}`, `life[] {name, status, value_cr}` (`sampled`, `seen` or
   `probe`), `materials[] {name, percent, grade}`, `finds[]`, and `note` when ticked
 - `sites[]`: places you landed near, `{body, label, lat, lon}`
-- `deposits[]`, when ticked: `{body, name, lat, lon, mineral}`
+- `deposits[]`, when ticked: `{body, name, lat, lon, mineral}`, and since 0.16.1 `location_no`, `span_m`, `area_m2`,
+  `rigs[]` (where each rig goes, `[lat, lon]`) and `outline` `{origin, points[], holes[], rigs[], doubts[]}` in metres east and north of `origin`, or null,
+  and `fit` `{spacing_m, margin_m, certain}`: how far apart those rigs are at least, and how much further they could be. What you mined there, your survey notes and your verdict stay here
 - `pins[]`, up to 2000: `{body, kind, name, lat, lon, ship}`: settlements, biology and geology with coordinates, and where you landed (`landing`, with `ship` true),
   without when. A landing within 3 km of a saved deposit stays out unless the deposits are ticked. See [body_globe.py](../body_globe.py). Lighthouse shows pins to the squad only.
 
