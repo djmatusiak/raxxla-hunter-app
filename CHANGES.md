@@ -4,18 +4,16 @@ Shown in Hunter when it offers an update, so write each line for the people who 
 
 ## 0.13.0
 
-- The Galaxy Map shows your squad's open jobs, with the pay and a link to each. It also says how many other jobs are open.
-- The Galaxy Map opens where you are.
-- Colony plans work with Raven Colonial. Import takes the file you download there, and each plan has a button that puts it into that file for you to restore.
-- Set your picture on the Commander page: click it, then choose a file or use the one from your Lighthouse profile.
-- Fleet is easier to read: the same modules share a line, cabins sit with the optional ones, and the gaps between the lists are gone.
-- The upload coverage audit is gone from Settings.
-- The Raxxla page tells the story now, as a film played over the galaxy with your own flights in it. Four chapters: the 1984 legend, the Dark Wheel, the Dark Wheel's toast line by line, and where the clues point. Each ends on the places it points to, how many you have checked and the nearest one left.
-- The star charts of the 1984 game are on the Raxxla page, all eight galaxies. Fly them, and see which worlds are still there today.
+- The Raxxla page tells the story now, as a film played over the galaxy with your own flights in it. Four chapters: the 1984 legend, the Dark Wheel, its toast line by line, and where the clues point. Each ends on the places it points to and the nearest one you haven't checked.
+- The star charts of the 1984 game are there too, all eight galaxies. Fly them, and see which worlds still exist today.
 - Your Powerplay standing is on the Commander page: your power, your rank and how far to the next one, and your merits for each of the last 12 weeks. Pick a week to see the systems they came from.
 - The Galaxy Map can be colored by Powerplay: who holds each system you've been to, how strongly, and where a power is moving in. Pick a power in the legend to see only that one.
 - Squad pushes on Lighthouse can be about Powerplay: take, reinforce or undermine a system. Say you're in, and Hunter counts your merits there from then on. Send them from the Lighthouse page, or with Illuminate.
-- The candidate scores and the lore lists are gone from the Raxxla page. Your watchlist and the uncharted leads stay.
+- The Galaxy Map opens where you are, and shows your squad's open jobs with the pay and a link to each.
+- Colony plans work with Raven Colonial. Import takes the file you download there, and each plan has a button that puts it into that file for you to restore.
+- Set your picture on the Commander page: click it, then choose a file or use the one from your Lighthouse profile.
+- Fleet is easier to read: the same modules share a line, cabins sit with the optional ones, and the gaps between the lists are gone.
+- Gone: the candidate scores and lore lists on the Raxxla page, and the upload coverage audit in Settings. Your watchlist and the uncharted leads stay.
 
 ## 0.12.0
 
